@@ -162,7 +162,12 @@ class ScriptableStatsRepository : StatsQueryRepository, StatsMutationRepository 
 
     override suspend fun getDurationTrend(weeks: Int) = emptyList<DailyDurationData>()
 
-    override suspend fun getWeeklyGoalProgress(target: Int): WeeklyGoalProgress = weeklyGoalProgress
+    /** Every target the weekly goal was asked for, in order. */
+    val weeklyGoalTargets = mutableListOf<Int>()
+    override suspend fun getWeeklyGoalProgress(target: Int): WeeklyGoalProgress {
+        weeklyGoalTargets += target
+        return weeklyGoalProgress
+    }
 
     override suspend fun getWeekCalendarData(): List<DayInfo> = weekCalendar
 

@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.fakes.FakeSyncStatusRepository
 import com.jdluu.flexinsight.domain.ai.AiPrompt
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
 import com.jdluu.flexinsight.ui.screens.aitrainer.parts.ChatMessage
@@ -111,6 +112,17 @@ class AITrainerViewModelTest {
         assertEquals(1, state.messages.size)
         coVerify(exactly = 1) { hevySyncSource.syncAll() }
         assertTrue(aiClient.prompts.single().text.contains("name their latest session"))
+    }
+
+    @Test
+    fun `a recent sync is reused, so the greeting does not wait on Hevy`() = runTest {
+        apiKeySource.hasKey = true
+        syncStatus.lastSyncAtFlow.value = System.currentTimeMillis() - 60_000
+
+        val viewModel = buildViewModel()
+
+        coVerify(exactly = 0) { hevySyncSource.syncAll() }
+        assertEquals(1, viewModel.uiState.value.messages.size)
     }
 
     @Test
@@ -367,6 +379,7 @@ class AITrainerViewModelTest {
     )
 
     private val workoutRepository = ScriptableWorkoutRepository()
+    private val syncStatus = FakeSyncStatusRepository()
 
     private fun buildViewModel(client: FlexAIClient = aiClient): AITrainerViewModel = mainDispatcher.track(
         AITrainerViewModel(
@@ -375,7 +388,8 @@ class AITrainerViewModelTest {
             hevySyncSource = hevySyncSource,
             apiKeyManager = apiKeySource,
             syncCompleteListener = syncListener,
-            workoutQueryRepository = workoutRepository
+            workoutQueryRepository = workoutRepository,
+            syncStatusRepository = syncStatus
         )
     )
 

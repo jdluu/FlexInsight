@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.domain.usecase.BuildWorkoutPlanPromptUseCase
 import com.jdluu.flexinsight.domain.ai.AiWorkoutPlan
@@ -82,7 +83,8 @@ class PlannerViewModel @Inject constructor(
     private val routineRepository: RoutineRepository,
     private val exerciseRepository: ExerciseRepository,
     private val aiClient: FlexAIClient,
-    private val buildWorkoutPlanPrompt: BuildWorkoutPlanPromptUseCase
+    private val buildWorkoutPlanPrompt: BuildWorkoutPlanPromptUseCase,
+    private val userPreferences: UserPreferencesRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlannerUiState(loadingState = LoadingState.Loading))
@@ -114,7 +116,10 @@ class PlannerViewModel @Inject constructor(
                 )
             }
 
-            val weeklyGoalProgress = runCatching { statsQueryRepository.getWeeklyGoalProgress() }
+            // The goal the user set in Settings; without it the Planner always measured against 5.
+            val weeklyGoalProgress = runCatching {
+                statsQueryRepository.getWeeklyGoalProgress(userPreferences.getWeeklyGoal())
+            }
                 .getOrNull()
             val weekCalendarData = runCatching { statsQueryRepository.getWeekCalendarData() }
                 .getOrDefault(emptyList())
