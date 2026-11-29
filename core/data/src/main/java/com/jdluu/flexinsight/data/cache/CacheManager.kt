@@ -47,53 +47,18 @@ class CacheManager {
     }
 
     /**
-     * Clears all cache entries
+     * Clears every entry, as Settings → Clear Cache asks for
      */
     fun clear() {
         cache.clear()
     }
-
-    /**
-     * Removes expired entries (cleanup)
-     */
-    fun cleanup(ttlMillis: Long) {
-        val keysToRemove = cache.entries
-            .filter { (_, entry) -> !entry.isValid(ttlMillis) }
-            .map { it.key }
-
-        keysToRemove.forEach { cache.remove(it) }
-    }
-
-    /**
-     * Gets cache statistics
-     */
-    fun getStats(): CacheStats {
-        val totalEntries = cache.size
-        val expiredEntries = cache.values.count { !it.isValid(Long.MAX_VALUE) }
-
-        return CacheStats(
-            totalEntries = totalEntries,
-            expiredEntries = expiredEntries,
-            validEntries = totalEntries - expiredEntries
-        )
-    }
 }
-
-/**
- * Cache statistics
- */
-data class CacheStats(
-    val totalEntries: Int,
-    val expiredEntries: Int,
-    val validEntries: Int
-)
 
 /**
  * Cache key constants
  */
 object CacheKeys {
     const val WORKOUT_STATS = "workout_stats"
-    const val RECENT_PRS = "recent_prs"
     const val PRS_WITH_DETAILS = "prs_with_details"
     const val MUSCLE_GROUP_PROGRESS = "muscle_group_progress_"
     const val WEEKLY_PROGRESS = "weekly_progress_"
