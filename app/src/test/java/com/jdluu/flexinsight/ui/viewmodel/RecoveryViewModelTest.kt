@@ -13,8 +13,6 @@ import com.jdluu.flexinsight.domain.usecase.DetectDeloadUseCase
 import com.jdluu.flexinsight.domain.usecase.GetMuscleRecoveryUseCase
 import com.jdluu.flexinsight.fakes.FakeStatsRepository
 import com.jdluu.flexinsight.fakes.OneShotFakeAiClient
-import com.jdluu.flexinsight.fakes.ScriptableFlexRepository
-import com.jdluu.flexinsight.fakes.TestDefaults
 import com.jdluu.flexinsight.fakes.healthConnectRepositoryStub
 import com.jdluu.flexinsight.fakes.resetForTests
 import com.jdluu.flexinsight.ui.common.LoadingState
@@ -45,16 +43,12 @@ import org.robolectric.annotation.Config
 @Config(sdk = [28], application = TestApplication::class)
 class RecoveryViewModelTest {
 
-    private lateinit var repository: ScriptableFlexRepository
     private lateinit var statsRepository: FakeStatsRepository
     private lateinit var userPreferences: UserPreferencesManager
     private lateinit var aiClient: OneShotFakeAiClient
 
     @Before
     fun setUp() {
-        repository = ScriptableFlexRepository().apply {
-            recentWorkouts = listOf(TestDefaults.workout("w1", startTime = 2000L))
-        }
         statsRepository = FakeStatsRepository().apply {
             recoveryToReturn = mapOf(
                 MuscleGroup.CHEST to 0.80f,
@@ -83,8 +77,8 @@ class RecoveryViewModelTest {
         )
         return RecoveryViewModel(
             getMuscleRecoveryUseCase = GetMuscleRecoveryUseCase(statsRepository),
-            calculateTrainingLoadUseCase = CalculateTrainingLoadUseCase(repository, hcStub),
-            detectDeloadUseCase = DetectDeloadUseCase(repository, hcStub),
+            calculateTrainingLoadUseCase = CalculateTrainingLoadUseCase(statsRepository, hcStub),
+            detectDeloadUseCase = DetectDeloadUseCase(statsRepository, hcStub),
             healthConnectRepository = hcStub,
             userPreferencesManager = userPreferences,
             aiClient = aiClient

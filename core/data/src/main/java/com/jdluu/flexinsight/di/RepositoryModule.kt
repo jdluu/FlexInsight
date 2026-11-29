@@ -5,17 +5,21 @@ import com.jdluu.flexinsight.core.dispatchers.DefaultDispatcherProvider
 import com.jdluu.flexinsight.core.dispatchers.DispatcherProvider
 import com.jdluu.flexinsight.core.network.NetworkMonitor
 import com.jdluu.flexinsight.data.api.FlexApiClient
+import com.jdluu.flexinsight.data.cache.CacheCleaner
 import com.jdluu.flexinsight.data.cache.CacheManager
 import com.jdluu.flexinsight.data.cache.CacheStrategy
-import com.jdluu.flexinsight.data.local.FlexDatabase
+import com.jdluu.flexinsight.data.cache.DefaultCacheCleaner
 import com.jdluu.flexinsight.data.local.dao.ExerciseDao
 import com.jdluu.flexinsight.data.local.dao.SetDao
 import com.jdluu.flexinsight.data.local.dao.WorkoutDao
 import com.jdluu.flexinsight.data.preferences.ApiKeyManager
+import com.jdluu.flexinsight.data.preferences.ApiKeyStatusSource
 import com.jdluu.flexinsight.data.repository.*
+import com.jdluu.flexinsight.data.sync.HevySyncPipeline
+import com.jdluu.flexinsight.data.sync.HevySyncSource
 import com.jdluu.flexinsight.data.sync.SyncManager
 import com.jdluu.flexinsight.domain.repository.ExerciseRepository
-import com.jdluu.flexinsight.domain.repository.FlexRepository
+import com.jdluu.flexinsight.domain.repository.ProfileRepository
 import com.jdluu.flexinsight.domain.repository.RoutineRepository
 import com.jdluu.flexinsight.domain.repository.StatsMutationRepository
 import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
@@ -182,36 +186,44 @@ object RepositoryModule {
 
     @Provides
     @Singleton
-    fun provideFlexRepositoryImpl(
-        apiKeyManager: ApiKeyManager,
-        networkMonitor: NetworkMonitor,
-        cacheManager: CacheManager,
-        exerciseRepository: ExerciseRepository,
-        workoutRepository: WorkoutRepository,
-        routineRepository: RoutineRepository,
-        statsRepository: StatsRepository
-    ): FlexRepositoryImpl {
-        return FlexRepositoryImpl(
+    fun provideProfileRepository(
+        apiKeyManager: ApiKeyStatusSource,
+        workoutQueryRepository: WorkoutQueryRepository,
+        statsQueryRepository: StatsQueryRepository
+    ): ProfileRepository {
+        return ProfileRepositoryImpl(
             apiKeyManager = apiKeyManager,
-            networkMonitor = networkMonitor,
-            cacheManager = cacheManager,
-            exerciseRepository = exerciseRepository,
-            workoutRepository = workoutRepository,
-            routineRepository = routineRepository,
-            statsRepository = statsRepository
+            workoutQueryRepository = workoutQueryRepository,
+            statsQueryRepository = statsQueryRepository
         )
     }
 
     @Provides
     @Singleton
-    fun provideFlexRepository(impl: FlexRepositoryImpl): FlexRepository {
-        return impl
+    fun provideCacheCleaner(
+        cacheManager: CacheManager,
+        statsMutationRepository: StatsMutationRepository
+    ): CacheCleaner {
+        return DefaultCacheCleaner(
+            cacheManager = cacheManager,
+            statsMutationRepository = statsMutationRepository
+        )
     }
 
     @Provides
     @Singleton
-    fun provideHevySyncSource(impl: FlexRepositoryImpl): com.jdluu.flexinsight.data.sync.HevySyncSource {
-        return impl
+    fun provideHevySyncSource(
+        exerciseRepository: ExerciseRepository,
+        workoutMutationRepository: WorkoutMutationRepository,
+        routineRepository: RoutineRepository,
+        statsMutationRepository: StatsMutationRepository
+    ): HevySyncSource {
+        return HevySyncPipeline(
+            exerciseRepository = exerciseRepository,
+            workoutMutationRepository = workoutMutationRepository,
+            routineRepository = routineRepository,
+            statsMutationRepository = statsMutationRepository
+        )
     }
 
     @Provides

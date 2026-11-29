@@ -4,12 +4,12 @@ import app.cash.turbine.test
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.data.preferences.ApiKeyStatusSource
+import com.jdluu.flexinsight.data.sync.HevySyncSource
 import com.jdluu.flexinsight.data.sync.ManualSyncScheduler
 import com.jdluu.flexinsight.data.sync.SyncCompleteListener
 import com.jdluu.flexinsight.domain.ai.AiContextProvider
 import com.jdluu.flexinsight.domain.ai.AiContextSnapshot
 import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
-import com.jdluu.flexinsight.domain.repository.FlexRepository
 import com.jdluu.flexinsight.domain.usecase.BuildAiContextUseCase
 import com.jdluu.flexinsight.fakes.FakeAiClient
 import com.jdluu.flexinsight.TestApplication
@@ -47,7 +47,7 @@ class AITrainerViewModelTest {
 
     private lateinit var aiClient: FakeAiClient
     private lateinit var contextProvider: FakeContextProvider
-    private lateinit var flexRepository: FlexRepository
+    private lateinit var hevySyncSource: HevySyncSource
     private lateinit var apiKeySource: FakeApiKeySource
     private lateinit var syncScheduler: ManualSyncScheduler
     private lateinit var syncListener: SyncCompleteListener
@@ -59,8 +59,8 @@ class AITrainerViewModelTest {
         aiClient = FakeAiClient()
         contextProvider = FakeContextProvider(defaultSnapshot())
         apiKeySource = FakeApiKeySource(hasKey = false)
-        flexRepository = mockk(relaxed = true)
-        coEvery { flexRepository.syncAllData() } returns Result.Error(ApiError.Unknown("offline"))
+        hevySyncSource = mockk(relaxed = true)
+        coEvery { hevySyncSource.syncAll() } returns Result.Error(ApiError.Unknown("offline"))
         syncScheduler = mockk()
         every { syncScheduler.syncNow() } returns Unit
         syncListener = mockk()
@@ -95,7 +95,7 @@ class AITrainerViewModelTest {
         assertTrue(prompt.startsWith(systemContextText))
         assertTrue(prompt.contains("The user has not connected Hevy yet"))
 
-        coVerify(exactly = 0) { flexRepository.syncAllData() }
+        coVerify(exactly = 0) { hevySyncSource.syncAll() }
     }
 
     @Test
@@ -240,7 +240,7 @@ class AITrainerViewModelTest {
         contextProvider.queued += defaultSnapshot().copy(workoutCount = 9)
 
         val gate = CompletableDeferred<Unit>()
-        coEvery { flexRepository.syncAllData() } coAnswers { gate.await(); Result.Success(Unit) }
+        coEvery { hevySyncSource.syncAll() } coAnswers { gate.await(); Result.Success(Unit) }
 
         viewModel.refreshHevySync()
 
@@ -267,7 +267,7 @@ class AITrainerViewModelTest {
         viewModel.refreshHevySync()
 
         verify(exactly = 0) { syncScheduler.syncNow() }
-        coVerify(exactly = 0) { flexRepository.syncAllData() }
+        coVerify(exactly = 0) { hevySyncSource.syncAll() }
     }
 
     // endregion
@@ -285,7 +285,7 @@ class AITrainerViewModelTest {
     private fun buildViewModel(): AITrainerViewModel = AITrainerViewModel(
         aiClient = aiClient,
         buildAiContextUseCase = BuildAiContextUseCase(contextProvider),
-        flexRepository = flexRepository,
+        hevySyncSource = hevySyncSource,
         apiKeyManager = apiKeySource,
         syncManager = syncScheduler,
         syncCoordinator = syncListener

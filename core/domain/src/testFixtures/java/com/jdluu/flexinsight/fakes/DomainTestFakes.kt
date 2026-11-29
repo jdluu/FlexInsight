@@ -25,7 +25,6 @@ import com.jdluu.flexinsight.domain.model.WeeklyProgress
 import com.jdluu.flexinsight.domain.model.WeeklyVolumeData
 import com.jdluu.flexinsight.domain.model.Workout
 import com.jdluu.flexinsight.domain.model.WorkoutStats
-import com.jdluu.flexinsight.domain.repository.FlexRepository
 import com.jdluu.flexinsight.domain.repository.StatsRepository
 import com.jdluu.flexinsight.domain.repository.WorkoutRepository
 import kotlinx.coroutines.flow.Flow
@@ -95,100 +94,13 @@ object TestDefaults {
     )
 }
 
-class FakeFlexRepository : FlexRepository {
-    var statsToReturn: WorkoutStats = TestDefaults.emptyStats
-    var statsError: Exception? = null
-
-    var goalToReturn: WeeklyGoalProgress? = WeeklyGoalProgress(0, 5, "Behind")
-    var goalError: Exception? = null
-
-    var trendToReturn: VolumeTrend = VolumeTrend(currentVolume = 0.0, previousVolume = 0.0, percentageChange = 0.0)
-    var trendError: Exception? = null
-
-    var consistencyToReturn: List<DayInfo> = emptyList()
-    var consistencyError: Exception? = null
-
-    var prsToReturn: List<PRDetails> = emptyList()
-
-    var workoutByIdToReturn: Workout? = null
-
-    val requestedConsistencyDays = mutableListOf<Int>()
-    val requestedPrLimits = mutableListOf<Int>()
-
-    override suspend fun calculateStats(): WorkoutStats {
-        statsError?.let { throw it }
-        return statsToReturn
-    }
-
-    override suspend fun getWeeklyGoalProgress(target: Int): WeeklyGoalProgress {
-        goalError?.let { throw it }
-        return goalToReturn ?: throw IllegalStateException("No goal configured")
-    }
-
-    override suspend fun calculateVolumeTrend(weeks: Int): VolumeTrend {
-        trendError?.let { throw it }
-        return trendToReturn
-    }
-
-    override suspend fun getConsistencyData(days: Int): List<DayInfo> {
-        requestedConsistencyDays += days
-        consistencyError?.let { throw it }
-        return consistencyToReturn
-    }
-
-    override suspend fun getPRsWithDetails(limit: Int): List<PRDetails> {
-        requestedPrLimits += limit
-        return prsToReturn
-    }
-
-    override suspend fun getWorkoutById(workoutId: String): Workout? = workoutByIdToReturn
-
-    // Unused by the use cases under test; benign defaults keep the fake honest.
-    override fun invalidateApiService() {}
-    override fun getWorkouts(): Flow<List<Workout>> = flowOf(emptyList())
-    override fun getRecentWorkouts(limit: Int): Flow<List<Workout>> = flowOf(emptyList())
-    override fun getAllExercises(): Flow<List<Exercise>> = flowOf(emptyList())
-    override suspend fun getExerciseHistory(templateId: String): Result<ExerciseHistory> =
-        Result.Error(ApiError.Unknown("not faked"))
-    override fun getWorkoutByIdFlow(workoutId: String): Flow<Workout?> = flowOf(null)
-    override fun getWorkoutCount(): Flow<Int> = flowOf(0)
-    override suspend fun getExercisesByWorkoutId(workoutId: String): List<Exercise> = emptyList()
-    override suspend fun getSetsByExerciseId(exerciseId: String): List<Set> = emptyList()
-    override suspend fun updateWorkoutStatus(workoutId: String, isCompleted: Boolean): Result<Unit> =
-        Result.Success(Unit)
-    override suspend fun rescheduleWorkout(workoutId: String, newStartTime: Long): Result<Unit> =
-        Result.Success(Unit)
-    override suspend fun calculateWorkoutStats(workout: Workout): SingleWorkoutStats =
-        SingleWorkoutStats(0, 0, 0.0)
-    override fun getRecentPRs(limit: Int): Flow<List<Set>> = flowOf(emptyList())
-    override suspend fun getAllPRsWithDetails(): List<PRDetails> = emptyList()
-    override suspend fun getMuscleGroupProgress(weeks: Int): List<MuscleGroupProgress> = emptyList()
-    override suspend fun getPeriodComparison(): PeriodComparison? = null
-    override suspend fun getWeeklyVolumeData(weeks: Int): List<WeeklyVolumeData> = emptyList()
-    override suspend fun getDurationTrend(weeks: Int): List<DailyDurationData> = emptyList()
-    override suspend fun getWeekCalendarData(): List<DayInfo> = emptyList()
-    override suspend fun getPlannedWorkoutsForDay(timestamp: Long): List<PlannedWorkout> = emptyList()
-    override suspend fun getVolumeBalance(weeks: Int): VolumeBalance = VolumeBalance(0f, 0f, 0f, 0f)
-    override suspend fun getWeeklyProgress(weeks: Int): List<WeeklyProgress> = emptyList()
-    override suspend fun getMemberSinceDate(): Long? = null
-    override suspend fun calculateAccountAgeDays(): Int = 0
-    override suspend fun getProfileInfo(): ProfileInfo =
-        ProfileInfo(null, null, false, 0, 0)
-    override suspend fun getMuscleRecoveryStatus(): Map<MuscleGroup, Float> = emptyMap()
-    override fun getRoutines(): Flow<List<Routine>> = flowOf(emptyList())
-    override suspend fun getRoutineById(routineId: String): Routine? = null
-    override suspend fun getRoutineFolders(): List<RoutineFolder> = emptyList()
-    override suspend fun syncAllData(): Result<Unit> = Result.Success(Unit)
-    override fun clearCache() {}
-    override suspend fun syncWithCloud() {}
-}
-
 class FakeWorkoutRepository : WorkoutRepository {
     /** Backed by StateFlow so tests can emit values and observe them with Turbine. */
     val workoutsFlow = MutableStateFlow<List<Workout>>(emptyList())
 
     val exercisesByWorkout = mutableMapOf<String, List<Exercise>>()
     val setsByExercise = mutableMapOf<String, List<Set>>()
+    var workoutByIdToReturn: Workout? = null
 
     override fun getWorkouts(): Flow<List<Workout>> = workoutsFlow
 
@@ -201,8 +113,9 @@ class FakeWorkoutRepository : WorkoutRepository {
     override fun invalidateApiService() {}
     override fun getRecentWorkouts(limit: Int): Flow<List<Workout>> = flowOf(emptyList())
     override suspend fun getWorkoutById(workoutId: String): Result<Workout> =
-        Result.Error(ApiError.Unknown("not faked"))
-    override fun getWorkoutByIdFlow(workoutId: String): Flow<Workout?> = flowOf(null)
+        workoutByIdToReturn?.let { Result.Success(it) }
+            ?: Result.Error(ApiError.Unknown("not faked"))
+    override fun getWorkoutByIdFlow(workoutId: String): Flow<Workout?> = flowOf(workoutByIdToReturn)
     override fun getWorkoutCount(): Flow<Int> = flowOf(0)
     override suspend fun getRemoteWorkoutCount(): Result<Int> = Result.Error(ApiError.Unknown("not faked"))
     override fun getWorkoutsByDateRange(startTimestamp: Long, endTimestamp: Long): Flow<List<Workout>> =
@@ -218,6 +131,13 @@ class FakeWorkoutRepository : WorkoutRepository {
 
 class FakeStatsRepository : StatsRepository {
     var statsToReturn: WorkoutStats = TestDefaults.emptyStats
+    var statsError: Exception? = null
+    var goalToReturn: WeeklyGoalProgress? = WeeklyGoalProgress(0, 5, "Behind")
+    var goalError: Exception? = null
+    var trendToReturn: VolumeTrend = VolumeTrend(0.0, 0.0, 0.0)
+    var trendError: Exception? = null
+    var consistencyToReturn: List<DayInfo> = emptyList()
+    var consistencyError: Exception? = null
     var muscleGroupProgressToReturn: List<MuscleGroupProgress> = emptyList()
     var weeklyProgressToReturn: List<WeeklyProgress> = emptyList()
     var prsToReturn: List<PRDetails> = emptyList()
@@ -226,8 +146,12 @@ class FakeStatsRepository : StatsRepository {
     val requestedMuscleGroupWeeks = mutableListOf<Int>()
     val requestedWeeklyProgressWeeks = mutableListOf<Int>()
     val requestedPrLimits = mutableListOf<Int>()
+    val requestedConsistencyDays = mutableListOf<Int>()
 
-    override suspend fun calculateStats(): WorkoutStats = statsToReturn
+    override suspend fun calculateStats(): WorkoutStats {
+        statsError?.let { throw it }
+        return statsToReturn
+    }
 
     override suspend fun getMuscleGroupProgress(weeks: Int): List<MuscleGroupProgress> {
         requestedMuscleGroupWeeks += weeks
@@ -251,13 +175,17 @@ class FakeStatsRepository : StatsRepository {
         SingleWorkoutStats(0, 0, 0.0)
     override fun getRecentPRs(limit: Int): Flow<List<Set>> = flowOf(emptyList())
     override suspend fun getAllPRsWithDetails(): List<PRDetails> = emptyList()
-    override suspend fun calculateVolumeTrend(weeks: Int): VolumeTrend =
-        VolumeTrend(0.0, 0.0, 0.0)
+    override suspend fun calculateVolumeTrend(weeks: Int): VolumeTrend {
+        trendError?.let { throw it }
+        return trendToReturn
+    }
     override suspend fun getPeriodComparison(): PeriodComparison? = null
     override suspend fun getWeeklyVolumeData(weeks: Int): List<WeeklyVolumeData> = emptyList()
     override suspend fun getDurationTrend(weeks: Int): List<DailyDurationData> = emptyList()
-    override suspend fun getWeeklyGoalProgress(target: Int): WeeklyGoalProgress =
-        WeeklyGoalProgress(0, target, "Behind")
+    override suspend fun getWeeklyGoalProgress(target: Int): WeeklyGoalProgress {
+        goalError?.let { throw it }
+        return goalToReturn ?: throw IllegalStateException("No goal configured")
+    }
     override suspend fun getWeekCalendarData(): List<DayInfo> = emptyList()
     override suspend fun getPlannedWorkoutsForDay(timestamp: Long): List<PlannedWorkout> = emptyList()
     override suspend fun getVolumeBalance(weeks: Int): VolumeBalance = VolumeBalance(0f, 0f, 0f, 0f)
@@ -265,7 +193,11 @@ class FakeStatsRepository : StatsRepository {
     override suspend fun calculateAccountAgeDays(): Int = 0
     override suspend fun getProfileInfo(hasApiKey: Boolean, remoteWorkoutCount: Int?): ProfileInfo =
         ProfileInfo(null, null, hasApiKey, 0, 0)
-    override suspend fun getConsistencyData(days: Int): List<DayInfo> = emptyList()
+    override suspend fun getConsistencyData(days: Int): List<DayInfo> {
+        requestedConsistencyDays += days
+        consistencyError?.let { throw it }
+        return consistencyToReturn
+    }
 }
 
 class FakeFlexAIClient : FlexAIClient {

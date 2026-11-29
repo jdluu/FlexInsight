@@ -15,7 +15,10 @@ import com.jdluu.flexinsight.domain.model.WeeklyVolumeData
 import com.jdluu.flexinsight.domain.model.DailyDurationData
 import com.jdluu.flexinsight.domain.model.MuscleGroupProgress
 import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
-import com.jdluu.flexinsight.domain.repository.FlexRepository
+import com.jdluu.flexinsight.domain.repository.ExerciseRepository
+import com.jdluu.flexinsight.domain.repository.ProfileRepository
+import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
+import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,7 +74,10 @@ data class ComparisonData(
 
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
-    private val repository: FlexRepository,
+    private val workoutQueryRepository: WorkoutQueryRepository,
+    private val statsQueryRepository: StatsQueryRepository,
+    private val exerciseRepository: ExerciseRepository,
+    private val profileRepository: ProfileRepository,
     private val userPreferencesManager: UserPreferencesManager,
     private val aiClient: FlexAIClient,
     private val getWorkoutStatsUseCase: com.jdluu.flexinsight.domain.usecase.GetWorkoutStatsUseCase,
@@ -114,7 +120,7 @@ class HistoryViewModel @Inject constructor(
 
             // Critical data: Workouts
             // If this fails, safeLaunch handles it as a critical error
-            val workouts = repository.getWorkouts().first()
+            val workouts = workoutQueryRepository.getWorkouts().first()
 
             // Optional data: Load with fail-safe defaults using runCatching
             val stats = runCatching { getWorkoutStatsUseCase() }
@@ -131,26 +137,26 @@ class HistoryViewModel @Inject constructor(
                     bestWeekDate = null
                 ))
 
-            val count = runCatching { repository.getProfileInfo().totalWorkouts }.getOrDefault(0)
+            val count = runCatching { profileRepository.getProfileInfo().totalWorkouts }.getOrDefault(0)
 
-            val prs = runCatching { repository.getRecentPRs(limit = 10).first() }.getOrDefault(emptyList())
+            val prs = runCatching { statsQueryRepository.getRecentPRs(limit = 10).first() }.getOrDefault(emptyList())
 
             val prsWithDetails = runCatching { getPRDetailsUseCase(limit = 10) }.getOrDefault(emptyList())
 
-            val volumeTrend = runCatching { repository.calculateVolumeTrend(weeks = 4) }.getOrNull()
+            val volumeTrend = runCatching { statsQueryRepository.calculateVolumeTrend(weeks = 4) }.getOrNull()
 
-            val weeklyVolumeData = runCatching { repository.getWeeklyVolumeData(weeks = 4) }.getOrDefault(emptyList())
+            val weeklyVolumeData = runCatching { statsQueryRepository.getWeeklyVolumeData(weeks = 4) }.getOrDefault(emptyList())
 
-            val durationTrend = runCatching { repository.getDurationTrend(weeks = 6) }.getOrDefault(emptyList())
+            val durationTrend = runCatching { statsQueryRepository.getDurationTrend(weeks = 6) }.getOrDefault(emptyList())
 
-            val muscleGroupProgress = runCatching { repository.getMuscleGroupProgress(weeks = 4) }.getOrDefault(emptyList())
+            val muscleGroupProgress = runCatching { statsQueryRepository.getMuscleGroupProgress(weeks = 4) }.getOrDefault(emptyList())
 
-            val volumeBalance = runCatching { repository.getVolumeBalance(weeks = 4) }.getOrNull()
+            val volumeBalance = runCatching { statsQueryRepository.getVolumeBalance(weeks = 4) }.getOrNull()
 
-            val consistencyData = runCatching { repository.getConsistencyData(days = 90) }.getOrDefault(emptyList())
-            val exercises = runCatching { repository.getAllExercises().first() }.getOrDefault(emptyList())
+            val consistencyData = runCatching { statsQueryRepository.getConsistencyData(days = 90) }.getOrDefault(emptyList())
+            val exercises = runCatching { exerciseRepository.getAllExercises().first() }.getOrDefault(emptyList())
 
-            val periodComparison = runCatching { repository.getPeriodComparison() }.getOrNull()
+            val periodComparison = runCatching { statsQueryRepository.getPeriodComparison() }.getOrNull()
             val comparisonData = periodComparison?.let {
                 ComparisonData(
                     currentPeriodLabel = it.currentPeriodLabel,

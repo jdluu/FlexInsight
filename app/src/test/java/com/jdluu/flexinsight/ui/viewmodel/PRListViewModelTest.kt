@@ -6,7 +6,7 @@ import app.cash.turbine.TurbineTestContext
 import app.cash.turbine.test
 import com.jdluu.flexinsight.TestApplication
 import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
-import com.jdluu.flexinsight.fakes.ScriptableFlexRepository
+import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
 import com.jdluu.flexinsight.fakes.resetForTests
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
@@ -33,13 +33,13 @@ import java.io.IOException
 @Config(sdk = [28], application = TestApplication::class)
 class PRListViewModelTest {
 
-    private lateinit var repository: ScriptableFlexRepository
+    private lateinit var repository: ScriptableStatsRepository
     private lateinit var userPreferences: UserPreferencesManager
 
     @Before
     fun setUp() {
 
-        repository = ScriptableFlexRepository()
+        repository = ScriptableStatsRepository()
         repository.prsWithDetails = listOf(
             com.jdluu.flexinsight.domain.model.PRDetails("Bench Press", 1000L, "Chest", 100.0, "w1", "s1"),
             com.jdluu.flexinsight.domain.model.PRDetails("Squat", 2000L, "Legs", 140.0, "w2", "s2")

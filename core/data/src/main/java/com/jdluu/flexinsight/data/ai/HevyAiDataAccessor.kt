@@ -9,7 +9,6 @@ import com.jdluu.flexinsight.domain.ai.AiContextSnapshot
 import com.jdluu.flexinsight.domain.ai.PromptBuilder
 import com.jdluu.flexinsight.domain.health.HealthConnectDataSource
 import com.jdluu.flexinsight.domain.repository.ExerciseRepository
-import com.jdluu.flexinsight.domain.repository.FlexRepository
 import com.jdluu.flexinsight.domain.repository.RoutineRepository
 import com.jdluu.flexinsight.domain.repository.StatsRepository
 import com.jdluu.flexinsight.domain.repository.WorkoutRepository
@@ -29,7 +28,6 @@ import javax.inject.Singleton
  */
 @Singleton
 class HevyAiDataAccessor @Inject constructor(
-    private val flexRepository: FlexRepository,
     private val workoutRepository: WorkoutRepository,
     private val routineRepository: RoutineRepository,
     private val statsRepository: StatsRepository,
@@ -43,7 +41,7 @@ class HevyAiDataAccessor @Inject constructor(
     override suspend fun buildContext(userQuery: String?): AiContextSnapshot {
         val hasApiKey = apiKeyManager.hasApiKey()
         val workoutCount = try {
-            flexRepository.getWorkoutCount().first()
+            workoutRepository.getWorkoutCount().first()
         } catch (_: Exception) {
             0
         }
@@ -71,7 +69,7 @@ class HevyAiDataAccessor @Inject constructor(
             weeklyGoalSessions = userPreferencesManager.getWeeklyGoal(),
             units = userPreferencesManager.getUnits(),
             memberSinceMillis = try {
-                flexRepository.getProfileInfo().memberSince
+                statsRepository.getMemberSinceDate()
             } catch (_: Exception) {
                 null
             }
@@ -79,9 +77,9 @@ class HevyAiDataAccessor @Inject constructor(
 
         // Mirrors the original single try-block: pieces captured before a failure stay.
         val trainingSummary = try {
-            val stats = flexRepository.calculateStats()
-            val trend = flexRepository.calculateVolumeTrend(weeks = 4)
-            val goalProgress = flexRepository.getWeeklyGoalProgress()
+            val stats = statsRepository.calculateStats()
+            val trend = statsRepository.calculateVolumeTrend(weeks = 4)
+            val goalProgress = statsRepository.getWeeklyGoalProgress()
             PromptBuilder.TrainingSummary(
                 base = PromptBuilder.BaseSummary(
                     totalVolumeKg = stats.totalVolume,
@@ -154,7 +152,7 @@ class HevyAiDataAccessor @Inject constructor(
         }.filter { it.intensity == "HI" }.map { it.muscleGroup }
 
         val recoveringMuscles = try {
-            flexRepository.getMuscleRecoveryStatus()
+            statsRepository.getMuscleRecoveryStatus()
         } catch (_: Exception) {
             emptyMap()
         }.mapNotNull { (group, pct) ->
@@ -162,7 +160,7 @@ class HevyAiDataAccessor @Inject constructor(
         }
 
         val volumeBalance = try {
-            flexRepository.getVolumeBalance(weeks = 4)
+            statsRepository.getVolumeBalance(weeks = 4)
         } catch (_: Exception) {
             null
         }?.let { PromptBuilder.VolumeBalanceSplit(it.push, it.pull, it.legs) }
@@ -254,7 +252,7 @@ class HevyAiDataAccessor @Inject constructor(
         val matches = promptBuilder.matchExerciseTemplates(query, candidates)
 
         return matches.map { match ->
-            val outcome = when (val result = flexRepository.getExerciseHistory(match.templateId)) {
+            val outcome = when (val result = exerciseRepository.getExerciseHistory(match.templateId)) {
                 is Result.Success -> PromptBuilder.ExerciseHistoryOutcome.Success(
                     result.data.history.map { entry ->
                         PromptBuilder.HistoryEntryData(

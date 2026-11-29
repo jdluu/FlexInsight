@@ -83,9 +83,10 @@ Dependency direction: `:app → :core:domain ← :core:data`, with `:core:common
 `:core:domain` contains no `android.*` / `androidx.*` imports and no dependency on `:core:data`.
 
 New stat math belongs in `core/domain/.../domain/calc/` (pure input→output), not in a repository or a composable.
-`FlexRepository` is a facade over narrower Query/Mutation/Stats repository interfaces; bindings for
-each live in `core/data/.../di/RepositoryModule.kt`. Sync runs `BackgroundSyncWorker → SyncCoordinator →
-HevySyncSource → SyncManager`, which is what lets sync be tested with a fake and no network.
+Consumers inject focused Query/Mutation/Stats/Profile repositories, `CacheCleaner`, and `HevySyncSource`
+(`HevySyncPipeline`), with bindings in `core/data/.../di/RepositoryModule.kt`. Sync runs
+`BackgroundSyncWorker → SyncCoordinator → HevySyncSource → SyncManager`, which is what lets sync be
+tested with a fake and no network.
 AI goes `FlexAIClient → GeminiNanoClient → ML Kit GenAI` (on-device only), with prompt assembly in
 the pure, tested `core/domain/.../domain/ai/PromptBuilder.kt`.
 

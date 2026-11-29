@@ -2,6 +2,7 @@ package com.jdluu.flexinsight.data.repository
 
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.Result
+import com.jdluu.flexinsight.data.sync.HevySyncPipeline
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -11,13 +12,13 @@ class SyncAggregationTest {
 
     @Test
     fun mergeSyncErrors_returnsNullWhenNoErrors() {
-        assertNull(FlexRepositoryImpl.mergeSyncErrors(emptyList()))
+        assertNull(HevySyncPipeline.mergeSyncErrors(emptyList()))
     }
 
     @Test
     fun mergeSyncErrors_singleErrorUsesOriginalMessage() {
         val error = ApiError.NetworkError.ConnectionError()
-        val result = FlexRepositoryImpl.mergeSyncErrors(listOf(error))
+        val result = HevySyncPipeline.mergeSyncErrors(listOf(error))
 
         assertTrue(result is Result.Error)
         assertEquals("Unable to connect to server", (result as Result.Error).error.message)
@@ -25,7 +26,7 @@ class SyncAggregationTest {
 
     @Test
     fun mergeSyncErrors_multipleErrorsJoined() {
-        val result = FlexRepositoryImpl.mergeSyncErrors(
+        val result = HevySyncPipeline.mergeSyncErrors(
             listOf(
                 ApiError.NetworkError.Unknown(),
                 ApiError.ServerError.InternalServerError

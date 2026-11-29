@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.updateAppWidgetState
-import com.jdluu.flexinsight.domain.repository.FlexRepository
+import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -16,7 +16,7 @@ import javax.inject.Singleton
 @Singleton
 class WidgetUpdater @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val flexRepository: FlexRepository
+    private val statsQueryRepository: StatsQueryRepository
 ) {
     suspend fun updateFromDashboard(
         streak: Int,
@@ -39,12 +39,12 @@ class WidgetUpdater @Inject constructor(
     }
 
     suspend fun updateFromRepository() {
-        val stats = runCatching { flexRepository.calculateStats() }.getOrNull() ?: return
+        val stats = runCatching { statsQueryRepository.calculateStats() }.getOrNull() ?: return
         val recovery = runCatching {
-            flexRepository.getMuscleRecoveryStatus().values.average()
+            statsQueryRepository.getMuscleRecoveryStatus().values.average()
         }.getOrNull()?.let { (it * 100).toInt() } ?: 0
         val next = runCatching {
-            flexRepository.getPlannedWorkoutsForDay(System.currentTimeMillis()).firstOrNull()?.name
+            statsQueryRepository.getPlannedWorkoutsForDay(System.currentTimeMillis()).firstOrNull()?.name
         }.getOrNull()
         updateFromDashboard(
             streak = stats.currentStreak,

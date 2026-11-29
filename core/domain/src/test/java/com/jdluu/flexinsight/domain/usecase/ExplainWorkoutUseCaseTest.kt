@@ -5,7 +5,6 @@ import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.domain.ai.AiContextProvider
 import com.jdluu.flexinsight.domain.ai.AiContextSnapshot
 import com.jdluu.flexinsight.fakes.FakeFlexAIClient
-import com.jdluu.flexinsight.fakes.FakeFlexRepository
 import com.jdluu.flexinsight.fakes.FakeWorkoutRepository
 import com.jdluu.flexinsight.fakes.TestDefaults.exercise
 import com.jdluu.flexinsight.fakes.TestDefaults.set
@@ -20,13 +19,12 @@ import org.junit.Test
 
 class ExplainWorkoutUseCaseTest {
 
-    private val flexRepo = FakeFlexRepository()
     private val workoutRepo = FakeWorkoutRepository()
     private val aiClient = FakeFlexAIClient()
     private val accessor = mockk<AiContextProvider>()
     private val buildAiContext = BuildAiContextUseCase(accessor)
 
-    private fun useCase() = ExplainWorkoutUseCase(flexRepo, workoutRepo, aiClient, buildAiContext)
+    private fun useCase() = ExplainWorkoutUseCase(workoutRepo, aiClient, buildAiContext)
 
     @Test
     fun `unknown workout id yields error and skips AI call`() = runTest {
@@ -43,7 +41,7 @@ class ExplainWorkoutUseCaseTest {
 
     @Test
     fun `prompt embeds context title exercises and set details`() = runTest {
-        flexRepo.workoutByIdToReturn = workout("w1", name = "Push Day")
+        workoutRepo.workoutByIdToReturn = workout("w1", name = "Push Day")
         workoutRepo.exercisesByWorkout["w1"] = listOf(exercise("e1", "w1", "Bench Press"))
         workoutRepo.setsByExercise["e1"] = listOf(
             set("s1", "e1", weight = 100.0, reps = 10, rpe = 8.0),
@@ -75,7 +73,7 @@ class ExplainWorkoutUseCaseTest {
 
     @Test
     fun `workout name is used as live history query`() = runTest {
-        flexRepo.workoutByIdToReturn = workout("w1", name = "Legs")
+        workoutRepo.workoutByIdToReturn = workout("w1", name = "Legs")
         workoutRepo.exercisesByWorkout["w1"] = emptyList()
         coEvery { accessor.buildContext("Legs") } returns AiContextSnapshot(
             text = "", hasWorkoutData = false, hasApiKey = true, workoutCount = 0
@@ -90,7 +88,7 @@ class ExplainWorkoutUseCaseTest {
     fun `null workout name falls back to generic query`() = runTest {
         // NOTE: possibly unintended - the fallback string "workout" is used verbatim as an
         // exercise-history query token, which can match unrelated template names
-        flexRepo.workoutByIdToReturn = workout("w1", name = null)
+        workoutRepo.workoutByIdToReturn = workout("w1", name = null)
         workoutRepo.exercisesByWorkout["w1"] = emptyList()
         coEvery { accessor.buildContext("workout") } returns AiContextSnapshot(
             text = "", hasWorkoutData = false, hasApiKey = true, workoutCount = 0
@@ -103,7 +101,7 @@ class ExplainWorkoutUseCaseTest {
 
     @Test
     fun `multiple exercises render in stored order`() = runTest {
-        flexRepo.workoutByIdToReturn = workout("w1", name = "W")
+        workoutRepo.workoutByIdToReturn = workout("w1", name = "W")
         workoutRepo.exercisesByWorkout["w1"] = listOf(
             exercise("e1", "w1", "Squat"),
             exercise("e2", "w1", "Plank")
@@ -125,7 +123,7 @@ class ExplainWorkoutUseCaseTest {
 
     @Test
     fun `ai client error result is propagated unchanged`() = runTest {
-        flexRepo.workoutByIdToReturn = workout("w1", name = "N")
+        workoutRepo.workoutByIdToReturn = workout("w1", name = "N")
         coEvery { accessor.buildContext("N") } returns AiContextSnapshot(
             text = "", hasWorkoutData = false, hasApiKey = true, workoutCount = 0
         )

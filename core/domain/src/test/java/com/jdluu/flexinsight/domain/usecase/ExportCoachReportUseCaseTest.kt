@@ -10,7 +10,7 @@ import com.jdluu.flexinsight.domain.model.PRDetails
 import com.jdluu.flexinsight.domain.model.WeeklyGoalProgress
 import com.jdluu.flexinsight.domain.model.WorkoutStats
 import com.jdluu.flexinsight.fakes.FakeFlexAIClient
-import com.jdluu.flexinsight.fakes.FakeFlexRepository
+import com.jdluu.flexinsight.fakes.FakeStatsRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -26,7 +26,7 @@ import java.util.Locale
 
 class ExportCoachReportUseCaseTest {
 
-    private val flexRepo = FakeFlexRepository()
+    private val statsRepo = FakeStatsRepository()
     private val aiClient = FakeFlexAIClient()
     private val accessor = mockk<AiContextProvider>()
     private val healthRepo = mockk<HealthConnectDataSource>()
@@ -50,9 +50,9 @@ class ExportCoachReportUseCaseTest {
     }
 
     private fun useCase(): ExportCoachReportUseCase {
-        val load = CalculateTrainingLoadUseCase(flexRepo, healthRepo)
+        val load = CalculateTrainingLoadUseCase(statsRepo, healthRepo)
         val context = BuildAiContextUseCase(accessor)
-        return ExportCoachReportUseCase(flexRepo, context, aiClient, load)
+        return ExportCoachReportUseCase(statsRepo, context, aiClient, load)
     }
 
     private fun today(): String =
@@ -60,13 +60,13 @@ class ExportCoachReportUseCaseTest {
 
     @Test
     fun `full report includes summary load prs and ai notes sections`() = runTest {
-        flexRepo.statsToReturn = WorkoutStats(
+        statsRepo.statsToReturn = WorkoutStats(
             totalWorkouts = 12, totalVolume = 1200.0, averageVolume = 100.0,
             totalSets = 120, totalDuration = 600L, averageDuration = 50L,
             currentStreak = 5, longestStreak = 9, bestWeekVolume = 800.0, bestWeekDate = null
         )
-        flexRepo.goalToReturn = WeeklyGoalProgress(completed = 3, target = 5, status = "Behind")
-        flexRepo.prsToReturn = listOf(
+        statsRepo.goalToReturn = WeeklyGoalProgress(completed = 3, target = 5, status = "Behind")
+        statsRepo.prsToReturn = listOf(
             PRDetails("Bench Press", 1700000000000L, "Chest", 100.0, "w1", "s1")
         )
         aiClient.available = true
@@ -94,13 +94,13 @@ class ExportCoachReportUseCaseTest {
                 "Great week!\n"
         assertEquals(expected, report)
         // PR query uses a hard limit of 10
-        assertEquals(listOf(10), flexRepo.requestedPrLimits)
+        assertEquals(listOf(10), statsRepo.requestedPrLimits)
     }
 
     @Test
     fun `stats failure omits summary section only`() = runTest {
-        flexRepo.statsError = IllegalStateException("db down")
-        flexRepo.goalToReturn = WeeklyGoalProgress(0, 5, "Behind")
+        statsRepo.statsError = IllegalStateException("db down")
+        statsRepo.goalToReturn = WeeklyGoalProgress(0, 5, "Behind")
 
         val report = useCase()()
 
@@ -110,8 +110,8 @@ class ExportCoachReportUseCaseTest {
 
     @Test
     fun `no PRs omits PR section`() = runTest {
-        flexRepo.prsToReturn = emptyList()
-        flexRepo.goalToReturn = WeeklyGoalProgress(0, 5, "Behind")
+        statsRepo.prsToReturn = emptyList()
+        statsRepo.goalToReturn = WeeklyGoalProgress(0, 5, "Behind")
 
         val report = useCase()()
 
@@ -120,7 +120,7 @@ class ExportCoachReportUseCaseTest {
 
     @Test
     fun `ai unavailable skips notes section entirely`() = runTest {
-        flexRepo.goalToReturn = WeeklyGoalProgress(0, 5, "Behind")
+        statsRepo.goalToReturn = WeeklyGoalProgress(0, 5, "Behind")
         aiClient.available = false
 
         val report = useCase()()
@@ -132,7 +132,7 @@ class ExportCoachReportUseCaseTest {
 
     @Test
     fun `ai error renders unavailable line with error message`() = runTest {
-        flexRepo.goalToReturn = WeeklyGoalProgress(0, 5, "Behind")
+        statsRepo.goalToReturn = WeeklyGoalProgress(0, 5, "Behind")
         aiClient.available = true
         aiClient.response = Result.Error(ApiError.Unknown("model not ready"))
 
@@ -143,7 +143,7 @@ class ExportCoachReportUseCaseTest {
 
     @Test
     fun `ai prompt embeds context and coaching instruction`() = runTest {
-        flexRepo.goalToReturn = WeeklyGoalProgress(0, 5, "Behind")
+        statsRepo.goalToReturn = WeeklyGoalProgress(0, 5, "Behind")
         aiClient.available = true
 
         useCase()()

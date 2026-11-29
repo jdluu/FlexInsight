@@ -10,8 +10,9 @@ import com.jdluu.flexinsight.domain.model.RoutineFolder
 import com.jdluu.flexinsight.domain.model.VolumeBalance
 import com.jdluu.flexinsight.domain.model.WeeklyGoalProgress
 import com.jdluu.flexinsight.domain.repository.ExerciseRepository
-import com.jdluu.flexinsight.domain.repository.FlexRepository
 import com.jdluu.flexinsight.domain.repository.RoutineRepository
+import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
+import com.jdluu.flexinsight.domain.repository.WorkoutMutationRepository
 import com.jdluu.flexinsight.domain.ai.AiRoutineParser
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
 import com.jdluu.flexinsight.domain.util.ExerciseTemplateMatcher
@@ -71,7 +72,8 @@ data class PlannerUiState(
 
 @HiltViewModel
 class PlannerViewModel @Inject constructor(
-    private val repository: FlexRepository,
+    private val statsQueryRepository: StatsQueryRepository,
+    private val workoutMutationRepository: WorkoutMutationRepository,
     private val routineRepository: RoutineRepository,
     private val exerciseRepository: ExerciseRepository,
     private val aiClient: FlexAIClient,
@@ -120,17 +122,18 @@ class PlannerViewModel @Inject constructor(
                 )
             }
 
-            val weeklyGoalProgress = runCatching { repository.getWeeklyGoalProgress() }
+            val weeklyGoalProgress = runCatching { statsQueryRepository.getWeeklyGoalProgress() }
                 .getOrNull()
-            val weekCalendarData = runCatching { repository.getWeekCalendarData() }
+            val weekCalendarData = runCatching { statsQueryRepository.getWeekCalendarData() }
                 .getOrDefault(emptyList())
-            val routinesRequest = runCatching { repository.getRoutines().first() }
+            val routinesRequest = runCatching { routineRepository.getRoutines().first() }
                 .getOrDefault(emptyList())
-            val routineFolders = runCatching { repository.getRoutineFolders() }
-                .getOrDefault(emptyList())
-            val volumeBalance = runCatching { repository.getVolumeBalance(weeks = 4) }
+            val routineFolders = runCatching {
+                (routineRepository.getRoutineFolders() as? Result.Success)?.data ?: emptyList()
+            }.getOrDefault(emptyList())
+            val volumeBalance = runCatching { statsQueryRepository.getVolumeBalance(weeks = 4) }
                 .getOrNull()
-            val muscleGroupProgress = runCatching { repository.getMuscleGroupProgress(weeks = 4) }
+            val muscleGroupProgress = runCatching { statsQueryRepository.getMuscleGroupProgress(weeks = 4) }
                 .getOrDefault(emptyList())
 
             var selectedDayWorkouts = emptyList<PlannedWorkout>()
@@ -149,7 +152,7 @@ class PlannerViewModel @Inject constructor(
             if (weekCalendarData.isNotEmpty() && selectedDayIndex < weekCalendarData.size) {
                 selectedDayWorkouts = runCatching {
                     val selectedDay = weekCalendarData[selectedDayIndex]
-                    repository.getPlannedWorkoutsForDay(selectedDay.timestamp)
+                    statsQueryRepository.getPlannedWorkoutsForDay(selectedDay.timestamp)
                 }.getOrDefault(emptyList())
             }
 
@@ -177,7 +180,7 @@ class PlannerViewModel @Inject constructor(
             val weekCalendarData = _uiState.value.weekCalendarData
             if (dayIndex in weekCalendarData.indices) {
                 val selectedDay = weekCalendarData[dayIndex]
-                val workouts = repository.getPlannedWorkoutsForDay(selectedDay.timestamp)
+                val workouts = statsQueryRepository.getPlannedWorkoutsForDay(selectedDay.timestamp)
 
                 _uiState.update {
                     it.copy(
@@ -205,7 +208,8 @@ class PlannerViewModel @Inject constructor(
                 state.copy(selectedDayWorkouts = updatedWorkouts)
             }
 
-            val result = repository.updateWorkoutStatus(workoutId, isCompleted)
+            val endTime = if (isCompleted) System.currentTimeMillis() else null
+            val result = workoutMutationRepository.updateWorkoutStatus(workoutId, isCompleted, endTime)
 
             if (result is Result.Error) {
                 _uiState.update { state ->
@@ -228,7 +232,7 @@ class PlannerViewModel @Inject constructor(
         safeLaunch(onError = { apiError ->
             _uiState.update { it.copy(error = UiError.fromApiError(apiError)) }
         }) {
-            val result = repository.rescheduleWorkout(workoutId, newDate)
+            val result = workoutMutationRepository.rescheduleWorkout(workoutId, newDate)
             if (result is Result.Success) {
                 loadPlannerData()
             } else if (result is Result.Error) {
