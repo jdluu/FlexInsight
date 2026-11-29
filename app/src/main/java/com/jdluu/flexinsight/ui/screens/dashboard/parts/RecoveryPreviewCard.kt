@@ -22,28 +22,24 @@ import com.jdluu.flexinsight.ui.components.PlateCard
 import com.jdluu.flexinsight.ui.components.PlateStatusPill
 import com.jdluu.flexinsight.ui.components.recoveryColorFor
 import com.jdluu.flexinsight.ui.components.recoveryContainerFor
+import com.jdluu.flexinsight.ui.components.recoveryLabelFor
 import com.jdluu.flexinsight.ui.theme.FlexTheme
 import com.jdluu.flexinsight.ui.theme.PlateNumeralLarge
 
 @Composable
 fun RecoveryPreviewCard(
     muscleRecovery: Map<MuscleGroup, Float>,
+    hasTrainingHistory: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val score = if (muscleRecovery.isNotEmpty()) {
-        RecoveryScoreCalculator.overallRecoveryScore(muscleRecovery)
-    } else {
-        100
-    }
+    // Untrained muscle groups count as recovered, which is true after a rest week but not
+    // before any workout has synced: then there is no readiness to report.
+    val score = RecoveryScoreCalculator.overallRecoveryScore(muscleRecovery)
     val fraction = score / 100f
     val statusColor = recoveryColorFor(fraction)
     val (pillBg, pillFg) = recoveryContainerFor(fraction)
-    val statusLabel = when {
-        fraction < 0.35f -> "Fatigued"
-        fraction < 0.70f -> "Moderate"
-        else -> "Ready"
-    }
+    val statusLabel = recoveryLabelFor(fraction)
 
     PlateCard(
         modifier = modifier.padding(horizontal = 16.dp),
@@ -69,16 +65,24 @@ fun RecoveryPreviewCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        text = "$score%",
-                        style = PlateNumeralLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    PlateStatusPill(
-                        label = statusLabel,
-                        containerColor = pillBg,
-                        contentColor = pillFg
-                    )
+                    if (hasTrainingHistory) {
+                        Text(
+                            text = "$score%",
+                            style = PlateNumeralLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        PlateStatusPill(
+                            label = statusLabel,
+                            containerColor = pillBg,
+                            contentColor = pillFg
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(id = R.string.recovery_no_history_value),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
@@ -101,6 +105,15 @@ fun RecoveryPreviewCard(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
+
+        if (!hasTrainingHistory) {
+            Text(
+                text = stringResource(id = R.string.recovery_no_history_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            return@PlateCard
+        }
 
         CalibratedPlateBar(
             progress = fraction,

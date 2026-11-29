@@ -1,5 +1,7 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.fakes.TestDefaults
+import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
@@ -46,6 +48,7 @@ class RecoveryViewModelTest {
     private lateinit var statsRepository: FakeStatsRepository
     private lateinit var userPreferences: UserPreferencesManager
     private lateinit var aiClient: OneShotFakeAiClient
+    private lateinit var workoutRepository: ScriptableWorkoutRepository
 
     @Before
     fun setUp() {
@@ -61,6 +64,9 @@ class RecoveryViewModelTest {
             userPreferences.resetForTests()
         }
         aiClient = OneShotFakeAiClient(available = false)
+        workoutRepository = ScriptableWorkoutRepository().apply {
+            workouts = listOf(TestDefaults.workout("w1", startTime = 1000L))
+        }
     }
 
     @After
@@ -77,12 +83,27 @@ class RecoveryViewModelTest {
         )
         return RecoveryViewModel(
             getMuscleRecoveryUseCase = GetMuscleRecoveryUseCase(statsRepository),
+            workoutQueryRepository = workoutRepository,
             calculateTrainingLoadUseCase = CalculateTrainingLoadUseCase(statsRepository, hcStub),
             detectDeloadUseCase = DetectDeloadUseCase(statsRepository, hcStub),
             healthConnectRepository = hcStub,
             userPreferencesManager = userPreferences,
             aiClient = aiClient
         )
+    }
+
+    @Test
+    fun `with no synced workouts readiness is unknown, not fully recovered`() = runVmTest {
+        workoutRepository.workouts = emptyList()
+        statsRepository.recoveryToReturn = MuscleGroup.values().associateWith { 1.0f }
+        val viewModel = buildViewModel()
+        awaitInitialLoad(testScheduler, viewModel)
+
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertEquals(LoadingState.Success, state.loadingState)
+            assertEquals(false, state.hasTrainingHistory)
+        }
     }
 
     @Test

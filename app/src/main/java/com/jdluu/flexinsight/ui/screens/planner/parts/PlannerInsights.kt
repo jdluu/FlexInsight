@@ -28,6 +28,7 @@ import com.jdluu.flexinsight.ui.theme.MonoMetricSmall
 fun AIInsightsSection(
     volumeBalance: VolumeBalance? = null,
     muscleGroupProgress: List<MuscleGroupProgress> = emptyList(),
+    isAiAvailable: Boolean = false,
     onGeneratePlan: () -> Unit = {}
 ) {
     Column(
@@ -36,20 +37,26 @@ fun AIInsightsSection(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        PlateSectionHeader(title = stringResource(id = R.string.ai_insights_title))
+        // These suggestions are rules over recent volume, so they are not labelled as AI.
+        // Only the plan generator below uses the on-device model.
+        PlateSectionHeader(title = stringResource(id = R.string.planner_suggestions_title))
 
         RecommendedWorkoutCard(
             muscleGroupProgress = muscleGroupProgress,
+            isAiAvailable = isAiAvailable,
             onGeneratePlan = onGeneratePlan
         )
 
-        VolumeBalanceChart(volumeBalance = volumeBalance)
+        if (volumeBalance != null) {
+            VolumeBalanceChart(volumeBalance = volumeBalance)
+        }
     }
 }
 
 @Composable
 fun RecommendedWorkoutCard(
     muscleGroupProgress: List<MuscleGroupProgress> = emptyList(),
+    isAiAvailable: Boolean = false,
     onGeneratePlan: () -> Unit = {}
 ) {
     val recommendation = when {
@@ -76,27 +83,14 @@ fun RecommendedWorkoutCard(
 
     PlateCard(containerColor = MaterialTheme.colorScheme.surface) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(id = R.string.planner_insights_recommended_next),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                PlateStatusPill(
-                    label = stringResource(id = R.string.planner_insights_high_confidence),
-                    icon = Icons.Default.AutoAwesome,
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
+            Text(
+                text = stringResource(id = R.string.planner_insights_recommended_next),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
 
             Text(
                 text = recommendation.first,
@@ -110,6 +104,8 @@ fun RecommendedWorkoutCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            if (!isAiAvailable) return@Column
 
             Button(
                 onClick = onGeneratePlan,

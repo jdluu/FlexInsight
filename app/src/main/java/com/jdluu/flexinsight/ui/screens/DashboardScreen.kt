@@ -124,6 +124,7 @@ fun DashboardScreen(
                 item {
                     RecoveryPreviewCard(
                         muscleRecovery = uiState.muscleRecovery,
+                        hasTrainingHistory = uiState.latestWorkout != null,
                         onClick = onNavigateToRecovery
                     )
                 }

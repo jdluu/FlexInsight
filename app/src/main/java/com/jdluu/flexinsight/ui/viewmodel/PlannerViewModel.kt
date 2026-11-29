@@ -61,7 +61,9 @@ data class PlannerUiState(
     val isGeneratingPlan: Boolean = false,
     val saveToHevyStatus: SaveToHevyStatus = SaveToHevyStatus.Idle,
     val viewOnlyMode: Boolean = true,
-    val editBlockedMessage: String? = null
+    val editBlockedMessage: String? = null,
+    /** Whether this phone can run Gemini Nano; AI plan generation is only offered when true. */
+    val isAiAvailable: Boolean = false
 ) {
     val isLoading: Boolean
         get() = loadingState.isLoading
@@ -86,6 +88,10 @@ class PlannerViewModel @Inject constructor(
 
     init {
         loadPlannerData()
+        viewModelScope.launch {
+            val available = runCatching { aiClient.isAvailable() }.getOrDefault(false)
+            _uiState.update { it.copy(isAiAvailable = available) }
+        }
         viewModelScope.launch {
             userPreferencesManager.viewOnlyModeFlow.collect { viewOnly ->
                 _uiState.update { it.copy(viewOnlyMode = viewOnly) }
