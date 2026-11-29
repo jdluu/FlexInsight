@@ -18,12 +18,21 @@ data class RoutineExerciseResponse(
 data class RoutineResponse(
     @SerializedName("id")
     val id: String,
-    @SerializedName("name")
-    val name: String,
-    @SerializedName("exercise_count")
-    val exerciseCount: Int,
+    /** Hevy calls the routine's name "title"; there is no separate name or count field. */
+    @SerializedName("title")
+    val name: String?,
+    @SerializedName("folder_id")
+    val folderId: Int? = null,
     @SerializedName("exercises")
     val exercises: List<RoutineExerciseResponse>?
+)
+
+/**
+ * GET /v1/routines/{id} wraps the routine in a "routine" field, unlike the list endpoint.
+ */
+data class RoutineDetailResponse(
+    @SerializedName("routine")
+    val routine: RoutineResponse?
 )
 
 /**

@@ -264,15 +264,20 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun `sync failure surfaces banner error without notifying coordinator`() = runVmTest {
+    fun `sync failure reloads saved data, shows the error, and does not notify coordinator`() = runVmTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
+        // One sync step failing (e.g. routines) after workouts were saved must not leave the
+        // dashboard on pre-sync numbers.
+        workoutRepository.recentWorkouts = listOf(TestDefaults.workout("w2", startTime = 3000L))
         hevySyncSource.syncResult = Result.Error(ApiError.NetworkError.NoConnection)
 
         viewModel.sync()
 
         viewModel.uiState.test {
-            val settled = nextMatching { !it.isSyncing && it.loadingState is LoadingState.Error }
+            val settled = nextMatching {
+                !it.isSyncing && it.loadingState == LoadingState.Success && it.latestWorkout?.id == "w2"
+            }
             assertTrue(settled.error is UiError.Network)
         }
         assertEquals(1, hevySyncSource.syncCalls)

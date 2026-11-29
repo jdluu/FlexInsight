@@ -17,6 +17,9 @@ import com.jdluu.flexinsight.domain.model.RoutineFolder
  */
 object RoutineMapper {
 
+    /** Shown when Hevy returns a routine without a title. */
+    internal const val UNTITLED_ROUTINE = "Untitled routine"
+
     fun toRoutine(
         response: RoutineResponse,
         exerciseTemplateMapping: Map<String, String> = emptyMap()
@@ -28,8 +31,8 @@ object RoutineMapper {
 
         return Routine(
             id = response.id,
-            name = response.name,
-            exerciseCount = response.exerciseCount,
+            name = response.name?.takeIf { it.isNotBlank() } ?: UNTITLED_ROUTINE,
+            exerciseCount = response.exercises?.size ?: 0,
             exercises = routineExercises
         )
     }

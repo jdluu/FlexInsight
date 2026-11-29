@@ -56,7 +56,8 @@ class HevySyncPipelineTest {
 
         assertTrue(result is Result.Error)
         assertEquals("No internet connection available", (result as Result.Error).error.message)
-        verify(exactly = 0) { stats.invalidateStatsCache() }
+        // Workouts from the steps that succeeded must not hide behind stale cached stats.
+        verify(exactly = 1) { stats.invalidateStatsCache() }
     }
 
     @Test
@@ -73,6 +74,6 @@ class HevySyncPipelineTest {
         assertTrue(message.startsWith("Sync failed:"))
         assertTrue(message.contains("Unable to connect to server"))
         assertTrue(message.contains("Internal server error"))
-        verify(exactly = 0) { stats.invalidateStatsCache() }
+        verify(exactly = 1) { stats.invalidateStatsCache() }
     }
 }

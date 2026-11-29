@@ -7,6 +7,7 @@ import com.jdluu.flexinsight.core.logger.AppLogger
 import com.jdluu.flexinsight.core.network.NetworkMonitor
 import com.jdluu.flexinsight.data.api.FlexApiClient
 import com.jdluu.flexinsight.data.api.FlexApiService
+import com.jdluu.flexinsight.data.api.HevyPageSize
 import com.jdluu.flexinsight.data.cache.CacheKeys
 import com.jdluu.flexinsight.data.cache.CacheManager
 import com.jdluu.flexinsight.data.cache.CacheTTL
@@ -79,31 +80,16 @@ class RoutineRepositoryImpl(
             }
 
             while (hasMore) {
-                val response = apiService.getRoutines(page, 50)
+                val response = apiService.getRoutines(page, HevyPageSize.DEFAULT)
 
                 if (response.isSuccessful) {
                     val paginatedResponse = response.body() ?: return Result.error(
                         ApiError.Unknown("Empty response body")
                     )
-                    val routineSummaries = paginatedResponse.routines
-
-                    if (!routineSummaries.isNullOrEmpty()) {
-                        routineSummaries.forEach { summary ->
-                            try {
-                                val detailResponse = apiService.getRoutineById(summary.id)
-                                if (detailResponse.isSuccessful) {
-                                    val fullRoutineResponse = detailResponse.body()
-                                    if (fullRoutineResponse != null) {
-                                        val routine = RoutineMapper.toRoutine(fullRoutineResponse, exerciseTemplateMapping)
-                                        allRoutines.add(routine)
-                                    }
-                                } else {
-                                    AppLogger.e("Failed to fetch details for routine ${summary.id}")
-                                }
-                            } catch (e: Exception) {
-                                AppLogger.e("Exception fetching details for routine ${summary.id}: ${e.message}")
-                            }
-                        }
+                    // List entries are complete routines (exercises and sets included), so
+                    // there is no per-routine detail request.
+                    paginatedResponse.routines.orEmpty().forEach { routineResponse ->
+                        allRoutines.add(RoutineMapper.toRoutine(routineResponse, exerciseTemplateMapping))
                     }
 
                     hasMore = page < paginatedResponse.pageCount
@@ -162,7 +148,7 @@ class RoutineRepositoryImpl(
                 val response = apiService.getRoutineById(routineId)
 
                 if (response.isSuccessful) {
-                    val routineResponse = response.body() ?: return Result.error(
+                    val routineResponse = response.body()?.routine ?: return Result.error(
                         ApiError.Unknown("Empty response body")
                     )
 
@@ -214,7 +200,7 @@ class RoutineRepositoryImpl(
             val allFolders = mutableListOf<RoutineFolder>()
 
             while (hasMore) {
-                val response = apiService.getRoutineFolders(page, 50)
+                val response = apiService.getRoutineFolders(page, HevyPageSize.DEFAULT)
 
                 if (response.isSuccessful) {
                     val paginatedResponse = response.body() ?: return Result.error(

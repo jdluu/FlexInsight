@@ -16,7 +16,6 @@ class RoutineMapperTest {
         val response = RoutineResponse(
             id = "r1",
             name = "Push Day",
-            exerciseCount = 2,
             exercises = null
         )
 
@@ -24,8 +23,35 @@ class RoutineMapperTest {
 
         assertEquals("r1", routine.id)
         assertEquals("Push Day", routine.name)
-        assertEquals(2, routine.exerciseCount)
+        assertEquals(0, routine.exerciseCount)
         assertNull(routine.exercises)
+    }
+
+    @Test
+    fun toRoutine_countsExercisesAndParsesHevyTitle() {
+        // Shape captured from GET /v1/routines: the name is "title", there is no count field.
+        val response = com.google.gson.Gson().fromJson(
+            """
+            {"id":"r9","title":"Upper A","folder_id":12,"exercises":[
+              {"index":0,"title":"Bench Press (Barbell)","exercise_template_id":"t1","sets":[]},
+              {"index":1,"title":"Row","exercise_template_id":"t2","sets":[]}
+            ]}
+            """.trimIndent(),
+            RoutineResponse::class.java
+        )
+
+        val routine = RoutineMapper.toRoutine(response)
+
+        assertEquals("Upper A", routine.name)
+        assertEquals(2, routine.exerciseCount)
+        assertEquals(12, response.folderId)
+    }
+
+    @Test
+    fun toRoutine_blankTitleFallsBackToUntitled() {
+        val routine = RoutineMapper.toRoutine(RoutineResponse(id = "r0", name = null, exercises = null))
+
+        assertEquals(RoutineMapper.UNTITLED_ROUTINE, routine.name)
     }
 
     @Test
@@ -33,7 +59,6 @@ class RoutineMapperTest {
         val response = RoutineResponse(
             id = "r1",
             name = "Legs",
-            exerciseCount = 1,
             exercises = listOf(
                 RoutineExerciseResponse(templateId = "t1", title = "API Title")
             )
@@ -50,7 +75,6 @@ class RoutineMapperTest {
         val response = RoutineResponse(
             id = "r2",
             name = "Pull Day",
-            exerciseCount = 1,
             exercises = listOf(
                 RoutineExerciseResponse(templateId = "t2", title = null)
             )
@@ -63,7 +87,7 @@ class RoutineMapperTest {
 
     @Test
     fun toRoutine_nullExercisesStaysNull() {
-        val response = RoutineResponse(id = "r3", name = "Rest", exerciseCount = 0, exercises = null)
+        val response = RoutineResponse(id = "r3", name = "Rest", exercises = null)
 
         val routine = RoutineMapper.toRoutine(response, mapOf("t1" to "Unused"))
 
@@ -75,7 +99,6 @@ class RoutineMapperTest {
         val response = RoutineResponse(
             id = "r4",
             name = "Arms",
-            exerciseCount = 1,
             exercises = listOf(RoutineExerciseResponse(templateId = "t9", title = null))
         )
 
