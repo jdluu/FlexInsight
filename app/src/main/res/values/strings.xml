@@ -312,7 +312,7 @@
     <string name="onboarding_enable_health">Enable Health Connect</string>
     <string name="onboarding_skip">Skip for now</string>
     <string name="onboarding_ai_title">On-device AI coach</string>
-    <string name="onboarding_ai_desc">FlexInsight uses Gemini Nano on supported devices — fully private, no cloud for chat.</string>
+    <string name="onboarding_ai_desc">On supported phones the coach runs on Gemini Nano, on the phone itself: your questions and its replies are not sent to a server. Google\'s ML Kit does send Google usage and performance metrics.</string>
     <string name="onboarding_check_ai">Check AI status</string>
     <string name="onboarding_finish">Finish setup</string>
 
