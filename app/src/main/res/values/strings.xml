@@ -55,6 +55,9 @@
     <string name="training_load_strength">Strength %1$s</string>
     <string name="training_load_cardio">Cardio %1$s</string>
     <string name="training_load_sleep">Sleep %1$s</string>
+    <string name="dashboard_metric_week_volume">Week volume</string>
+    <string name="dashboard_metric_week_sessions">Sessions</string>
+    <string name="dashboard_metric_all_time">All-time workouts</string>
     <string name="recovery_status_fatigued">Fatigued</string>
     <string name="recovery_status_moderate">Moderate</string>
     <string name="recovery_status_ready">Ready</string>
@@ -331,7 +334,7 @@
     <string name="settings_item_export_coach_report">Export weekly coach report</string>
 
     <string name="widget_name">FlexInsight</string>
-    <string name="widget_description">Streak, recovery, and next workout</string>
+    <string name="widget_description">Sessions this week, recovery, and next workout</string>
 
     <!-- Plate Rack & Rest Timer -->
     <string name="plate_rack_title">Plate Rack</string>

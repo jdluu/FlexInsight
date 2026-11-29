@@ -2,7 +2,6 @@ package com.jdluu.flexinsight.domain.util
 
 import com.jdluu.flexinsight.domain.model.*
 import com.jdluu.flexinsight.domain.calc.DurationCalculator
-import com.jdluu.flexinsight.domain.calc.StreakCalculator
 import com.jdluu.flexinsight.domain.calc.TrainingLoadCalculator
 import com.jdluu.flexinsight.domain.calc.VolumeCalculator
 
@@ -24,13 +23,6 @@ object StatsCalculator {
     fun calculateTotalDuration(workouts: List<Workout>): Long =
         DurationCalculator.totalDuration(workouts)
 
-    /** Calculate current streak of consecutive days with workouts. */
-    fun calculateStreak(workouts: List<Workout>): Int =
-        StreakCalculator.currentStreak(workouts)
-
-    /** Calculate longest streak of consecutive days. */
-    fun calculateLongestStreak(workouts: List<Workout>): Int =
-        StreakCalculator.longestStreak(workouts)
 
     /** Calculate volume balance across muscle groups. */
     fun calculateVolumeBalance(muscleGroupProgress: List<MuscleGroupProgress>): VolumeBalance =

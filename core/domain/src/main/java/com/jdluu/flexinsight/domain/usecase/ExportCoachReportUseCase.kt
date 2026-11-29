@@ -26,7 +26,6 @@ class ExportCoachReportUseCase @Inject constructor(
             sb.appendLine("## Summary")
             sb.appendLine("- Total workouts: ${it.totalWorkouts}")
             sb.appendLine("- Total volume: ${"%.0f".format(it.totalVolume)} kg")
-            sb.appendLine("- Current streak: ${it.currentStreak} days")
             sb.appendLine()
         }
 

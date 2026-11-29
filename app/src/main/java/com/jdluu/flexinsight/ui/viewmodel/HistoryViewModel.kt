@@ -131,8 +131,6 @@ class HistoryViewModel @Inject constructor(
                     totalSets = 0,
                     totalDuration = 0L,
                     averageDuration = 0L,
-                    currentStreak = 0,
-                    longestStreak = 0,
                     bestWeekVolume = 0.0,
                     bestWeekDate = null
                 ))
@@ -211,8 +209,7 @@ class HistoryViewModel @Inject constructor(
         val prompt = "Analyze my gym progress. " +
                 "Total workouts: $count. " +
                 "Total Volume: ${(stats.totalVolume / 1000).toInt()}k kg. " +
-                "Streak: ${stats.currentStreak} days. " +
-                "Write a 1-sentence summary of my consistency and a short motivational quote."
+                "Write a 1-sentence factual summary of my training consistency. No motivational quotes."
 
         val result = aiClient.generateResponse(prompt)
 

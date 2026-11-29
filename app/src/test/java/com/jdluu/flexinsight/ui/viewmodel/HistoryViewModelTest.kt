@@ -69,7 +69,7 @@ class HistoryViewModelTest {
             )
         }
         statsRepository = ScriptableStatsRepository().apply {
-            workoutStats = TestDefaults.emptyStats.copy(totalVolume = 120000.0, currentStreak = 4)
+            workoutStats = TestDefaults.emptyStats.copy(totalVolume = 120000.0)
             prsWithDetails = listOf(
                 PRDetails("Bench Press", now, "Chest", 100.0, "w-new", "s1")
             )
@@ -164,7 +164,6 @@ class HistoryViewModelTest {
         viewModel.uiState.test {
             val state = nextMatching { it.loadingState == LoadingState.Success }
             assertEquals(LoadingState.Success, state.loadingState)
-            assertEquals(4, state.workoutStats?.currentStreak)
             assertEquals(1, state.prsWithDetails.size)
             assertTrue(state.recentPRs.isEmpty())
             assertNull(state.error)
@@ -199,7 +198,7 @@ class HistoryViewModelTest {
         assertEquals(1, aiClient.prompts.size)
         val prompt = aiClient.prompts.single()
         assertTrue(prompt.contains("Total workouts: 7"))
-        assertTrue(prompt.contains("Streak: 4 days"))
+        assertFalse(prompt.contains("streak", ignoreCase = true))
     }
 
     // endregion

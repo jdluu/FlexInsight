@@ -10,7 +10,6 @@ import com.jdluu.flexinsight.data.local.dao.WorkoutDao
 import com.jdluu.flexinsight.data.mapper.EntityMapper
 import com.jdluu.flexinsight.domain.calc.DurationCalculator
 import com.jdluu.flexinsight.domain.calc.RecoveryScoreCalculator
-import com.jdluu.flexinsight.domain.calc.StreakCalculator
 import com.jdluu.flexinsight.domain.calc.TrainingLoadCalculator
 import com.jdluu.flexinsight.domain.calc.VolumeCalculator
 import com.jdluu.flexinsight.domain.model.DailyDurationData
@@ -343,8 +342,6 @@ class StatsQueryRepositoryImpl(
                 totalSets = 0,
                 totalDuration = 0L,
                 averageDuration = 0L,
-                currentStreak = 0,
-                longestStreak = 0,
                 bestWeekVolume = 0.0,
                 bestWeekDate = null
             )
@@ -358,8 +355,6 @@ class StatsQueryRepositoryImpl(
         val totalSets = allSets.size
         val totalDuration = DurationCalculator.totalDuration(workouts)
         val averageDuration = if (totalWorkouts > 0) totalDuration / totalWorkouts else 0L
-        val currentStreak = StreakCalculator.currentStreak(workouts)
-        val longestStreak = StreakCalculator.longestStreak(workouts)
         val weeklyProgress = computeWeeklyProgress(4)
         val bestWeek = weeklyProgress.maxByOrNull { it.totalVolume }
         return WorkoutStats(
@@ -369,8 +364,6 @@ class StatsQueryRepositoryImpl(
             totalSets = totalSets,
             totalDuration = totalDuration,
             averageDuration = averageDuration,
-            currentStreak = currentStreak,
-            longestStreak = longestStreak,
             bestWeekVolume = bestWeek?.totalVolume ?: 0.0,
             bestWeekDate = bestWeek?.weekStartDate
         )
