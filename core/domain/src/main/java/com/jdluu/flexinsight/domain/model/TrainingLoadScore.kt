@@ -3,8 +3,10 @@ package com.jdluu.flexinsight.domain.model
 data class TrainingLoadScore(
     val overall: Int,
     val hevyVolumeScore: Int,
-    val cardioScore: Int,
-    val sleepScore: Int,
+    /** Null without Health Connect access: unknown, not zero. */
+    val cardioScore: Int?,
+    /** Null without a sleep reading. */
+    val sleepScore: Int?,
     val label: String,
     val detail: String
 )
