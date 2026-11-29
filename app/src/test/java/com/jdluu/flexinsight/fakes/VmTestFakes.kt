@@ -9,6 +9,7 @@ import com.jdluu.flexinsight.domain.ai.AiContextSnapshot
 import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
 import com.jdluu.flexinsight.domain.ai.AiPreparation
 import com.jdluu.flexinsight.domain.ai.AiPrompt
+import com.jdluu.flexinsight.domain.ai.AiWorkoutPlan
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
 import com.jdluu.flexinsight.domain.cache.CacheCleaner
 import com.jdluu.flexinsight.domain.health.HealthConnectDataSource
@@ -385,6 +386,15 @@ class OneShotFakeAiClient(
         prompts += prompt.text
         sentPrompts += prompt
         return response
+    }
+    var planResult: Result<AiWorkoutPlan>? = null
+    override suspend fun generatePlan(prompt: AiPrompt): Result<AiWorkoutPlan> {
+        prompts += prompt.text
+        sentPrompts += prompt
+        return planResult ?: when (val r = response) {
+            is Result.Success -> Result.Success(AiWorkoutPlan.parse(r.data))
+            is Result.Error -> r
+        }
     }
     override fun generateStream(prompt: AiPrompt): Flow<String> = emptyFlow()
 }

@@ -1,5 +1,8 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.core.errors.ApiError
+import com.jdluu.flexinsight.domain.usecase.BuildWorkoutPlanPromptUseCase
+import com.jdluu.flexinsight.domain.ai.AiWorkoutPlan
 import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
 import com.jdluu.flexinsight.domain.ai.AiTask
 import com.jdluu.flexinsight.domain.ai.AiPrompt
@@ -60,7 +63,7 @@ data class PlannerUiState(
     val routineFolders: List<RoutineFolder> = emptyList(),
     val volumeBalance: VolumeBalance? = null,
     val muscleGroupProgress: List<MuscleGroupProgress> = emptyList(),
-    val aiPlan: String? = null,
+    val aiPlan: AiWorkoutPlan? = null,
     /** Why no plan was produced; shown once, never as plan text that could be saved to Hevy. */
     val aiPlanError: UiText? = null,
     val isGeneratingPlan: Boolean = false,
@@ -78,7 +81,8 @@ class PlannerViewModel @Inject constructor(
     private val statsQueryRepository: StatsQueryRepository,
     private val routineRepository: RoutineRepository,
     private val exerciseRepository: ExerciseRepository,
-    private val aiClient: FlexAIClient
+    private val aiClient: FlexAIClient,
+    private val buildWorkoutPlanPrompt: BuildWorkoutPlanPromptUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlannerUiState(loadingState = LoadingState.Loading))
@@ -185,7 +189,7 @@ class PlannerViewModel @Inject constructor(
     }
 
     /**
-     * Generates an AI workout plan based on the user's current volume balance.
+     * Plans today's workout from the user's own exercises, volume split and recovery.
      */
     fun generateAIWorkout() {
         viewModelScope.launch {
@@ -196,21 +200,15 @@ class PlannerViewModel @Inject constructor(
 
             _uiState.update { it.copy(isGeneratingPlan = true, aiPlan = null, aiPlanError = null) }
 
-            val balance = _uiState.value.volumeBalance
-            val prompt = buildString {
-                appendLine("## Task")
-                appendLine("Plan today's gym workout for an intermediate lifter.")
-                if (balance != null) {
-                    appendLine("Favor the area with the smallest share of recent volume.")
-                    appendLine()
-                    appendLine("## Volume split, last 4 weeks")
-                    appendLine("- Push: ${(balance.push * 100).toInt()}%")
-                    appendLine("- Pull: ${(balance.pull * 100).toInt()}%")
-                    append("- Legs: ${(balance.legs * 100).toInt()}%")
+            val request = buildWorkoutPlanPrompt()
+            // Anything the model named that is not one of the user's exercises cannot be saved.
+            val result = when (val generated = aiClient.generatePlan(request.prompt)) {
+                is Result.Success -> request.validate(generated.data).let { plan ->
+                    if (plan.exercises.isEmpty()) Result.Error(ApiError.OnDeviceAi(ApiError.OnDeviceAi.Reason.EMPTY_RESPONSE))
+                    else Result.Success(plan)
                 }
-            }.trim()
-
-            val result = aiClient.generate(AiPrompt(prompt, AiTask.PLAN))
+                is Result.Error -> generated
+            }
 
             _uiState.update { it.copy(isGeneratingPlan = false) }
 
@@ -232,7 +230,7 @@ class PlannerViewModel @Inject constructor(
      * @param title The routine title shown in Hevy.
      */
     fun pushRoutineToHevy(title: String) {
-        val planText = _uiState.value.aiPlan ?: return
+        val plan = _uiState.value.aiPlan ?: return
 
         viewModelScope.launch {
             _uiState.update {
@@ -246,11 +244,7 @@ class PlannerViewModel @Inject constructor(
             val resolver: (String) -> String? = { name ->
                 ExerciseTemplateMatcher.resolveTemplateId(name, templateNames)
             }
-            val parseResult = AiRoutineParser.parse(
-                planText = planText,
-                title = title,
-                templateIdResolver = resolver
-            )
+            val parseResult = AiRoutineParser.toDraft(plan = plan, title = title, templateIdResolver = resolver)
 
             val draft = parseResult.draft
             if (draft == null) {

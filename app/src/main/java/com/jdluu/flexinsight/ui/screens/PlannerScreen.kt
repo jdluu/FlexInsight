@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.ui.screens
 
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -89,17 +90,24 @@ fun PlannerScreen(
     }
 
     uiState.aiPlan?.let { plan ->
+        val routineTitle = stringResource(id = R.string.planner_ai_routine_title)
         AlertDialog(
             onDismissRequest = { viewModel.clearAIPlan() },
             containerColor = MaterialTheme.colorScheme.surface,
             title = { Text(stringResource(id = R.string.planner_dialog_ai_title)) },
             text = {
                 LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
-                    item {
+                    items(plan.exercises) { exercise ->
                         Text(
-                            text = plan,
+                            text = stringResource(
+                                id = R.string.planner_ai_plan_line,
+                                exercise.name,
+                                exercise.sets,
+                                exercise.reps
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(vertical = 4.dp)
                         )
                     }
                 }
@@ -123,7 +131,7 @@ fun PlannerScreen(
                         }
                         else -> {
                             TextButton(
-                                onClick = { viewModel.pushRoutineToHevy("AI Workout") }
+                                onClick = { viewModel.pushRoutineToHevy(routineTitle) }
                             ) {
                                 Text(stringResource(id = R.string.planner_save_to_hevy))
                             }

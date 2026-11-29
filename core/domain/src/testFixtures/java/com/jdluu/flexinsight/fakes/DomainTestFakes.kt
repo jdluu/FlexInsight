@@ -5,6 +5,7 @@ import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
 import com.jdluu.flexinsight.domain.ai.AiPreparation
 import com.jdluu.flexinsight.domain.ai.AiPrompt
+import com.jdluu.flexinsight.domain.ai.AiWorkoutPlan
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
 import com.jdluu.flexinsight.domain.model.DailyDurationData
 import com.jdluu.flexinsight.domain.model.DayInfo
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /** Zero-argument defaults so fakes only need the members a given test cares about. */
 object TestDefaults {
@@ -110,7 +112,7 @@ class FakeWorkoutRepository : WorkoutQueryRepository, WorkoutMutationRepository 
         setsByExercise[exerciseId] ?: emptyList()
 
     override fun invalidateApiService() {}
-    override fun getRecentWorkouts(limit: Int): Flow<List<Workout>> = flowOf(emptyList())
+    override fun getRecentWorkouts(limit: Int): Flow<List<Workout>> = workoutsFlow.map { it.take(limit) }
     override suspend fun getWorkoutById(workoutId: String): Result<Workout> =
         workoutByIdToReturn?.let { Result.Success(it) }
             ?: Result.Error(ApiError.Unknown("not faked"))
@@ -215,5 +217,14 @@ class FakeFlexAIClient : FlexAIClient {
         return response
     }
 
+    var planResult: Result<AiWorkoutPlan>? = null
+    override suspend fun generatePlan(prompt: AiPrompt): Result<AiWorkoutPlan> {
+        prompts += prompt.text
+        sentPrompts += prompt
+        return planResult ?: when (val r = response) {
+            is Result.Success -> Result.Success(AiWorkoutPlan.parse(r.data))
+            is Result.Error -> r
+        }
+    }
     override fun generateStream(prompt: AiPrompt): Flow<String> = emptyFlow()
 }

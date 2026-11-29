@@ -39,6 +39,12 @@ interface FlexAIClient {
     suspend fun generate(prompt: AiPrompt): Result<String>
 
     /**
+     * Plans a workout for [prompt]. Uses structured output where the phone supports it, so sets
+     * and reps are numbers; elsewhere the reply is read as one "Name - sets x reps" line each.
+     */
+    suspend fun generatePlan(prompt: AiPrompt): Result<AiWorkoutPlan>
+
+    /**
      * Streams the reply to [prompt] in pieces as they are generated. A failure ends the flow with
      * [AiGenerationException].
      */
