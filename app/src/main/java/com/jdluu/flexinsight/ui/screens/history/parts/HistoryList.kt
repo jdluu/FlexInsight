@@ -108,7 +108,7 @@ fun RecentPRsSection(
         if (prsWithDetails.isEmpty()) {
             EmptyStateIllustration(
                 icon = Icons.Outlined.FitnessCenter,
-                title = "No PRs Yet",
+                title = stringResource(id = R.string.history_no_prs_title),
                 description = "Complete workouts with tracked sets to surface your best lifts here."
             )
         } else {
@@ -280,7 +280,7 @@ fun PRCard(
                 }
                 if (isNewPR) {
                     PlateStatusPill(
-                        label = "PR",
+                        label = stringResource(id = R.string.label_pr),
                         containerColor = FlexTheme.colors.moderateContainer,
                         contentColor = FlexTheme.colors.onModerateContainer
                     )

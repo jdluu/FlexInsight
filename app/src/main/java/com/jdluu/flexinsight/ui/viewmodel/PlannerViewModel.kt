@@ -2,6 +2,7 @@ package com.jdluu.flexinsight.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jdluu.flexinsight.R
 import com.jdluu.flexinsight.domain.model.DayInfo
 import com.jdluu.flexinsight.domain.model.MuscleGroupProgress
 import com.jdluu.flexinsight.domain.model.PlannedWorkout
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.jdluu.flexinsight.ui.common.UiText
 import com.jdluu.flexinsight.ui.utils.safeLaunch
 import com.jdluu.flexinsight.core.errors.Result
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -56,6 +58,8 @@ data class PlannerUiState(
     val volumeBalance: VolumeBalance? = null,
     val muscleGroupProgress: List<MuscleGroupProgress> = emptyList(),
     val aiPlan: String? = null,
+    /** Why no plan was produced; shown once, never as plan text that could be saved to Hevy. */
+    val aiPlanError: UiText? = null,
     val isGeneratingPlan: Boolean = false,
     val saveToHevyStatus: SaveToHevyStatus = SaveToHevyStatus.Idle,
     /** Whether this phone can run Gemini Nano; AI plan generation is only offered when true. */
@@ -181,13 +185,11 @@ class PlannerViewModel @Inject constructor(
     fun generateAIWorkout() {
         viewModelScope.launch {
             if (!aiClient.isAvailable()) {
-                _uiState.update {
-                    it.copy(aiPlan = "AI features are not available on this device.")
-                }
+                _uiState.update { it.copy(aiPlanError = UiText.Resource(R.string.planner_ai_unavailable)) }
                 return@launch
             }
 
-            _uiState.update { it.copy(isGeneratingPlan = true, aiPlan = null) }
+            _uiState.update { it.copy(isGeneratingPlan = true, aiPlan = null, aiPlanError = null) }
 
             val balance = _uiState.value.volumeBalance
             val focus = if (balance != null) {
@@ -212,9 +214,7 @@ class PlannerViewModel @Inject constructor(
                     _uiState.update { it.copy(aiPlan = result.data) }
                 }
                 is Result.Error -> {
-                    _uiState.update {
-                        it.copy(aiPlan = "Failed to generate plan. Please try again.")
-                    }
+                    _uiState.update { it.copy(aiPlanError = UiText.Resource(R.string.planner_ai_plan_failed)) }
                 }
             }
         }
@@ -272,6 +272,10 @@ class PlannerViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    fun clearAiPlanError() {
+        _uiState.update { it.copy(aiPlanError = null) }
     }
 
     fun clearAIPlan() {

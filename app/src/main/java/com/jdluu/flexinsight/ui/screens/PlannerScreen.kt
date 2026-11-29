@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jdluu.flexinsight.R
 import com.jdluu.flexinsight.ui.common.LocalSnackbarHostState
+import com.jdluu.flexinsight.ui.common.asString
 import com.jdluu.flexinsight.ui.components.ErrorBanner
 import com.jdluu.flexinsight.ui.components.PlannerSkeleton
 import com.jdluu.flexinsight.ui.screens.planner.parts.*
@@ -114,7 +115,7 @@ fun PlannerScreen(
                         }
                         is SaveToHevyStatus.Success -> {
                             Text(
-                                text = "Saved",
+                                text = stringResource(id = R.string.planner_saved),
                                 color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.labelLarge,
                                 modifier = Modifier.align(Alignment.CenterVertically)
@@ -160,6 +161,14 @@ fun PlannerScreen(
                 )
         }
         else -> null
+    }
+
+    val aiPlanErrorMessage = uiState.aiPlanError?.asString()
+    LaunchedEffect(aiPlanErrorMessage) {
+        aiPlanErrorMessage?.let { message ->
+            snackbarHostState.showSnackbar(message)
+            viewModel.clearAiPlanError()
+        }
     }
 
     LaunchedEffect(uiState.saveToHevyStatus) {
