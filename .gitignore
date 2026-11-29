@@ -13,7 +13,5 @@ build/
 .externalNativeBuild
 .cxx
 .kotlin/
-.impeccable/scratch/
-.impeccable/config.local.json
-.impeccable/hook.cache.json
+.impeccable/
 local.properties
