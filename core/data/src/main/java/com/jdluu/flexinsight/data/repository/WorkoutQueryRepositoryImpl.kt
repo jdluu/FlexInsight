@@ -119,37 +119,6 @@ class WorkoutQueryRepositoryImpl(
         return workoutDao.getWorkoutCountFlow()
     }
 
-    override suspend fun getRemoteWorkoutCount(): Result<Int> {
-        val apiServiceResult = getApiService()
-        if (apiServiceResult is Result.Error) {
-            return Result.error(apiServiceResult.error)
-        }
-
-        val apiService = (apiServiceResult as Result.Success).data
-
-        return try {
-            if (!networkMonitor.hasNetworkConnection()) {
-                return Result.error(ApiError.NetworkError.NoConnection)
-            }
-
-            val response = apiService.getWorkoutCount()
-            if (response.isSuccessful) {
-                val countResponse = response.body()
-                if (countResponse != null) {
-                    Result.success(countResponse.workoutCount)
-                } else {
-                    Result.error(ApiError.Unknown("Empty response body"))
-                }
-            } else {
-                val error = ErrorHandler.handleHttpException(retrofit2.HttpException(response))
-                Result.error(error)
-            }
-        } catch (e: Exception) {
-            val error = ErrorHandler.handleError(e)
-            Result.error(error)
-        }
-    }
-
     override suspend fun getExercisesByWorkoutId(workoutId: String): List<Exercise> {
         return exerciseDao.getExercisesByWorkoutId(workoutId).map(EntityMapper::toDomain)
     }

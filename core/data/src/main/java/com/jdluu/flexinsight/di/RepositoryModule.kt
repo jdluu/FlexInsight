@@ -186,12 +186,10 @@ object RepositoryModule {
     @Singleton
     fun provideProfileRepository(
         apiKeyManager: ApiKeyStatusSource,
-        workoutQueryRepository: WorkoutQueryRepository,
         statsQueryRepository: StatsQueryRepository
     ): ProfileRepository {
         return ProfileRepositoryImpl(
             apiKeyManager = apiKeyManager,
-            workoutQueryRepository = workoutQueryRepository,
             statsQueryRepository = statsQueryRepository
         )
     }

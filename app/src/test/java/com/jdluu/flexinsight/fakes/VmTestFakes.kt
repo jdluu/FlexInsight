@@ -62,7 +62,6 @@ class ScriptableWorkoutRepository : WorkoutRepository {
     var workoutsError: Exception? = null
 
     var workoutById: Workout? = null
-    var remoteWorkoutCount: Result<Int> = Result.Success(0)
     var mostRecentSyncedTimestamp: Long? = null
 
     var exercisesByWorkoutId: Map<String, List<Exercise>> = emptyMap()
@@ -95,8 +94,6 @@ class ScriptableWorkoutRepository : WorkoutRepository {
 
     override suspend fun getSetsByExerciseId(exerciseId: String): List<Set> =
         setsByExerciseId[exerciseId].orEmpty()
-
-    override suspend fun getRemoteWorkoutCount(): Result<Int> = remoteWorkoutCount
 
     override fun getWorkoutsByDateRange(startTimestamp: Long, endTimestamp: Long): Flow<List<Workout>> =
         flowOf(workouts.filter { it.startTime in startTimestamp..endTimestamp })
@@ -174,7 +171,7 @@ class ScriptableStatsRepository : StatsRepository {
 
     override suspend fun calculateAccountAgeDays(): Int = 0
 
-    override suspend fun getProfileInfo(hasApiKey: Boolean, remoteWorkoutCount: Int?): ProfileInfo =
+    override suspend fun getProfileInfo(hasApiKey: Boolean): ProfileInfo =
         profileInfo
 
     override suspend fun getConsistencyData(days: Int): List<DayInfo> = consistencyDays

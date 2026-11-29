@@ -73,8 +73,8 @@ class StatsRepositoryImpl(
 
     override suspend fun calculateAccountAgeDays(): Int = queryRepository.calculateAccountAgeDays()
 
-    override suspend fun getProfileInfo(hasApiKey: Boolean, remoteWorkoutCount: Int?): ProfileInfo =
-        queryRepository.getProfileInfo(hasApiKey, remoteWorkoutCount)
+    override suspend fun getProfileInfo(hasApiKey: Boolean): ProfileInfo =
+        queryRepository.getProfileInfo(hasApiKey)
 
     override suspend fun getConsistencyData(days: Int): List<DayInfo> = queryRepository.getConsistencyData(days)
 

@@ -58,7 +58,7 @@ interface StatsQueryRepository {
 
     suspend fun calculateAccountAgeDays(): Int
 
-    suspend fun getProfileInfo(hasApiKey: Boolean, remoteWorkoutCount: Int? = null): ProfileInfo
+    suspend fun getProfileInfo(hasApiKey: Boolean): ProfileInfo
 
     suspend fun getConsistencyData(days: Int = 90): List<DayInfo>
 

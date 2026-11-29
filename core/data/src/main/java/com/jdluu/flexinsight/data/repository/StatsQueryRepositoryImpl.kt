@@ -269,15 +269,9 @@ class StatsQueryRepositoryImpl(
         return DurationCalculator.accountAgeDays(memberSince, System.currentTimeMillis())
     }
 
-    override suspend fun getProfileInfo(hasApiKey: Boolean, remoteWorkoutCount: Int?): ProfileInfo = withContext(dispatcherProvider.default) {
-        val workouts = workoutDao.getAllWorkoutsFlow().first()
-        val localCount = workouts.size
-
-        val totalWorkouts = if (remoteWorkoutCount != null) {
-            kotlin.math.max(remoteWorkoutCount, localCount)
-        } else {
-            localCount
-        }
+    override suspend fun getProfileInfo(hasApiKey: Boolean): ProfileInfo = withContext(dispatcherProvider.default) {
+        // The synced count, so it always matches what History and the stats are built from.
+        val totalWorkouts = workoutDao.getWorkoutCount()
         val memberSince = getMemberSinceDate()
         val accountAgeDays = calculateAccountAgeDays()
 

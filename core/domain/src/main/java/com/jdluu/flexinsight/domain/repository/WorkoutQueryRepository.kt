@@ -33,8 +33,6 @@ interface WorkoutQueryRepository {
     suspend fun getSetsByExerciseIds(exerciseIds: List<String>): List<Set> =
         exerciseIds.flatMap { getSetsByExerciseId(it) }
 
-    suspend fun getRemoteWorkoutCount(): Result<Int>
-
     fun getWorkoutsByDateRange(startTimestamp: Long, endTimestamp: Long): Flow<List<Workout>>
 
     suspend fun getMostRecentSyncedTimestamp(): Long?
