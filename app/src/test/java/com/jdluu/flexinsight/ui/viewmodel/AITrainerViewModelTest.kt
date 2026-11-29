@@ -12,6 +12,9 @@ import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.domain.ai.AiContextProvider
 import com.jdluu.flexinsight.domain.ai.AiContextSnapshot
 import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
+import com.jdluu.flexinsight.domain.ai.AiPreparation
+import com.jdluu.flexinsight.domain.ai.AiTask
+import com.jdluu.flexinsight.domain.ai.AiTurn
 import com.jdluu.flexinsight.domain.usecase.BuildAiContextUseCase
 import com.jdluu.flexinsight.fakes.FakeAiClient
 import com.jdluu.flexinsight.TestApplication
@@ -92,8 +95,9 @@ class AITrainerViewModelTest {
         assertEquals("Hello!", greeting.text)
 
         val prompt = aiClient.prompts.single()
-        assertTrue(prompt.startsWith(systemContextText))
-        assertTrue(prompt.contains("The user has not connected Hevy yet"))
+        assertEquals(AiTask.CHAT, prompt.task)
+        assertEquals(systemContextText, prompt.context)
+        assertTrue(prompt.text.contains("adding a Hevy API key"))
 
         coVerify(exactly = 0) { hevySyncSource.syncAll() }
     }
@@ -110,35 +114,47 @@ class AITrainerViewModelTest {
         assertEquals(1, state.messages.size)
 
         val prompt = aiClient.prompts.single()
-        assertTrue(prompt.contains("Based on this user's real Hevy training data"))
+        assertTrue(prompt.text.contains("one specific thing from their recent training"))
     }
 
     @Test
     fun `prepare failure surfaces error bubble and disables availability`() = runTest {
-        aiClient.prepareResult = Result.Error(ApiError.Unknown("model download failed"))
+        aiClient.featureStatus = AiFeatureStatus.Downloadable
+        aiClient.preparation = listOf(
+            AiPreparation.Downloading(0, 100),
+            AiPreparation.Failed(ApiError.OnDeviceAi(ApiError.OnDeviceAi.Reason.NOT_ENOUGH_STORAGE))
+        )
         val viewModel = buildViewModel()
 
         val state = viewModel.uiState.value
         assertFalse(state.isAiAvailable)
         assertFalse(state.isPreparingModel)
-        assertEquals("model download failed", state.aiStatusMessage)
+        assertEquals("Gemini Nano needs more free storage to download.", state.aiStatusMessage)
         assertEquals("ai", state.messages.single().sender)
-        assertEquals("model download failed", state.messages.single().text)
+        assertEquals(state.aiStatusMessage, state.messages.single().text)
+        assertTrue(aiClient.prompts.isEmpty())
     }
 
     @Test
-    fun `downloading status keeps preparing and informs user`() = runTest {
-        aiClient.featureStatus = AiFeatureStatus.Downloading
-        val viewModel = buildViewModel()
+    fun `download progress is shown until the model is ready, then the coach greets`() = runTest {
+        aiClient.featureStatus = AiFeatureStatus.Downloadable
+        aiClient.preparation = listOf(AiPreparation.Downloading(512, 1024))
+        val downloading = buildViewModel()
 
-        val state = viewModel.uiState.value
+        val state = downloading.uiState.value
         assertFalse(state.isAiAvailable)
         assertTrue(state.isPreparingModel)
         assertEquals(
-            "Gemini Nano is downloading. This may take a few minutes on first use.",
+            "Downloading Gemini Nano 50%. This happens once and can take a few minutes.",
             state.aiStatusMessage
         )
-        assertEquals(state.aiStatusMessage, state.messages.single().text)
+        assertTrue(state.messages.isEmpty())
+
+        aiClient.preparation = listOf(AiPreparation.Downloading(1024, 1024), AiPreparation.Ready)
+        val ready = buildViewModel()
+        assertTrue(ready.uiState.value.isAiAvailable)
+        assertNull(ready.uiState.value.aiStatusMessage)
+        assertEquals("Hello!", ready.uiState.value.messages.single().text)
     }
 
     @Test
@@ -181,27 +197,44 @@ class AITrainerViewModelTest {
         assertFalse(state.isTyping)
         assertNull(state.error)
         assertTrue(state.usesLiveExerciseHistory)
-        assertEquals("How's my bench?", aiClient.streamPrompts.single())
         assertEquals("How's my bench?", contextProvider.queries.last())
 
-        val history = aiClient.histories.last() // greeting used generateResponse; send used the stream
-        assertEquals("user", history.first().first)
-        assertTrue(history.first().second.startsWith("System Context:\n$systemContextText"))
+        val sent = aiClient.streamPrompts.single()
+        assertEquals("How's my bench?", sent.text)
+        assertEquals(AiTask.CHAT, sent.task)
+        assertEquals(systemContextText, sent.context)
+        // Earlier messages only: the question itself is the prompt, not a repeated turn.
+        assertEquals(listOf(AiTurn(AiTurn.Role.MODEL, "Hello!")), sent.history)
+    }
+
+    @Test
+    fun `follow-up questions carry the conversation so far as turns`() = runTest {
+        val viewModel = buildViewModel()
+        aiClient.streamChunks = listOf("Legs are at 34%.")
+        viewModel.sendMessage("How's my recovery?")
+        aiClient.streamChunks = listOf("Skip legs today.")
+        viewModel.sendMessage("Should I train them today?")
+
         assertEquals(
-            "model" to "Understood. I will coach using only this Hevy data and say when something is not available.",
-            history[1]
+            listOf(
+                AiTurn(AiTurn.Role.MODEL, "Hello!"),
+                AiTurn(AiTurn.Role.USER, "How's my recovery?"),
+                AiTurn(AiTurn.Role.MODEL, "Legs are at 34%.")
+            ),
+            aiClient.streamPrompts.last().history
         )
     }
 
     @Test
-    fun `error chunk from stream sets error state without adding reply`() = runTest {
+    fun `stream failure sets error state without adding reply`() = runTest {
         val viewModel = buildViewModel()
-        aiClient.streamChunks = listOf("Error: on-device model busy")
+        aiClient.streamChunks = emptyList()
+        aiClient.streamFailure = ApiError.OnDeviceAi(ApiError.OnDeviceAi.Reason.BUSY)
 
         viewModel.sendMessage("hello?")
 
         val state = viewModel.uiState.value
-        assertEquals("Error: on-device model busy", state.error)
+        assertEquals("On-device AI is busy with another request. Try again in a moment.", state.error)
         assertFalse(state.isTyping)
         assertEquals(2, state.messages.size) // greeting + user message only
     }

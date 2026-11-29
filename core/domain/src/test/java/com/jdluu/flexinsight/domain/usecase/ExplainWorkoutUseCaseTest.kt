@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.domain.usecase
 
+import com.jdluu.flexinsight.domain.ai.AiTask
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.domain.ai.AiContextProvider
@@ -58,16 +59,19 @@ class ExplainWorkoutUseCaseTest {
 
         assertTrue(result is Result.Success)
         assertEquals(Result.Success("AI says hi"), result)
-        val prompt = aiClient.prompts.single()
+        val prompt = aiClient.sentPrompts.single()
+        assertEquals("AI CONTEXT", prompt.context)
+        assertEquals(AiTask.REPORT, prompt.task)
         assertEquals(
-            "AI CONTEXT\n\n" +
-                "Explain this completed workout:\n" +
+            "## Task\n" +
+                "Explain this completed workout in 3 parts: highlights, progression against the training data, and one tip.\n" +
+                "\n" +
+                "## Workout\n" +
                 "Title: Push Day\n" +
                 "Exercise: Bench Press\n" +
                 "  - 100.0kg x 10 reps RPE 8.0\n" +
-                "  - 80.0kg x 12 reps RPE -\n" +
-                "\n\nProvide a concise analysis: highlights, progression, and one actionable tip.",
-            prompt
+                "  - 80.0kg x 12 reps RPE -",
+            prompt.text
         )
     }
 

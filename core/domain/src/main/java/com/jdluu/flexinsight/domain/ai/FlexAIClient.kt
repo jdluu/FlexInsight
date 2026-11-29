@@ -1,29 +1,42 @@
 package com.jdluu.flexinsight.domain.ai
 
+import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.Result
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Abstraction for on-device AI (Gemini Nano via ML Kit GenAI Prompt API / AICore).
+ * On-device AI: Gemini Nano through the ML Kit GenAI Prompt API and AICore. Nothing is sent to a
+ * server for inference.
  */
 interface FlexAIClient {
-    suspend fun isAvailable(): Boolean
 
-    /** Detailed readiness for UI messaging (download prompts, unsupported device, etc.). */
+    /** Readiness right now, read from AICore on every call. */
     suspend fun getFeatureStatus(): AiFeatureStatus
 
-    /** Ensures the model is downloaded and warmed up before inference. */
-    suspend fun prepareModel(): Result<Unit>
+    /**
+     * True when the model is on the phone and requests can run without a download. Screens that
+     * generate text on their own, without the user asking, check this first.
+     */
+    suspend fun isAvailable(): Boolean = getFeatureStatus() == AiFeatureStatus.Ready
 
-    suspend fun generateResponse(
-        prompt: String,
-        history: List<Pair<String, String>> = emptyList()
-    ): Result<String>
+    /** The on-device model's name for display, such as a Gemini Nano version, or null. */
+    suspend fun modelName(): String?
 
-    suspend fun generateWorkoutPlan(prompt: String): Result<String>
+    /**
+     * Downloads the model when needed and loads it, reporting progress. Completes after emitting
+     * [AiPreparation.Ready] or [AiPreparation.Failed].
+     */
+    fun prepare(): Flow<AiPreparation>
 
-    fun generateResponseStream(
-        prompt: String,
-        history: List<Pair<String, String>> = emptyList()
-    ): Flow<String>
+    /** Runs [prompt] and returns the whole reply. Prepares the model first when needed. */
+    suspend fun generate(prompt: AiPrompt): Result<String>
+
+    /**
+     * Streams the reply to [prompt] in pieces as they are generated. A failure ends the flow with
+     * [AiGenerationException].
+     */
+    fun generateStream(prompt: AiPrompt): Flow<String>
 }
+
+/** Ends a [FlexAIClient.generateStream] flow that could not finish. */
+class AiGenerationException(val error: ApiError) : Exception(error.message, error.cause)

@@ -2,6 +2,7 @@ package com.jdluu.flexinsight.ui.viewmodel
 
 import app.cash.turbine.TurbineTestContext
 import app.cash.turbine.test
+import com.jdluu.flexinsight.domain.ai.AiTask
 import com.jdluu.flexinsight.R
 import com.jdluu.flexinsight.TestApplication
 import com.jdluu.flexinsight.core.errors.ApiError
@@ -191,7 +192,8 @@ class PlannerViewModelTest {
             assertEquals("Push plan: Bench Press - 3x8", state.aiPlan)
             cancelAndIgnoreRemainingEvents()
         }
-        assertTrue(aiClient.prompts.single().contains("Push=50%"))
+        assertTrue(aiClient.prompts.single().contains("- Push: 50%"))
+        assertEquals(AiTask.PLAN, aiClient.sentPrompts.single().task)
     }
 
     @Test

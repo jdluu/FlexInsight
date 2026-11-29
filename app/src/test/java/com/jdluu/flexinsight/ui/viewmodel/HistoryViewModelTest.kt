@@ -196,7 +196,7 @@ class HistoryViewModelTest {
         }
         assertEquals(1, aiClient.prompts.size)
         val prompt = aiClient.prompts.single()
-        assertTrue(prompt.contains("Total workouts: 7"))
+        assertTrue(prompt.contains("Workouts logged: 7"))
         assertFalse(prompt.contains("streak", ignoreCase = true))
     }
 

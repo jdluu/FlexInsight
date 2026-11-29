@@ -150,6 +150,38 @@ sealed class ApiError(
     }
 
     /**
+     * On-device AI (Gemini Nano through AICore) could not run the request. [reason] says why, so the
+     * UI can explain it; [retryAfterMillis] is set when the system said how long to wait.
+     */
+    data class OnDeviceAi(
+        val reason: Reason,
+        val retryAfterMillis: Long? = null,
+        val errorCause: Throwable? = null
+    ) : ApiError("On-device AI: ${reason.name.lowercase()}", errorCause) {
+        override val cause: Throwable? = errorCause
+
+        enum class Reason {
+            /** This phone cannot run Gemini Nano. */
+            UNSUPPORTED,
+            /** Supported, but the model is not on the phone yet. */
+            NOT_DOWNLOADED,
+            DOWNLOADING,
+            NOT_ENOUGH_STORAGE,
+            NEEDS_SYSTEM_UPDATE,
+            /** Another request is running; retried with backoff before this surfaces. */
+            BUSY,
+            /** AICore's per-app battery quota is used up for now. */
+            QUOTA_EXCEEDED,
+            /** Inference only runs while the app is in the foreground. */
+            BACKGROUND_BLOCKED,
+            /** The prompt does not fit the model's input limit even after trimming. */
+            REQUEST_TOO_LARGE,
+            EMPTY_RESPONSE,
+            FAILED
+        }
+    }
+
+    /**
      * Returns true if this error should be retried (transient errors)
      */
     val isRetryable: Boolean
@@ -161,6 +193,7 @@ sealed class ApiError(
                 is ClientError.RateLimited -> true // Rate limits can be retried after delay
                 else -> false
             }
+            is OnDeviceAi -> reason == OnDeviceAi.Reason.BUSY || reason == OnDeviceAi.Reason.DOWNLOADING
             is Unknown -> false
         }
 

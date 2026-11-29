@@ -3,6 +3,8 @@ package com.jdluu.flexinsight.fakes
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
+import com.jdluu.flexinsight.domain.ai.AiPreparation
+import com.jdluu.flexinsight.domain.ai.AiPrompt
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
 import com.jdluu.flexinsight.domain.model.DailyDurationData
 import com.jdluu.flexinsight.domain.model.DayInfo
@@ -196,20 +198,21 @@ class FakeFlexAIClient : FlexAIClient {
     var available: Boolean = true
     var response: Result<String> = Result.Success("AI says hi")
 
+    /** The text of every prompt sent, in order. */
     val prompts = mutableListOf<String>()
+    val sentPrompts = mutableListOf<AiPrompt>()
 
     override suspend fun isAvailable(): Boolean = available
+    override suspend fun getFeatureStatus(): AiFeatureStatus =
+        if (available) AiFeatureStatus.Ready else AiFeatureStatus.Unavailable
+    override suspend fun modelName(): String? = null
+    override fun prepare(): Flow<AiPreparation> = flowOf(AiPreparation.Ready)
 
-    override suspend fun generateResponse(
-        prompt: String,
-        history: List<Pair<String, String>>
-    ): Result<String> {
-        prompts += prompt
+    override suspend fun generate(prompt: AiPrompt): Result<String> {
+        prompts += prompt.text
+        sentPrompts += prompt
         return response
     }
 
-    override suspend fun getFeatureStatus(): AiFeatureStatus = AiFeatureStatus.Ready
-    override suspend fun prepareModel(): Result<Unit> = Result.Success(Unit)
-    override suspend fun generateWorkoutPlan(prompt: String): Result<String> = response
-    override fun generateResponseStream(prompt: String, history: List<Pair<String, String>>) = emptyFlow<String>()
+    override fun generateStream(prompt: AiPrompt): Flow<String> = emptyFlow()
 }

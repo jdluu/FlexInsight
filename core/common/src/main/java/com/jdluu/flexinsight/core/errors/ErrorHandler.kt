@@ -107,7 +107,7 @@ object ErrorHandler {
                 // Checking ApiError.kt again... ClientError subclasses don't show validationErrors.
                 // It was likely removed or never there. I will remove the validation loop.
             }
-            is ApiError.Unknown -> {
+            is ApiError.OnDeviceAi, is ApiError.Unknown -> {
                 AppLogger.w("$prefix${error.message}", error.cause, TAG)
             }
         }
