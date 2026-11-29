@@ -17,15 +17,13 @@ import com.jdluu.flexinsight.fakes.ScriptableRoutineRepository
 import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
 import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
 import com.jdluu.flexinsight.fakes.resetForTests
+import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
 import io.mockk.unmockkAll
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,6 +31,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -44,6 +43,9 @@ import java.time.ZoneId
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = TestApplication::class)
 class PlannerViewModelTest {
+
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     private lateinit var statsRepository: ScriptableStatsRepository
     private lateinit var workoutRepository: ScriptableWorkoutRepository
@@ -86,19 +88,21 @@ class PlannerViewModelTest {
         unmockkAll()
     }
 
-    private fun buildViewModel(): PlannerViewModel = PlannerViewModel(
-        statsQueryRepository = statsRepository,
-        workoutMutationRepository = workoutRepository,
-        routineRepository = routineRepository,
-        exerciseRepository = exerciseRepository,
-        aiClient = aiClient,
-        userPreferencesManager = userPreferences
+    private fun buildViewModel(): PlannerViewModel = mainDispatcher.track(
+        PlannerViewModel(
+            statsQueryRepository = statsRepository,
+            workoutMutationRepository = workoutRepository,
+            routineRepository = routineRepository,
+            exerciseRepository = exerciseRepository,
+            aiClient = aiClient,
+            userPreferencesManager = userPreferences
+        )
     )
 
     // region Initialization
 
     @Test
-    fun `init loads planner data and selects today`() = runVmTest {
+    fun `init loads planner data and selects today`() = runTest {
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = true)
 
@@ -117,7 +121,7 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `init tolerates failures in per-day planning data`() = runVmTest {
+    fun `init tolerates failures in per-day planning data`() = runTest {
         statsRepository.plannedForDay = { throw java.io.IOException("planner boom") }
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = true)
@@ -135,7 +139,7 @@ class PlannerViewModelTest {
     // region Day selection
 
     @Test
-    fun `selectDay loads workouts for the chosen day`() = runVmTest {
+    fun `selectDay loads workouts for the chosen day`() = runTest {
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = true)
 
@@ -149,7 +153,7 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `selectDay ignores out of range indexes`() = runVmTest {
+    fun `selectDay ignores out of range indexes`() = runTest {
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = true)
 
@@ -163,7 +167,7 @@ class PlannerViewModelTest {
     // region Workout completion (view-only gating)
 
     @Test
-    fun `markWorkoutAsComplete is blocked in view-only mode with a message`() = runVmTest {
+    fun `markWorkoutAsComplete is blocked in view-only mode with a message`() = runTest {
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = true)
 
@@ -182,7 +186,7 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `markWorkoutAsComplete optimistically flips state then reloads on success`() = runVmTest {
+    fun `markWorkoutAsComplete optimistically flips state then reloads on success`() = runTest {
         enableEditing()
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = false)
@@ -213,7 +217,7 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `markWorkoutAsComplete reverts optimistic update and reports error on failure`() = runVmTest {
+    fun `markWorkoutAsComplete reverts optimistic update and reports error on failure`() = runTest {
         enableEditing()
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = false)
@@ -240,7 +244,7 @@ class PlannerViewModelTest {
     // region Rescheduling
 
     @Test
-    fun `rescheduleWorkout persists and reloads on success`() = runVmTest {
+    fun `rescheduleWorkout persists and reloads on success`() = runTest {
         enableEditing()
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = false)
@@ -252,7 +256,7 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `rescheduleWorkout reports error on failure`() = runVmTest {
+    fun `rescheduleWorkout reports error on failure`() = runTest {
         enableEditing()
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = false)
@@ -268,7 +272,7 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `rescheduleWorkout is blocked in view-only mode`() = runVmTest {
+    fun `rescheduleWorkout is blocked in view-only mode`() = runTest {
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = true)
 
@@ -283,7 +287,7 @@ class PlannerViewModelTest {
     // region AI plan generation and push-to-Hevy
 
     @Test
-    fun `generateAIWorkout explains unavailable ai without calling model`() = runVmTest {
+    fun `generateAIWorkout explains unavailable ai without calling model`() = runTest {
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = true)
 
@@ -299,7 +303,7 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `generateAIWorkout includes volume balance focus in prompt and shows plan`() = runVmTest {
+    fun `generateAIWorkout includes volume balance focus in prompt and shows plan`() = runTest {
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = true)
         aiClient.available = true
@@ -317,7 +321,7 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `pushRoutineToHevy does nothing without an ai plan`() = runVmTest {
+    fun `pushRoutineToHevy does nothing without an ai plan`() = runTest {
         enableEditing()
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = false)
@@ -329,7 +333,7 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `pushRoutineToHevy is blocked in view-only mode even with a plan`() = runVmTest {
+    fun `pushRoutineToHevy is blocked in view-only mode even with a plan`() = runTest {
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = true)
         generatePlan(viewModel)
@@ -341,7 +345,7 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `pushRoutineToHevy sends nothing when no exercise matches a Hevy template`() = runVmTest {
+    fun `pushRoutineToHevy sends nothing when no exercise matches a Hevy template`() = runTest {
         enableEditing()
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = false)
@@ -360,7 +364,7 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `pushRoutineToHevy parses matched exercises and saves routine`() = runVmTest {
+    fun `pushRoutineToHevy parses matched exercises and saves routine`() = runTest {
         enableEditing()
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = false)
@@ -387,7 +391,7 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `pushRoutineToHevy surfaces save error and clearSaveStatus resets it`() = runVmTest {
+    fun `pushRoutineToHevy surfaces save error and clearSaveStatus resets it`() = runTest {
         enableEditing()
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = false)
@@ -410,7 +414,7 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `clearAIPlan resets plan and save status`() = runVmTest {
+    fun `clearAIPlan resets plan and save status`() = runTest {
         enableEditing()
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel, expectedViewOnly = false)
@@ -480,20 +484,4 @@ class PlannerViewModelTest {
         }
         return item
     }
-
-    /**
-     * Runs [block] with Dispatchers.Main bound to an [UnconfinedTestDispatcher] sharing
-     * this test's scheduler, so view-model coroutines (including init delays) resolve
-     * on the same virtual clock the assertions observe.
-     */
-    private fun runVmTest(block: suspend kotlinx.coroutines.test.TestScope.() -> Unit) =
-        kotlinx.coroutines.test.runTest {
-            Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-            try {
-                block()
-            } finally {
-                Dispatchers.resetMain()
-            }
-        }
-
 }

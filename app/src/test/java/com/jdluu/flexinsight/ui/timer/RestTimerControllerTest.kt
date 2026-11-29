@@ -1,7 +1,6 @@
 package com.jdluu.flexinsight.ui.timer
 
-import com.jdluu.flexinsight.core.dispatchers.DispatcherProvider
-import kotlinx.coroutines.CoroutineDispatcher
+import com.jdluu.flexinsight.core.dispatchers.TestDispatcherProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -16,15 +15,8 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class RestTimerControllerTest {
 
-    private fun testDispatchers(scheduler: TestCoroutineScheduler): DispatcherProvider {
-        val dispatcher: CoroutineDispatcher = StandardTestDispatcher(scheduler)
-        return object : DispatcherProvider {
-            override val main: CoroutineDispatcher = dispatcher
-            override val io: CoroutineDispatcher = dispatcher
-            override val default: CoroutineDispatcher = dispatcher
-            override val unconfined: CoroutineDispatcher = dispatcher
-        }
-    }
+    private fun testDispatchers(scheduler: TestCoroutineScheduler) =
+        TestDispatcherProvider(StandardTestDispatcher(scheduler))
 
     @Test
     fun `startPreset counts down every second and completes at zero`() = runTest {

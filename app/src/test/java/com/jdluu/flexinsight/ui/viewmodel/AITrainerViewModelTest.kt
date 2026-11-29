@@ -15,6 +15,7 @@ import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
 import com.jdluu.flexinsight.domain.usecase.BuildAiContextUseCase
 import com.jdluu.flexinsight.fakes.FakeAiClient
 import com.jdluu.flexinsight.TestApplication
+import com.jdluu.flexinsight.testing.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -22,18 +23,15 @@ import io.mockk.mockk
 import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,6 +41,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = TestApplication::class)
 class AITrainerViewModelTest {
+
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     private val systemContextText =
         "System Context - Hevy Training Data (synced from Hevy API):\n- Total logged workouts: 7"
@@ -56,8 +57,6 @@ class AITrainerViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-
         aiClient = FakeAiClient()
         contextProvider = FakeContextProvider(defaultSnapshot())
         apiKeySource = FakeApiKeySource(hasKey = false)
@@ -71,7 +70,6 @@ class AITrainerViewModelTest {
 
     @After
     fun tearDown() {
-        Dispatchers.resetMain()
         unmockkAll()
     }
 
@@ -286,14 +284,16 @@ class AITrainerViewModelTest {
 
     private val workoutRepository = ScriptableWorkoutRepository()
 
-    private fun buildViewModel(): AITrainerViewModel = AITrainerViewModel(
-        aiClient = aiClient,
-        buildAiContextUseCase = BuildAiContextUseCase(contextProvider),
-        hevySyncSource = hevySyncSource,
-        apiKeyManager = apiKeySource,
-        syncManager = syncScheduler,
-        syncCoordinator = syncListener,
-        workoutQueryRepository = workoutRepository
+    private fun buildViewModel(): AITrainerViewModel = mainDispatcher.track(
+        AITrainerViewModel(
+            aiClient = aiClient,
+            buildAiContextUseCase = BuildAiContextUseCase(contextProvider),
+            hevySyncSource = hevySyncSource,
+            apiKeyManager = apiKeySource,
+            syncManager = syncScheduler,
+            syncCoordinator = syncListener,
+            workoutQueryRepository = workoutRepository
+        )
     )
 
     @Test

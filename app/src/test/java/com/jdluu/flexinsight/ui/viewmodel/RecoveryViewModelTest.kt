@@ -17,16 +17,14 @@ import com.jdluu.flexinsight.fakes.FakeStatsRepository
 import com.jdluu.flexinsight.fakes.OneShotFakeAiClient
 import com.jdluu.flexinsight.fakes.healthConnectRepositoryStub
 import com.jdluu.flexinsight.fakes.resetForTests
+import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
 import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -35,6 +33,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -44,6 +43,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = TestApplication::class)
 class RecoveryViewModelTest {
+
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     private lateinit var statsRepository: FakeStatsRepository
     private lateinit var userPreferences: UserPreferencesManager
@@ -81,19 +83,22 @@ class RecoveryViewModelTest {
             sdkAvailable = healthSnapshot.isAvailable,
             snapshot = healthSnapshot
         )
-        return RecoveryViewModel(
-            getMuscleRecoveryUseCase = GetMuscleRecoveryUseCase(statsRepository),
-            workoutQueryRepository = workoutRepository,
-            calculateTrainingLoadUseCase = CalculateTrainingLoadUseCase(statsRepository, hcStub),
-            detectDeloadUseCase = DetectDeloadUseCase(statsRepository, hcStub),
-            healthConnectRepository = hcStub,
-            userPreferencesManager = userPreferences,
-            aiClient = aiClient
+        return mainDispatcher.track(
+            RecoveryViewModel(
+                getMuscleRecoveryUseCase = GetMuscleRecoveryUseCase(statsRepository),
+                workoutQueryRepository = workoutRepository,
+                calculateTrainingLoadUseCase = CalculateTrainingLoadUseCase(statsRepository, hcStub),
+                detectDeloadUseCase = DetectDeloadUseCase(statsRepository, hcStub),
+                healthConnectRepository = hcStub,
+                userPreferencesManager = userPreferences,
+                aiClient = aiClient,
+                dispatcherProvider = mainDispatcher.dispatchers
+            )
         )
     }
 
     @Test
-    fun `with no synced workouts readiness is unknown, not fully recovered`() = runVmTest {
+    fun `with no synced workouts readiness is unknown, not fully recovered`() = runTest {
         workoutRepository.workouts = emptyList()
         statsRepository.recoveryToReturn = MuscleGroup.values().associateWith { 1.0f }
         val viewModel = buildViewModel()
@@ -107,7 +112,7 @@ class RecoveryViewModelTest {
     }
 
     @Test
-    fun `init loads muscle recovery score training load and health snapshot`() = runVmTest {
+    fun `init loads muscle recovery score training load and health snapshot`() = runTest {
         val snapshot = HealthConnectSnapshot(
             isAvailable = true,
             isPermissionGranted = true,
@@ -130,7 +135,7 @@ class RecoveryViewModelTest {
     }
 
     @Test
-    fun `selectMuscle toggles selected group cleanly`() = runVmTest {
+    fun `selectMuscle toggles selected group cleanly`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
@@ -143,7 +148,7 @@ class RecoveryViewModelTest {
     }
 
     @Test
-    fun `updateMood clamps values and updateNotes persists soreness notes`() = runVmTest {
+    fun `updateMood clamps values and updateNotes persists soreness notes`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
@@ -163,7 +168,7 @@ class RecoveryViewModelTest {
     }
 
     @Test
-    fun `ai coach note is generated when ai client is available`() = runVmTest {
+    fun `ai coach note is generated when ai client is available`() = runTest {
         aiClient.available = true
         aiClient.response = Result.Success("Prioritize upper-body work while quads recover.")
         val viewModel = buildViewModel()
@@ -201,14 +206,4 @@ class RecoveryViewModelTest {
             withContext(Dispatchers.IO) { delay(10) }
         }
     }
-
-    private fun runVmTest(block: suspend kotlinx.coroutines.test.TestScope.() -> Unit) =
-        runTest {
-            Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-            try {
-                block()
-            } finally {
-                Dispatchers.resetMain()
-            }
-        }
 }

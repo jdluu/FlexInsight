@@ -18,18 +18,15 @@ import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
 import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
 import com.jdluu.flexinsight.fakes.TestDefaults
 import com.jdluu.flexinsight.fakes.resetForTests
+import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
 import io.mockk.unmockkAll
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,6 +34,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -47,6 +45,9 @@ import java.io.IOException
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = TestApplication::class)
 class HistoryViewModelTest {
+
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     private lateinit var workoutQueryRepository: ScriptableWorkoutRepository
     private lateinit var statsRepository: ScriptableStatsRepository
@@ -119,23 +120,25 @@ class HistoryViewModelTest {
         unmockkAll()
     }
 
-    private fun buildViewModel(): HistoryViewModel = HistoryViewModel(
-        workoutQueryRepository = workoutQueryRepository,
-        statsQueryRepository = statsRepository,
-        exerciseRepository = exerciseRepository,
-        profileRepository = profileRepository,
-        userPreferencesManager = userPreferences,
-        aiClient = aiClient,
-        getWorkoutStatsUseCase = GetWorkoutStatsUseCase(statsRepository),
-        getPRDetailsUseCase = GetPRDetailsUseCase(statsRepository),
-        getWeeklyProgressUseCase = GetWeeklyProgressUseCase(statsRepository),
-        compareRoutineSessionsUseCase = CompareRoutineSessionsUseCase(comparisonWorkoutRepository)
+    private fun buildViewModel(): HistoryViewModel = mainDispatcher.track(
+        HistoryViewModel(
+            workoutQueryRepository = workoutQueryRepository,
+            statsQueryRepository = statsRepository,
+            exerciseRepository = exerciseRepository,
+            profileRepository = profileRepository,
+            userPreferencesManager = userPreferences,
+            aiClient = aiClient,
+            getWorkoutStatsUseCase = GetWorkoutStatsUseCase(statsRepository),
+            getPRDetailsUseCase = GetPRDetailsUseCase(statsRepository),
+            getWeeklyProgressUseCase = GetWeeklyProgressUseCase(statsRepository),
+            compareRoutineSessionsUseCase = CompareRoutineSessionsUseCase(comparisonWorkoutRepository)
+        )
     )
 
     // region Initialization
 
     @Test
-    fun `init loads history with stats, PRs, comparison data and routine comparison`() = runVmTest {
+    fun `init loads history with stats, PRs, comparison data and routine comparison`() = runTest {
         val viewModel = buildViewModel()
 
         viewModel.uiState.test {
@@ -157,7 +160,7 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun `init falls back to defaults when optional data fails to load`() = runVmTest {
+    fun `init falls back to defaults when optional data fails to load`() = runTest {
         statsRepository.recentPrsError = RuntimeException("recent pr boom")
         val viewModel = buildViewModel()
 
@@ -171,7 +174,7 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun `init surfaces error state when the workout stream fails`() = runVmTest {
+    fun `init surfaces error state when the workout stream fails`() = runTest {
         workoutQueryRepository.workoutsError = IOException("database gone")
         val viewModel = buildViewModel()
 
@@ -184,7 +187,7 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun `init generates trend analysis when ai client is available`() = runVmTest {
+    fun `init generates trend analysis when ai client is available`() = runTest {
         aiClient.available = true
         aiClient.response = Result.Success("You are consistent!")
         val viewModel = buildViewModel()
@@ -206,7 +209,7 @@ class HistoryViewModelTest {
     // region Filters
 
     @Test
-    fun `date filter narrows visible workouts`() = runVmTest {
+    fun `date filter narrows visible workouts`() = runTest {
         val viewModel = buildViewModel()
         awaitSuccess(viewModel)
 
@@ -221,7 +224,7 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun `all time filter restores every workout`() = runVmTest {
+    fun `all time filter restores every workout`() = runTest {
         val viewModel = buildViewModel()
         awaitSuccess(viewModel)
         viewModel.setDateFilter("This Week")
@@ -236,7 +239,7 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun `muscle group filter matches workout names case-insensitively`() = runVmTest {
+    fun `muscle group filter matches workout names case-insensitively`() = runTest {
         val viewModel = buildViewModel()
         awaitSuccess(viewModel)
 
@@ -258,7 +261,7 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun `combined date and muscle group filters intersect`() = runVmTest {
+    fun `combined date and muscle group filters intersect`() = runTest {
         val viewModel = buildViewModel()
         awaitSuccess(viewModel)
 
@@ -278,7 +281,7 @@ class HistoryViewModelTest {
     // region Actions
 
     @Test
-    fun `refresh picks up newly synced workouts`() = runVmTest {
+    fun `refresh picks up newly synced workouts`() = runTest {
         val viewModel = buildViewModel()
         awaitSuccess(viewModel)
 
@@ -293,7 +296,7 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun `loadRoutineComparison builds comparison for requested routine`() = runVmTest {
+    fun `loadRoutineComparison builds comparison for requested routine`() = runTest {
         val viewModel = buildViewModel()
         awaitSuccess(viewModel)
 
@@ -325,20 +328,4 @@ class HistoryViewModelTest {
         cancelAndIgnoreRemainingEvents()
         return item
     }
-
-    /**
-     * Runs [block] with Dispatchers.Main bound to an [UnconfinedTestDispatcher] sharing
-     * this test's scheduler, so view-model coroutines (including init delays) resolve
-     * on the same virtual clock the assertions observe.
-     */
-    private fun runVmTest(block: suspend kotlinx.coroutines.test.TestScope.() -> Unit) =
-        kotlinx.coroutines.test.runTest {
-            Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-            try {
-                block()
-            } finally {
-                Dispatchers.resetMain()
-            }
-        }
-
 }

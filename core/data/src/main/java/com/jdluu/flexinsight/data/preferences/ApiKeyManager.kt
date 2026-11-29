@@ -9,7 +9,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.jdluu.flexinsight.core.dispatchers.DefaultDispatcherProvider
 import com.jdluu.flexinsight.core.dispatchers.DispatcherProvider
 import com.jdluu.flexinsight.core.logger.AppLogger
 import kotlinx.coroutines.flow.Flow
@@ -128,7 +127,7 @@ interface ApiKeyStatusSource {
 @Singleton
 class ApiKeyManager @Inject constructor(
     private val context: Context,
-    private val dispatcherProvider: DispatcherProvider = DefaultDispatcherProvider(),
+    private val dispatcherProvider: DispatcherProvider,
     private val cipher: SecretKeyCipher = AndroidKeystoreAesGcmCipher()
 ) : ApiKeyStatusSource {
 

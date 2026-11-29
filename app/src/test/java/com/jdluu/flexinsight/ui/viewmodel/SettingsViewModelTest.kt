@@ -28,16 +28,14 @@ import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
 import com.jdluu.flexinsight.fakes.healthConnectRepositoryStub
 import com.jdluu.flexinsight.fakes.networkMonitorStub
 import com.jdluu.flexinsight.fakes.resetForTests
+import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
 import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -46,6 +44,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -55,6 +54,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = TestApplication::class)
 class SettingsViewModelTest {
+
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     private lateinit var profileRepository: ScriptableProfileRepository
     private lateinit var hevySyncSource: ScriptableHevySyncSource
@@ -91,31 +93,33 @@ class SettingsViewModelTest {
 
     private val aiClient = FakeAiClient()
 
-    private fun buildViewModel(): SettingsViewModel = SettingsViewModel(
-        profileRepository = profileRepository,
-        hevySyncSource = hevySyncSource,
-        cacheCleaner = cacheCleaner,
-        userPreferencesManager = userPreferences,
-        apiKeyManager = apiKeyManager.manager,
-        networkMonitor = networkMonitorStub(NetworkState.Available).first,
-        healthConnectRepository = healthConnectRepositoryStub(sdkAvailable = false),
-        syncCoordinator = SyncCoordinator(FakeWorkoutRepository(), syncPreferences, healthConnectRepositoryStub()),
-        exportCoachReportUseCase = ExportCoachReportUseCase(
-            statsQueryRepository = statsRepository,
-            buildAiContextUseCase = BuildAiContextUseCase(StaticProvider),
-            aiClient = OneShotFakeAiClient(),
-            calculateTrainingLoadUseCase = CalculateTrainingLoadUseCase(
-                statsRepository,
-                healthConnectRepositoryStub()
-            )
-        ),
-        aiClient = aiClient
+    private fun buildViewModel(): SettingsViewModel = mainDispatcher.track(
+        SettingsViewModel(
+            profileRepository = profileRepository,
+            hevySyncSource = hevySyncSource,
+            cacheCleaner = cacheCleaner,
+            userPreferencesManager = userPreferences,
+            apiKeyManager = apiKeyManager.manager,
+            networkMonitor = networkMonitorStub(NetworkState.Available).first,
+            healthConnectRepository = healthConnectRepositoryStub(sdkAvailable = false),
+            syncCoordinator = SyncCoordinator(FakeWorkoutRepository(), syncPreferences, healthConnectRepositoryStub()),
+            exportCoachReportUseCase = ExportCoachReportUseCase(
+                statsQueryRepository = statsRepository,
+                buildAiContextUseCase = BuildAiContextUseCase(StaticProvider),
+                aiClient = OneShotFakeAiClient(),
+                calculateTrainingLoadUseCase = CalculateTrainingLoadUseCase(
+                    statsRepository,
+                    healthConnectRepositoryStub()
+                )
+            ),
+            aiClient = aiClient
+        )
     )
 
     // region AI check
 
     @Test
-    fun `checkAiStatus reports what the device says, not an assumed ready state`() = runVmTest {
+    fun `checkAiStatus reports what the device says, not an assumed ready state`() = runTest {
         aiClient.featureStatus = AiFeatureStatus.Unavailable
         val viewModel = buildViewModel()
         testScheduler.advanceUntilIdle()
@@ -132,7 +136,7 @@ class SettingsViewModelTest {
     // region Initialization
 
     @Test
-    fun `init loads preference defaults and merges display name into profile`() = runVmTest {
+    fun `init loads preference defaults and merges display name into profile`() = runTest {
         kotlinx.coroutines.runBlocking { userPreferences.setDisplayName("Jay") }
 
         val viewModel = buildViewModel()
@@ -157,7 +161,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `api key changes are reflected in ui state`() = runVmTest {
+    fun `api key changes are reflected in ui state`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
@@ -171,7 +175,7 @@ class SettingsViewModelTest {
     // region Actions
 
     @Test
-    fun `updateWeeklyGoal persists and reflects immediately`() = runVmTest {
+    fun `updateWeeklyGoal persists and reflects immediately`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
@@ -182,7 +186,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `updateTheme and updateUnits persist and reflect`() = runVmTest {
+    fun `updateTheme and updateUnits persist and reflect`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
@@ -197,7 +201,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `syncData success settles sync state and records last sync`() = runVmTest {
+    fun `syncData success settles sync state and records last sync`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
@@ -212,7 +216,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `syncData failure surfaces sync error without silent profile refresh`() = runVmTest {
+    fun `syncData failure surfaces sync error without silent profile refresh`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
         val profileBeforeSync = viewModel.uiState.value.profileInfo
@@ -232,7 +236,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `validateAndSaveApiKey rejects short keys with a message`() = runVmTest {
+    fun `validateAndSaveApiKey rejects short keys with a message`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
         var successCallback = false
@@ -252,7 +256,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `validateAndSaveApiKey stores valid keys and invokes callback`() = runVmTest {
+    fun `validateAndSaveApiKey stores valid keys and invokes callback`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
         var successCallback = false
@@ -266,7 +270,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `toggles mirror preferences into ui state`() = runVmTest {
+    fun `toggles mirror preferences into ui state`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
@@ -283,7 +287,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `health connect toggles reflect immediately`() = runVmTest {
+    fun `health connect toggles reflect immediately`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
@@ -295,7 +299,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `updateDisplayName updates profile copy when profile exists`() = runVmTest {
+    fun `updateDisplayName updates profile copy when profile exists`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
@@ -305,7 +309,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `clearCache clears repository cache`() = runVmTest {
+    fun `clearCache clears repository cache`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
@@ -315,7 +319,7 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `refresh silently reloads profile info`() = runVmTest {
+    fun `refresh silently reloads profile info`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
@@ -378,20 +382,4 @@ class SettingsViewModelTest {
         cancelAndIgnoreRemainingEvents()
         return item
     }
-
-    /**
-     * Runs [block] with Dispatchers.Main bound to an [UnconfinedTestDispatcher] sharing
-     * this test's scheduler, so view-model coroutines (including init delays) resolve
-     * on the same virtual clock the assertions observe.
-     */
-    private fun runVmTest(block: suspend kotlinx.coroutines.test.TestScope.() -> Unit) =
-        kotlinx.coroutines.test.runTest {
-            Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-            try {
-                block()
-            } finally {
-                Dispatchers.resetMain()
-            }
-        }
-
 }

@@ -8,7 +8,7 @@ import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.response.InsertRecordsResponse
 import androidx.health.connect.client.response.ReadRecordsResponse
 import androidx.health.connect.client.request.ReadRecordsRequest
-import com.jdluu.flexinsight.core.dispatchers.DispatcherProvider
+import com.jdluu.flexinsight.core.dispatchers.TestDispatcherProvider
 import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
 import com.jdluu.flexinsight.domain.model.Workout
 import io.mockk.coEvery
@@ -16,7 +16,6 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -33,12 +32,7 @@ class HealthConnectRepositoryTest {
     private lateinit var client: HealthConnectClient
     private lateinit var repository: HealthConnectRepository
 
-    private val testDispatchers = object : DispatcherProvider {
-        override val main: CoroutineDispatcher get() = Dispatchers.Unconfined
-        override val io: CoroutineDispatcher get() = Dispatchers.Unconfined
-        override val default: CoroutineDispatcher get() = Dispatchers.Unconfined
-        override val unconfined: CoroutineDispatcher get() = Dispatchers.Unconfined
-    }
+    private val testDispatchers = TestDispatcherProvider(Dispatchers.Unconfined)
 
     @Before
     fun setUp() {

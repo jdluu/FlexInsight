@@ -4,7 +4,6 @@ package com.jdluu.flexinsight.data.ai
 
 import android.content.Context
 import com.jdluu.flexinsight.data.BuildConfig
-import com.jdluu.flexinsight.core.dispatchers.DefaultDispatcherProvider
 import com.jdluu.flexinsight.core.dispatchers.DispatcherProvider
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.Result
@@ -39,7 +38,7 @@ import javax.inject.Singleton
 class GeminiNanoClient @Inject constructor(
     @ApplicationContext private val context: Context,
     private val userPreferencesManager: UserPreferencesManager,
-    private val dispatcherProvider: DispatcherProvider = DefaultDispatcherProvider()
+    private val dispatcherProvider: DispatcherProvider
 ) : FlexAIClient {
 
     private val generativeModel: GenerativeModel by lazy {

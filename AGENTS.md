@@ -131,7 +131,9 @@ everywhere else. User-facing text lives in `strings.xml`.
 
 - JUnit4, Robolectric (`@Config(sdk = [28], application = TestApplication::class)` for anything
   touching DataStore or encrypted prefs), kotlinx-coroutines-test, Turbine.
-- `runTest` + `UnconfinedTestDispatcher`; `Dispatchers.setMain` in `@Before`, `resetMain()` in `@After`.
+- ViewModel tests take `@get:Rule val mainDispatcher = MainDispatcherRule()` (`app/src/test/.../testing/`)
+  and build view models through `mainDispatcher.track(...)`; never call `Dispatchers.setMain` by hand.
+  Other classes get `TestDispatcherProvider` from `:core:common` `testFixtures`.
 - Prefer fakes over MockK: domain fakes in `:core:domain` `testFixtures`, ViewModel fakes in
   `app/src/test/.../fakes/VmTestFakes.kt`, sync fakes in `core/data/src/test/.../sync/SyncTestFakes.kt`.
 - Instrumented tests use `androidx.test`; `MigrationTestHelper` reads the committed schema JSON.

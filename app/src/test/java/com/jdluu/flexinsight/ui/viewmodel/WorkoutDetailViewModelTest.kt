@@ -19,21 +19,19 @@ import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
 import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
 import com.jdluu.flexinsight.fakes.TestDefaults
 import com.jdluu.flexinsight.fakes.resetForTests
+import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
 import io.mockk.unmockkAll
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -44,6 +42,9 @@ import java.io.IOException
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = TestApplication::class)
 class WorkoutDetailViewModelTest {
+
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     private lateinit var workoutRepository: ScriptableWorkoutRepository
     private lateinit var statsRepository: ScriptableStatsRepository
@@ -81,23 +82,25 @@ class WorkoutDetailViewModelTest {
     }
 
     private fun buildViewModel(savedStateHandle: SavedStateHandle): WorkoutDetailViewModel =
-        WorkoutDetailViewModel(
-            workoutQueryRepository = workoutRepository,
-            statsQueryRepository = statsRepository,
-            userPreferencesManager = userPreferences,
-            aiClient = aiClient,
-            explainWorkoutUseCase = ExplainWorkoutUseCase(
+        mainDispatcher.track(
+            WorkoutDetailViewModel(
                 workoutQueryRepository = workoutRepository,
+                statsQueryRepository = statsRepository,
+                userPreferencesManager = userPreferences,
                 aiClient = aiClient,
-                buildAiContextUseCase = BuildAiContextUseCase(StaticProvider)
-            ),
-            savedStateHandle = savedStateHandle
+                explainWorkoutUseCase = ExplainWorkoutUseCase(
+                    workoutQueryRepository = workoutRepository,
+                    aiClient = aiClient,
+                    buildAiContextUseCase = BuildAiContextUseCase(StaticProvider)
+                ),
+                savedStateHandle = savedStateHandle
+            )
         )
 
     // region Initialization
 
     @Test
-    fun `missing workout id surfaces immediate error without loading`() = runVmTest {
+    fun `missing workout id surfaces immediate error without loading`() = runTest {
         val viewModel = buildViewModel(SavedStateHandle())
 
         viewModel.uiState.test {
@@ -110,7 +113,7 @@ class WorkoutDetailViewModelTest {
     }
 
     @Test
-    fun `init loads workout with stats, exercises and sets`() = runVmTest {
+    fun `init loads workout with stats, exercises and sets`() = runTest {
         val viewModel = buildViewModel(SavedStateHandle(mapOf("workoutId" to "w1")))
 
         viewModel.uiState.test {
@@ -128,7 +131,7 @@ class WorkoutDetailViewModelTest {
     }
 
     @Test
-    fun `unknown workout id surfaces not-found error`() = runVmTest {
+    fun `unknown workout id surfaces not-found error`() = runTest {
         workoutRepository.workoutById = null
         val viewModel = buildViewModel(SavedStateHandle(mapOf("workoutId" to "ghost")))
 
@@ -140,7 +143,7 @@ class WorkoutDetailViewModelTest {
     }
 
     @Test
-    fun `repository failure surfaces mapped error state`() = runVmTest {
+    fun `repository failure surfaces mapped error state`() = runTest {
         workoutRepository.exercisesError = IOException("exercise read boom")
         val viewModel = buildViewModel(SavedStateHandle(mapOf("workoutId" to "w1")))
 
@@ -157,7 +160,7 @@ class WorkoutDetailViewModelTest {
     // region Actions
 
     @Test
-    fun `ai reflection generated when client is available`() = runVmTest {
+    fun `ai reflection generated when client is available`() = runTest {
         aiClient.available = true
         aiClient.response = Result.Success("Great intensity overall.")
         val viewModel = buildViewModel(SavedStateHandle(mapOf("workoutId" to "w1")))
@@ -172,7 +175,7 @@ class WorkoutDetailViewModelTest {
     }
 
     @Test
-    fun `explainWorkout shows generated explanation on success`() = runVmTest {
+    fun `explainWorkout shows generated explanation on success`() = runTest {
         val viewModel = buildViewModel(SavedStateHandle(mapOf("workoutId" to "w1")))
         awaitSuccess(viewModel)
         aiClient.response = Result.Success("Highlights: solid volume.")
@@ -188,7 +191,7 @@ class WorkoutDetailViewModelTest {
     }
 
     @Test
-    fun `explainWorkout falls back to error message on failure`() = runVmTest {
+    fun `explainWorkout falls back to error message on failure`() = runTest {
         val viewModel = buildViewModel(SavedStateHandle(mapOf("workoutId" to "w1")))
         awaitSuccess(viewModel)
         aiClient.response = Result.Error(ApiError.Unknown("model busy"))
@@ -203,7 +206,7 @@ class WorkoutDetailViewModelTest {
     }
 
     @Test
-    fun `refresh reloads workout data from repository`() = runVmTest {
+    fun `refresh reloads workout data from repository`() = runTest {
         val viewModel = buildViewModel(SavedStateHandle(mapOf("workoutId" to "w1")))
         awaitSuccess(viewModel)
 
@@ -254,20 +257,4 @@ class WorkoutDetailViewModelTest {
                 usesLiveExerciseHistory = false
             )
     }
-
-    /**
-     * Runs [block] with Dispatchers.Main bound to an [UnconfinedTestDispatcher] sharing
-     * this test's scheduler, so view-model coroutines (including init delays) resolve
-     * on the same virtual clock the assertions observe.
-     */
-    private fun runVmTest(block: suspend kotlinx.coroutines.test.TestScope.() -> Unit) =
-        kotlinx.coroutines.test.runTest {
-            Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-            try {
-                block()
-            } finally {
-                Dispatchers.resetMain()
-            }
-        }
-
 }
