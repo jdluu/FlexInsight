@@ -1,5 +1,9 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.fakes.TestDefaults
+import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
+import com.jdluu.flexinsight.domain.usecase.BuildWorkoutPlanPromptUseCase
+import com.jdluu.flexinsight.domain.ai.AiWorkoutPlan
 import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
 import app.cash.turbine.TurbineTestContext
 import app.cash.turbine.test
@@ -48,6 +52,7 @@ class PlannerViewModelTest {
     private lateinit var routineRepository: ScriptableRoutineRepository
     private lateinit var exerciseRepository: ScriptableExerciseRepository
     private lateinit var aiClient: OneShotFakeAiClient
+    private val workoutRepository = ScriptableWorkoutRepository()
 
     /** Backing store behind statsRepository.plannedForDay so reloads observe mutations. */
     private val plannedByDay = mutableMapOf<Long, List<PlannedWorkout>>()
@@ -62,6 +67,14 @@ class PlannerViewModelTest {
         routineRepository = ScriptableRoutineRepository()
         exerciseRepository = ScriptableExerciseRepository()
         aiClient = OneShotFakeAiClient(available = false)
+        // The plan may only use exercises the user logs; these are the ones the plans below name.
+        workoutRepository.recentWorkouts = listOf(TestDefaults.workout("w1"))
+        workoutRepository.exercisesByWorkoutId = mapOf(
+            "w1" to listOf(
+                TestDefaults.exercise("e1", "w1", "Bench Press"),
+                TestDefaults.exercise("e2", "w1", "Mystery Machine")
+            )
+        )
 
         statsRepository.weekCalendar = listOf(
             DayInfo("Mon", 1, todayStart - dayMs, hasWorkout = true, isCompleted = true, workoutCount = 1),
@@ -85,7 +98,8 @@ class PlannerViewModelTest {
             statsQueryRepository = statsRepository,
             routineRepository = routineRepository,
             exerciseRepository = exerciseRepository,
-            aiClient = aiClient
+            aiClient = aiClient,
+            buildWorkoutPlanPrompt = BuildWorkoutPlanPromptUseCase(workoutRepository, statsRepository, exerciseRepository)
         )
     )
 
@@ -179,22 +193,43 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `generateAIWorkout includes volume balance focus in prompt and shows plan`() = runTest {
+    fun `generateAIWorkout plans from the volume split and shows the typed plan`() = runTest {
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel)
         aiClient.available = true
-        aiClient.response = Result.Success("Push plan: Bench Press - 3x8")
+        aiClient.planResult = Result.Success(
+            AiWorkoutPlan(
+                listOf(AiWorkoutPlan.PlannedExercise("Bench Press", 3, 8), AiWorkoutPlan.PlannedExercise("Pull", 3, 8))
+            )
+        )
 
         viewModel.generateAIWorkout()
 
         viewModel.uiState.test {
             val state = nextMatching { it.aiPlan != null }
             assertFalse(state.isGeneratingPlan)
-            assertEquals("Push plan: Bench Press - 3x8", state.aiPlan)
+            assertEquals(listOf("Bench Press - 3 x 8"), state.aiPlan!!.asLines())
             cancelAndIgnoreRemainingEvents()
         }
-        assertTrue(aiClient.prompts.single().contains("- Push: 50%"))
+        assertTrue(aiClient.prompts.single().contains("- Push 50%, Pull 25%, Legs 25%"))
         assertEquals(AiTask.PLAN, aiClient.sentPrompts.single().task)
+    }
+
+    @Test
+    fun `a failed plan shows an error and no plan`() = runTest {
+        val viewModel = buildViewModel()
+        awaitReady(testScheduler, viewModel)
+        aiClient.available = true
+        aiClient.planResult = Result.Error(ApiError.OnDeviceAi(ApiError.OnDeviceAi.Reason.EMPTY_RESPONSE))
+
+        viewModel.generateAIWorkout()
+
+        viewModel.uiState.test {
+            val state = nextMatching { it.aiPlanError != null }
+            assertEquals(UiText.Resource(R.string.planner_ai_plan_failed), state.aiPlanError)
+            assertNull(state.aiPlan)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test
@@ -290,6 +325,7 @@ class PlannerViewModelTest {
     fun `clearAIPlan resets plan and save status`() = runTest {
         val viewModel = buildViewModel()
         awaitReady(testScheduler, viewModel)
+        aiClient.response = Result.Success("Bench Press - 3x8")
         generatePlan(viewModel)
 
         viewModel.clearAIPlan()

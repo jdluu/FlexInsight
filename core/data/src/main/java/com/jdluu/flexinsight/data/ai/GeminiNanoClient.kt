@@ -13,6 +13,7 @@ import com.google.mlkit.genai.prompt.GenerativeModel
 import com.google.mlkit.genai.prompt.PromptPrefix
 import com.google.mlkit.genai.prompt.SystemInstruction
 import com.google.mlkit.genai.prompt.content
+import com.google.mlkit.genai.prompt.generateTypedContentRequest
 import com.jdluu.flexinsight.core.dispatchers.DispatcherProvider
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.ApiError.OnDeviceAi.Reason
@@ -26,6 +27,7 @@ import com.jdluu.flexinsight.domain.ai.AiPreparation
 import com.jdluu.flexinsight.domain.ai.AiPrompt
 import com.jdluu.flexinsight.domain.ai.AiTask
 import com.jdluu.flexinsight.domain.ai.AiTurn
+import com.jdluu.flexinsight.domain.ai.AiWorkoutPlan
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
 import com.jdluu.flexinsight.domain.ai.PromptBudget
 import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
@@ -83,6 +85,7 @@ class GeminiNanoClient @Inject constructor(
     private var isWarmedUp = false
     private var tokenLimit: Int? = null
     private var systemPromptSupported: Boolean? = null
+    private var structuredOutputSupported: Boolean? = null
 
     /** The last readiness seen from AICore; null until the first check. */
     private val observedStatus = MutableStateFlow<AiFeatureStatus?>(null)
@@ -253,6 +256,44 @@ class GeminiNanoClient @Inject constructor(
             }
         } catch (e: GenAiException) {
             AppLogger.e("generateContent failed (code ${e.errorCode})", e, TAG)
+            Result.Error(GenAiErrors.toApiError(e))
+        }
+    }
+
+    override suspend fun generatePlan(prompt: AiPrompt): Result<AiWorkoutPlan> = withContext(dispatcherProvider.io) {
+        if (isStubbed()) return@withContext Result.Success(AiWorkoutPlan.parse(stubReply(prompt)))
+        ensureReady()?.let { return@withContext Result.Error(it) }
+
+        try {
+            inferenceLock.withLock {
+                val generativeModel = model()
+                val request = buildFittedRequest(generativeModel, prompt)
+                    ?: return@withLock Result.Error(ApiError.OnDeviceAi(Reason.REQUEST_TOO_LARGE))
+                val structured = structuredOutputSupported
+                    ?: runCatching { generativeModel.isStructuredOutputFeatureAvailable() }.getOrDefault(false)
+                        .also { structuredOutputSupported = it }
+
+                val plan = if (structured) {
+                    val candidate = retryWhileBusy {
+                        generativeModel.generateContent(generateTypedContentRequest(request, GeneratedPlan::class))
+                    }.candidates.firstOrNull()
+                    if (candidate?.response == null) {
+                        AppLogger.w("Structured plan came back empty (finish reason ${candidate?.finishReason})", tag = TAG)
+                    }
+                    candidate?.response?.toDomain()
+                } else {
+                    retryWhileBusy { generativeModel.generateContent(request) }
+                        .candidates.firstOrNull()?.text?.let(AiWorkoutPlan::parse)
+                }
+
+                if (plan != null && plan.exercises.isNotEmpty()) {
+                    Result.Success(plan)
+                } else {
+                    Result.Error(ApiError.OnDeviceAi(Reason.EMPTY_RESPONSE))
+                }
+            }
+        } catch (e: GenAiException) {
+            AppLogger.e("Plan generation failed (code ${e.errorCode})", e, TAG)
             Result.Error(GenAiErrors.toApiError(e))
         }
     }

@@ -6,6 +6,7 @@ import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
 import com.jdluu.flexinsight.domain.ai.AiGenerationException
 import com.jdluu.flexinsight.domain.ai.AiPreparation
 import com.jdluu.flexinsight.domain.ai.AiPrompt
+import com.jdluu.flexinsight.domain.ai.AiWorkoutPlan
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -51,6 +52,13 @@ class FakeAiClient : FlexAIClient {
     override suspend fun generate(prompt: AiPrompt): Result<String> {
         prompts += prompt
         return generateResponseResult
+    }
+
+    var planResult: Result<AiWorkoutPlan> = Result.Success(AiWorkoutPlan(emptyList()))
+
+    override suspend fun generatePlan(prompt: AiPrompt): Result<AiWorkoutPlan> {
+        prompts += prompt
+        return planResult
     }
 
     override fun generateStream(prompt: AiPrompt): Flow<String> = flow {

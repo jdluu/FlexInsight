@@ -104,6 +104,38 @@ object InsightPrompts {
         }
     }.trimEnd()
 
+    /**
+     * Today's workout. The model may only pick from [knownExercises], the names the user already
+     * logs in Hevy, so every exercise in the plan can be saved as a Hevy routine.
+     */
+    fun workoutPlan(
+        knownExercises: List<String>,
+        recovering: List<MuscleReadiness>,
+        pushShare: Int?,
+        pullShare: Int?,
+        legsShare: Int?
+    ): String = buildString {
+        appendLine("## Task")
+        appendLine(
+            "Plan today's strength workout of 4 to ${AiWorkoutPlan.MAX_EXERCISES} exercises. " +
+                "Favor the area with the smallest share of recent volume and avoid muscles still recovering."
+        )
+        appendLine("Use only exercise names from the list below, written exactly as listed.")
+        appendLine()
+        appendLine("## Recent volume split, last 4 weeks")
+        if (pushShare != null && pullShare != null && legsShare != null) {
+            appendLine("- Push $pushShare%, Pull $pullShare%, Legs $legsShare%")
+        } else {
+            appendLine("- unknown")
+        }
+        appendLine()
+        appendLine("## Still recovering")
+        appendLine("- ${readinessList(recovering)}")
+        appendLine()
+        appendLine("## The user's exercises")
+        append(knownExercises.joinToString("\n") { "- $it" })
+    }
+
     private fun readinessList(muscles: List<MuscleReadiness>): String =
         muscles.sortedBy { it.percent }.joinToString { "${it.name} ${it.percent}%" }.ifEmpty { "none" }
 
