@@ -25,12 +25,17 @@ class BuildWorkoutPlanPromptUseCase @Inject constructor(
 ) {
     /** The request, plus the exercise names the model was allowed to choose from. */
     data class PlanRequest(val prompt: AiPrompt, val choices: List<String>) {
-        /** Keeps only planned exercises named exactly as one of [choices], ignoring case. */
+        /**
+         * Keeps only planned exercises that are one of [choices]: given by their 1-based number in
+         * the list (structured output) or by their exact name, ignoring case (text fallback).
+         */
         fun validate(plan: AiWorkoutPlan): AiWorkoutPlan {
             val allowed = choices.associateBy { it.lowercase() }
             return AiWorkoutPlan(
                 plan.exercises.mapNotNull { planned ->
-                    allowed[planned.name.trim().lowercase()]?.let { planned.copy(name = it) }
+                    val key = planned.name.trim()
+                    val name = key.toIntOrNull()?.let { choices.getOrNull(it - 1) } ?: allowed[key.lowercase()]
+                    name?.let { planned.copy(name = it) }
                 }.distinctBy { it.name }
             )
         }
@@ -74,7 +79,7 @@ class BuildWorkoutPlanPromptUseCase @Inject constructor(
 
     private companion object {
         const val RECENT_WORKOUTS = 30
-        const val MAX_EXERCISE_CHOICES = 25
+        const val MAX_EXERCISE_CHOICES = AiWorkoutPlan.MAX_CHOICES
         const val RECOVERING_BELOW = 0.70f
         const val FATIGUED_BELOW = 0.50f
         const val MIN_EXERCISE_CHOICES = 4

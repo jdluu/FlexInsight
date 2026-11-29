@@ -49,11 +49,11 @@ class BuildWorkoutPlanPromptUseCaseTest {
         val prompt = BuildWorkoutPlanPromptUseCase(repo, stats, FakeExercises(groups))().prompt
 
         assertEquals(AiTask.PLAN, prompt.task)
-        val choices = prompt.text.substringAfter("## The user's exercises\n").lines()
-        assertEquals("- Bench Press (Barbell)", choices.first())
+        val choices = prompt.text.substringAfter("## The user's exercises\n").substringBefore("\n\n").lines()
+        assertEquals("1. Bench Press (Barbell)", choices.first())
         assertTrue(choices.none { it.contains("Squat") || it.contains("Leg Extension") })
-        assertTrue(choices.contains("- Lat Pulldown (Cable)")) // 60% recovered stays available
-        assertTrue(prompt.text.contains("## Still recovering\n- Legs 34%, Back 60%\n"))
+        assertTrue(choices.any { it.endsWith("Lat Pulldown (Cable)") }) // 60% recovered stays available
+        assertTrue(prompt.text.contains("- Still recovering: Legs 34%, Back 60%"))
     }
 
     @Test
@@ -63,8 +63,8 @@ class BuildWorkoutPlanPromptUseCaseTest {
 
         val prompt = BuildWorkoutPlanPromptUseCase(repo, stats, FakeExercises(groups))().prompt
 
-        assertTrue(prompt.text.contains("- Squat (Barbell)"))
-        assertTrue(prompt.text.contains("- Bench Press (Barbell)"))
+        assertTrue(prompt.text.contains(". Squat (Barbell)"))
+        assertTrue(prompt.text.contains(". Bench Press (Barbell)"))
     }
 
     @Test
@@ -82,6 +82,25 @@ class BuildWorkoutPlanPromptUseCaseTest {
         )
         assertEquals(
             listOf("Lat Pulldown (Cable) - 3 x 10", "Bench Press (Barbell) - 4 x 6"),
+            request.validate(plan).asLines()
+        )
+    }
+
+    @Test
+    fun `structured plans pick exercises by number, and out-of-range numbers are dropped`() {
+        val request = BuildWorkoutPlanPromptUseCase.PlanRequest(
+            prompt = com.jdluu.flexinsight.domain.ai.AiPrompt("x"),
+            choices = listOf("Lat Pulldown (Cable)", "Bench Press (Barbell)")
+        )
+        val plan = com.jdluu.flexinsight.domain.ai.AiWorkoutPlan(
+            listOf(
+                com.jdluu.flexinsight.domain.ai.AiWorkoutPlan.PlannedExercise("2", 4, 6),
+                com.jdluu.flexinsight.domain.ai.AiWorkoutPlan.PlannedExercise("7", 3, 8),
+                com.jdluu.flexinsight.domain.ai.AiWorkoutPlan.PlannedExercise("1", 3, 10)
+            )
+        )
+        assertEquals(
+            listOf("Bench Press (Barbell) - 4 x 6", "Lat Pulldown (Cable) - 3 x 10"),
             request.validate(plan).asLines()
         )
     }

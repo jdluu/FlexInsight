@@ -93,9 +93,9 @@ PR, merge it, then tag that commit.
 core/common/   errors/ (Result, ApiError, ErrorHandler), dispatchers/, logger/, network/;
                testFixtures/ holds TestApplication
 core/domain/   pure Kotlin, no android.*/androidx.*: calc/, usecase/, model/, repository/ ports,
-               preferences/, sync/, cache/ ports, ai/ (PromptBuilder, AiRoutineParser,
-               FlexAIClient), health/; testFixtures/ holds DomainTestFakes, FakeAiClient and
-               FakeUserPreferencesRepository
+               preferences/, sync/, cache/ ports, ai/ (FlexAIClient, AiPrompt, AiInstructions,
+               PromptBuilder, InsightPrompts), health/; testFixtures/ holds DomainTestFakes,
+               FakeAiClient and FakeUserPreferencesRepository
 core/data/     Room (local/), Retrofit (api/), DTOs (model/), repository/*Impl, mapper/, sync/,
                ai/ (GeminiNanoClient), health/, preferences/, cache/, di/, schemas/
 app/           FlexInsightApplication, MainActivity, Compose ui/ (screens, viewmodel, theme,
@@ -106,10 +106,10 @@ scripts/       verify.sh, the gate CI runs
 Dependencies point `:app → :core:domain ← :core:data`, with `:core:common` shared. `:app` code
 never imports `com.jdluu.flexinsight.data.*`; it reaches data only through domain ports that
 `core/data/.../di/` binds. Sync runs `BackgroundSyncWorker → SyncCoordinator → HevySyncSource →
-SyncManager`. AI runs `FlexAIClient → GeminiNanoClient → ML Kit GenAI Prompt API` (on-device
-only); prompt assembly is the pure, tested `domain/ai/PromptBuilder.kt`. Gemini Nano needs a
-supported phone (Pixel 9 or later); emulators and older phones only reach the debug-build
-"Debug AI UI stubs" setting.
+SyncManager`. AI runs `FlexAIClient → GeminiNanoClient → ML Kit GenAI Prompt API`, on-device only.
+Callers send an `AiPrompt` (task, cacheable training-data `context`, turns); prompt text lives in
+pure, tested `PromptBuilder` / `InsightPrompts`, never in view models. Plans use `@Generable`
+structured output (R8 keeps those classes). Test on a Pixel 9+; others only reach debug AI stubs.
 
 ## Hevy API
 

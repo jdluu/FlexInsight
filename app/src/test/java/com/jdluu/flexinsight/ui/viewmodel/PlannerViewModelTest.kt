@@ -223,7 +223,7 @@ class PlannerViewModelTest {
             assertEquals(listOf("Bench Press - 3 x 8"), state.aiPlan!!.asLines())
             cancelAndIgnoreRemainingEvents()
         }
-        assertTrue(aiClient.prompts.single().contains("- Push 50%, Pull 25%, Legs 25%"))
+        assertTrue(aiClient.prompts.single().contains("pressing 50%, pulling 25%, legs 25%"))
         assertEquals(AiTask.PLAN, aiClient.sentPrompts.single().task)
     }
 
