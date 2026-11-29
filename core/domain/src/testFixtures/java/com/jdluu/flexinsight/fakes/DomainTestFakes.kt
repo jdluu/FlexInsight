@@ -206,6 +206,7 @@ class FakeFlexAIClient : FlexAIClient {
     override suspend fun isAvailable(): Boolean = available
     override suspend fun getFeatureStatus(): AiFeatureStatus =
         if (available) AiFeatureStatus.Ready else AiFeatureStatus.Unavailable
+    override val status: Flow<AiFeatureStatus> get() = kotlinx.coroutines.flow.flow { emit(getFeatureStatus()) }
     override suspend fun modelName(): String? = null
     override fun prepare(): Flow<AiPreparation> = flowOf(AiPreparation.Ready)
 

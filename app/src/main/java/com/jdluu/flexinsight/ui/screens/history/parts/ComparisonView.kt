@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.ui.screens.history.parts
 
+import com.jdluu.flexinsight.domain.calc.DurationCalculator
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -74,8 +75,9 @@ fun ComparisonView(
 
         ComparisonCard(
             title = stringResource(id = R.string.history_comparison_avg_duration),
-            currentValue = "${data.avgDurationCurrent / 60}m",
-            previousValue = "${data.avgDurationPrevious / 60}m",
+            // Already minutes: dividing by 60 again showed an 85-minute average as "1m".
+            currentValue = DurationCalculator.durationLabel(data.avgDurationCurrent),
+            previousValue = DurationCalculator.durationLabel(data.avgDurationPrevious),
             unit = "",
             deltaPercent = percentDelta(
                 data.avgDurationCurrent.toDouble(),

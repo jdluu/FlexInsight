@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
 import app.cash.turbine.TurbineTestContext
 import app.cash.turbine.test
 import com.jdluu.flexinsight.domain.ai.AiTask
@@ -194,6 +195,18 @@ class PlannerViewModelTest {
         }
         assertTrue(aiClient.prompts.single().contains("- Push: 50%"))
         assertEquals(AiTask.PLAN, aiClient.sentPrompts.single().task)
+    }
+
+    @Test
+    fun `the AI plan is offered once the model becomes ready`() = runTest {
+        aiClient.statusFlow.value = AiFeatureStatus.Downloading
+        val viewModel = buildViewModel()
+        awaitReady(testScheduler, viewModel)
+        assertFalse(viewModel.uiState.value.isAiAvailable)
+
+        aiClient.statusFlow.value = AiFeatureStatus.Ready
+
+        assertTrue(viewModel.uiState.value.isAiAvailable)
     }
 
     @Test

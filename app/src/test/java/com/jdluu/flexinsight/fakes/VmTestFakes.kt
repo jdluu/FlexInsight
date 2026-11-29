@@ -363,15 +363,23 @@ class RecordingSyncCompleteListener(
 
 /** Minimal FlexAIClient double for view models that only generate one-shot responses. */
 class OneShotFakeAiClient(
-    var available: Boolean = false,
+    available: Boolean = false,
     var response: Result<String> = Result.Success("AI says hi")
 ) : FlexAIClient {
+    /** Drives both [getFeatureStatus] and [status], so a test can flip readiness mid-way. */
+    val statusFlow = MutableStateFlow(if (available) AiFeatureStatus.Ready else AiFeatureStatus.Unavailable)
+    var available: Boolean
+        get() = statusFlow.value == AiFeatureStatus.Ready
+        set(value) {
+            statusFlow.value = if (value) AiFeatureStatus.Ready else AiFeatureStatus.Unavailable
+        }
+    override val status: Flow<AiFeatureStatus> get() = statusFlow
+
     /** The text of every prompt sent, in order. */
     val prompts = mutableListOf<String>()
     val sentPrompts = mutableListOf<AiPrompt>()
 
-    override suspend fun getFeatureStatus(): AiFeatureStatus =
-        if (available) AiFeatureStatus.Ready else AiFeatureStatus.Unavailable
+    override suspend fun getFeatureStatus(): AiFeatureStatus = statusFlow.value
     override suspend fun modelName(): String? = null
     override fun prepare(): Flow<AiPreparation> = flowOf(AiPreparation.Ready)
     override suspend fun generate(prompt: AiPrompt): Result<String> {
