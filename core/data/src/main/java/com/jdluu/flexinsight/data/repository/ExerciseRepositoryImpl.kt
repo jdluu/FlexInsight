@@ -250,7 +250,7 @@ class ExerciseRepositoryImpl(
                 val historyResponse = response.body() ?: return Result.error(
                     ApiError.Unknown("Empty response body")
                 )
-                Result.success(ExerciseMapper.toExerciseHistory(historyResponse))
+                Result.success(ExerciseMapper.toExerciseHistory(templateId, historyResponse))
             } else {
                 val error = ErrorHandler.handleHttpException(retrofit2.HttpException(response))
                 Result.error(error)

@@ -28,7 +28,8 @@ data class ExerciseTemplateResponse(
     val id: String,
     @SerializedName("title")
     val title: String,
-    @SerializedName("muscle_group")
+    /** Hevy's `primary_muscle_group`, e.g. "quadriceps" or "upper_back". */
+    @SerializedName("primary_muscle_group")
     val muscleGroup: String?
 )
 
