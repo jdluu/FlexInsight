@@ -11,7 +11,6 @@ import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
-import com.jdluu.flexinsight.core.dispatchers.DefaultDispatcherProvider
 import com.jdluu.flexinsight.core.dispatchers.DispatcherProvider
 import com.jdluu.flexinsight.core.logger.AppLogger
 import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
@@ -30,7 +29,7 @@ import javax.inject.Singleton
 class HealthConnectRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val userPreferencesManager: UserPreferencesManager,
-    private val dispatcherProvider: DispatcherProvider = DefaultDispatcherProvider()
+    private val dispatcherProvider: DispatcherProvider
 ) : HealthConnectDataSource {
     override val readPermissions: Set<String> = setOf(
         HealthPermission.getReadPermission(SleepSessionRecord::class),

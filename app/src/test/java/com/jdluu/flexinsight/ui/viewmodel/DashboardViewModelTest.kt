@@ -32,6 +32,7 @@ import com.jdluu.flexinsight.fakes.healthConnectRepositoryStub
 import com.jdluu.flexinsight.fakes.networkMonitorStub
 import com.jdluu.flexinsight.fakes.resetForTests
 import com.jdluu.flexinsight.fakes.widgetUpdaterStub
+import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
 import com.jdluu.flexinsight.widget.WidgetUpdater
@@ -43,10 +44,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.firstOrNull
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -55,6 +53,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -65,6 +64,9 @@ import java.io.IOException
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = TestApplication::class)
 class DashboardViewModelTest {
+
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     private lateinit var workoutRepository: ScriptableWorkoutRepository
     private lateinit var statsRepository: ScriptableStatsRepository
@@ -120,28 +122,30 @@ class DashboardViewModelTest {
         unmockkAll()
     }
 
-    private fun buildViewModel(): DashboardViewModel = DashboardViewModel(
-        workoutQueryRepository = workoutRepository,
-        statsQueryRepository = statsRepository,
-        profileRepository = profileRepository,
-        hevySyncSource = hevySyncSource,
-        networkMonitor = networkMonitor,
-        userPreferencesManager = userPreferences,
-        aiClient = aiClient,
-        getWorkoutStatsUseCase = GetWorkoutStatsUseCase(statsRepository),
-        getWeeklyProgressUseCase = GetWeeklyProgressUseCase(statsRepository),
-        getMuscleRecoveryUseCase = GetMuscleRecoveryUseCase(statsRepository),
-        calculateTrainingLoadUseCase = CalculateTrainingLoadUseCase(statsRepository, healthConnectRepositoryStub()),
-        detectDeloadUseCase = DetectDeloadUseCase(statsRepository, healthConnectRepositoryStub()),
-        syncPreferencesManager = syncPreferences,
-        syncCoordinator = SyncCoordinator(FakeWorkoutRepository(), syncPreferences, healthConnectRepositoryStub()),
-        widgetUpdater = widgetUpdater
+    private fun buildViewModel(): DashboardViewModel = mainDispatcher.track(
+        DashboardViewModel(
+            workoutQueryRepository = workoutRepository,
+            statsQueryRepository = statsRepository,
+            profileRepository = profileRepository,
+            hevySyncSource = hevySyncSource,
+            networkMonitor = networkMonitor,
+            userPreferencesManager = userPreferences,
+            aiClient = aiClient,
+            getWorkoutStatsUseCase = GetWorkoutStatsUseCase(statsRepository),
+            getWeeklyProgressUseCase = GetWeeklyProgressUseCase(statsRepository),
+            getMuscleRecoveryUseCase = GetMuscleRecoveryUseCase(statsRepository),
+            calculateTrainingLoadUseCase = CalculateTrainingLoadUseCase(statsRepository, healthConnectRepositoryStub()),
+            detectDeloadUseCase = DetectDeloadUseCase(statsRepository, healthConnectRepositoryStub()),
+            syncPreferencesManager = syncPreferences,
+            syncCoordinator = SyncCoordinator(FakeWorkoutRepository(), syncPreferences, healthConnectRepositoryStub()),
+            widgetUpdater = widgetUpdater
+        )
     )
 
     // region Initialization
 
     @Test
-    fun `init loads dashboard data and pushes widget metrics`() = runVmTest {
+    fun `init loads dashboard data and pushes widget metrics`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
@@ -163,7 +167,7 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun `init surfaces error state when recent workouts cannot be read`() = runVmTest {
+    fun `init surfaces error state when recent workouts cannot be read`() = runTest {
         workoutRepository.recentWorkoutsError = IOException("offline")
         val viewModel = buildViewModel()
         testScheduler.advanceUntilIdle()
@@ -176,7 +180,7 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun `daily insight is generated when ai client is available`() = runVmTest {
+    fun `daily insight is generated when ai client is available`() = runTest {
         aiClient.available = true
         aiClient.response = Result.Success("Add a back-off set after your top single.")
         val viewModel = buildViewModel()
@@ -193,7 +197,7 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun `network state changes are reflected in ui state`() = runVmTest {
+    fun `network state changes are reflected in ui state`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
@@ -206,7 +210,7 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun `units preference changes are reflected in ui state`() = runVmTest {
+    fun `units preference changes are reflected in ui state`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
@@ -221,7 +225,7 @@ class DashboardViewModelTest {
     // region Actions
 
     @Test
-    fun `refresh reloads dashboard data`() = runVmTest {
+    fun `refresh reloads dashboard data`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
@@ -235,7 +239,7 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun `sync success settles state, notifies coordinator, and reloads`() = runVmTest {
+    fun `sync success settles state, notifies coordinator, and reloads`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
         val gate = CompletableDeferred<Unit>()
@@ -260,7 +264,7 @@ class DashboardViewModelTest {
     }
 
     @Test
-    fun `sync failure reloads saved data, shows the error, and does not notify coordinator`() = runVmTest {
+    fun `sync failure reloads saved data, shows the error, and does not notify coordinator`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
         // One sync step failing (e.g. routines) after workouts were saved must not leave the
@@ -285,7 +289,7 @@ class DashboardViewModelTest {
     // endregion
 
     @Test
-    fun `a session already finished today is not shown as the next planned session`() = runVmTest {
+    fun `a session already finished today is not shown as the next planned session`() = runTest {
         statsRepository.plannedForDay = { listOf(plannedWorkout("Lower Body").copy(isCompleted = true)) }
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
@@ -344,20 +348,4 @@ class DashboardViewModelTest {
     }
 
     // endregion
-
-    /**
-     * Runs [block] with Dispatchers.Main bound to an [UnconfinedTestDispatcher] sharing
-     * this test's scheduler, so view-model coroutines (including init delays) resolve
-     * on the same virtual clock the assertions observe.
-     */
-    private fun runVmTest(block: suspend kotlinx.coroutines.test.TestScope.() -> Unit) =
-        kotlinx.coroutines.test.runTest {
-            Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-            try {
-                block()
-            } finally {
-                Dispatchers.resetMain()
-            }
-        }
-
 }

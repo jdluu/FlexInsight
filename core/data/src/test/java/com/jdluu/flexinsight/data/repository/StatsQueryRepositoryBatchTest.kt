@@ -1,6 +1,6 @@
 package com.jdluu.flexinsight.data.repository
 
-import com.jdluu.flexinsight.core.dispatchers.DispatcherProvider
+import com.jdluu.flexinsight.core.dispatchers.TestDispatcherProvider
 import com.jdluu.flexinsight.data.cache.CacheManager
 import com.jdluu.flexinsight.data.cache.CacheStrategy
 import com.jdluu.flexinsight.data.local.dao.ExerciseDao
@@ -14,7 +14,6 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -27,12 +26,7 @@ import org.junit.Test
 class StatsQueryRepositoryBatchTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
-    private val dispatchers = object : DispatcherProvider {
-        override val main: CoroutineDispatcher = testDispatcher
-        override val io: CoroutineDispatcher = testDispatcher
-        override val default: CoroutineDispatcher = testDispatcher
-        override val unconfined: CoroutineDispatcher = testDispatcher
-    }
+    private val dispatchers = TestDispatcherProvider(testDispatcher)
 
     private fun workout(id: String, startTime: Long, endTime: Long? = startTime + 3_600_000L) = WorkoutEntity(
         id = id,

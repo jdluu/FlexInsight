@@ -4,7 +4,6 @@ import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
 import kotlinx.coroutines.flow.first
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.jdluu.flexinsight.core.dispatchers.DefaultDispatcherProvider
 import com.jdluu.flexinsight.core.dispatchers.DispatcherProvider
 import com.jdluu.flexinsight.core.errors.ErrorHandler
 import com.jdluu.flexinsight.core.errors.Result
@@ -62,7 +61,7 @@ class RecoveryViewModel @Inject constructor(
     private val healthConnectRepository: HealthConnectDataSource,
     private val userPreferencesManager: UserPreferencesManager,
     private val aiClient: FlexAIClient,
-    private val dispatcherProvider: DispatcherProvider = DefaultDispatcherProvider()
+    private val dispatcherProvider: DispatcherProvider
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RecoveryUiState())

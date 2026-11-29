@@ -8,20 +8,18 @@ import com.jdluu.flexinsight.TestApplication
 import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
 import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
 import com.jdluu.flexinsight.fakes.resetForTests
+import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
 import io.mockk.unmockkAll
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -32,6 +30,9 @@ import java.io.IOException
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = TestApplication::class)
 class PRListViewModelTest {
+
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     private lateinit var repository: ScriptableStatsRepository
     private lateinit var userPreferences: UserPreferencesManager
@@ -54,10 +55,12 @@ class PRListViewModelTest {
     }
 
     private fun buildViewModel(): PRListViewModel =
-        PRListViewModel(repository, userPreferences)
+        mainDispatcher.track(
+            PRListViewModel(repository, userPreferences)
+        )
 
     @Test
-    fun `init loads all personal records`() = runVmTest {
+    fun `init loads all personal records`() = runTest {
         val viewModel = buildViewModel()
 
         viewModel.uiState.test {
@@ -71,7 +74,7 @@ class PRListViewModelTest {
     }
 
     @Test
-    fun `init surfaces error state when records cannot be read`() = runVmTest {
+    fun `init surfaces error state when records cannot be read`() = runTest {
         repository.prsError = IOException("pr boom")
         val viewModel = buildViewModel()
 
@@ -85,7 +88,7 @@ class PRListViewModelTest {
     }
 
     @Test
-    fun `units preference changes are reflected`() = runVmTest {
+    fun `units preference changes are reflected`() = runTest {
         val viewModel = buildViewModel()
         viewModel.uiState.test {
             nextMatching { it.loadingState == LoadingState.Success }
@@ -100,7 +103,7 @@ class PRListViewModelTest {
     }
 
     @Test
-    fun `loadPRs refresh picks up new records`() = runVmTest {
+    fun `loadPRs refresh picks up new records`() = runTest {
         val viewModel = buildViewModel()
         viewModel.uiState.test {
             nextMatching { it.loadingState == LoadingState.Success }
@@ -128,20 +131,4 @@ class PRListViewModelTest {
         cancelAndIgnoreRemainingEvents()
         return item
     }
-
-    /**
-     * Runs [block] with Dispatchers.Main bound to an [UnconfinedTestDispatcher] sharing
-     * this test's scheduler, so view-model coroutines (including init delays) resolve
-     * on the same virtual clock the assertions observe.
-     */
-    private fun runVmTest(block: suspend kotlinx.coroutines.test.TestScope.() -> Unit) =
-        kotlinx.coroutines.test.runTest {
-            Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-            try {
-                block()
-            } finally {
-                Dispatchers.resetMain()
-            }
-        }
-
 }

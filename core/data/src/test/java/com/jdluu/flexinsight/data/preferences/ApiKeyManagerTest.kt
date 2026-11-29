@@ -4,8 +4,7 @@ import android.content.Context
 import android.util.Base64
 import androidx.test.core.app.ApplicationProvider
 import com.jdluu.flexinsight.TestApplication
-import com.jdluu.flexinsight.core.dispatchers.DispatcherProvider
-import kotlinx.coroutines.CoroutineDispatcher
+import com.jdluu.flexinsight.core.dispatchers.TestDispatcherProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -32,12 +31,7 @@ class ApiKeyManagerTest {
     private lateinit var cipher: InMemoryAesGcmCipher
     private lateinit var manager: ApiKeyManager
 
-    private val testDispatchers = object : DispatcherProvider {
-        override val main: CoroutineDispatcher get() = Dispatchers.Unconfined
-        override val io: CoroutineDispatcher get() = Dispatchers.Unconfined
-        override val default: CoroutineDispatcher get() = Dispatchers.Unconfined
-        override val unconfined: CoroutineDispatcher get() = Dispatchers.Unconfined
-    }
+    private val testDispatchers = TestDispatcherProvider(Dispatchers.Unconfined)
 
     @Before
     fun setUp() {
