@@ -25,6 +25,10 @@
 # ML Kit GenAI
 -keep class com.google.mlkit.genai.** { *; }
 -dontwarn com.google.mlkit.**
+# ML Kit discovers its components reflectively through no-arg constructors. R8 removed them in
+# release builds ("NoSuchMethodException: CommonComponentRegistrar.<init>"), which can leave
+# ML Kit uninitialised.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { public <init>(); }
 
 # Preserve line numbers for crash reports
 -keepattributes SourceFile,LineNumberTable

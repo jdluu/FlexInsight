@@ -3,4 +3,11 @@
     <style name="Theme.FlexInsight" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>
+
+    <!-- Dialog-only screens (Health Connect rationale) that sit over whatever was showing. -->
+    <style name="Theme.FlexInsight.Translucent">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
 </resources>
