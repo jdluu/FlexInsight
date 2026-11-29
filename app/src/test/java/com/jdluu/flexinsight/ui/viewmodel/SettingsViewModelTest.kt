@@ -19,7 +19,10 @@ import com.jdluu.flexinsight.domain.usecase.ExportCoachReportUseCase
 import com.jdluu.flexinsight.fakes.FakeWorkoutRepository
 import com.jdluu.flexinsight.fakes.OneShotFakeAiClient
 import com.jdluu.flexinsight.fakes.ScriptableApiKeyManager
-import com.jdluu.flexinsight.fakes.ScriptableFlexRepository
+import com.jdluu.flexinsight.fakes.ScriptableCacheCleaner
+import com.jdluu.flexinsight.fakes.ScriptableHevySyncSource
+import com.jdluu.flexinsight.fakes.ScriptableProfileRepository
+import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
 import com.jdluu.flexinsight.fakes.healthConnectRepositoryStub
 import com.jdluu.flexinsight.fakes.networkMonitorStub
 import com.jdluu.flexinsight.fakes.resetForTests
@@ -51,16 +54,22 @@ import org.robolectric.annotation.Config
 @Config(sdk = [28], application = TestApplication::class)
 class SettingsViewModelTest {
 
-    private lateinit var repository: ScriptableFlexRepository
+    private lateinit var profileRepository: ScriptableProfileRepository
+    private lateinit var hevySyncSource: ScriptableHevySyncSource
+    private lateinit var cacheCleaner: ScriptableCacheCleaner
+    private lateinit var statsRepository: ScriptableStatsRepository
     private lateinit var userPreferences: UserPreferencesManager
     private lateinit var syncPreferences: SyncPreferencesManager
     private lateinit var apiKeyManager: ScriptableApiKeyManager
 
     @Before
     fun setUp() {
-
-        repository = ScriptableFlexRepository()
-        repository.profileInfo = ProfileInfo(null, 1000L, false, 7, 30)
+        profileRepository = ScriptableProfileRepository(
+            profileInfo = ProfileInfo(null, 1000L, false, 7, 30)
+        )
+        hevySyncSource = ScriptableHevySyncSource()
+        cacheCleaner = ScriptableCacheCleaner()
+        statsRepository = ScriptableStatsRepository()
 
         val context = ApplicationProvider.getApplicationContext<Context>()
         userPreferences = UserPreferencesManager(context)
@@ -71,7 +80,6 @@ class SettingsViewModelTest {
             userPreferences.resetForTests()
             syncPreferences.clearAllForTests()
         }
-
     }
 
     @After
@@ -80,18 +88,20 @@ class SettingsViewModelTest {
     }
 
     private fun buildViewModel(): SettingsViewModel = SettingsViewModel(
-        repository = repository,
+        profileRepository = profileRepository,
+        hevySyncSource = hevySyncSource,
+        cacheCleaner = cacheCleaner,
         userPreferencesManager = userPreferences,
         apiKeyManager = apiKeyManager.manager,
         networkMonitor = networkMonitorStub(NetworkState.Available).first,
         healthConnectRepository = healthConnectRepositoryStub(sdkAvailable = false),
         syncCoordinator = SyncCoordinator(FakeWorkoutRepository(), syncPreferences, healthConnectRepositoryStub()),
         exportCoachReportUseCase = ExportCoachReportUseCase(
-            flexRepository = repository,
+            statsQueryRepository = statsRepository,
             buildAiContextUseCase = BuildAiContextUseCase(StaticProvider),
             aiClient = OneShotFakeAiClient(),
             calculateTrainingLoadUseCase = CalculateTrainingLoadUseCase(
-                repository,
+                statsRepository,
                 healthConnectRepositoryStub()
             )
         )
@@ -144,12 +154,8 @@ class SettingsViewModelTest {
         awaitInitialLoad(testScheduler, viewModel)
 
         viewModel.updateWeeklyGoal(4)
-        println("DBG-called updateWeeklyGoal(4)")
 
-        awaitUntil {
-            println("DBG weeklyGoal=" + viewModel.uiState.value.weeklyGoal + " loadingState=" + viewModel.uiState.value.loadingState)
-            viewModel.uiState.value.weeklyGoal == 4
-        }
+        awaitUntil { viewModel.uiState.value.weeklyGoal == 4 }
         kotlinx.coroutines.runBlocking { assertEquals(4, userPreferences.getWeeklyGoal()) }
     }
 
@@ -188,8 +194,8 @@ class SettingsViewModelTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
         val profileBeforeSync = viewModel.uiState.value.profileInfo
-        repository.profileInfo = ProfileInfo("NewName", 1000L, false, 9, 40)
-        repository.syncResult = Result.Error(ApiError.AuthError.InvalidApiKey)
+        profileRepository.profileInfo = ProfileInfo("NewName", 1000L, false, 9, 40)
+        hevySyncSource.syncResult = Result.Error(ApiError.AuthError.InvalidApiKey)
 
         viewModel.syncData()
 
@@ -283,7 +289,7 @@ class SettingsViewModelTest {
 
         viewModel.clearCache()
 
-        assertEquals(1, repository.clearCacheCalls)
+        assertEquals(1, cacheCleaner.clearCacheCalls)
     }
 
     @Test
@@ -291,7 +297,7 @@ class SettingsViewModelTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
-        repository.profileInfo = ProfileInfo("Refreshed", 1000L, false, 12, 50)
+        profileRepository.profileInfo = ProfileInfo("Refreshed", 1000L, false, 12, 50)
         viewModel.refresh()
 
         viewModel.uiState.test {

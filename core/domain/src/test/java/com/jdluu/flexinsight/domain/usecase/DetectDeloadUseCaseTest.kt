@@ -4,7 +4,7 @@ import com.jdluu.flexinsight.domain.health.HealthConnectDataSource
 import com.jdluu.flexinsight.domain.health.HealthConnectSnapshot
 import com.jdluu.flexinsight.domain.model.DayInfo
 import com.jdluu.flexinsight.domain.model.VolumeTrend
-import com.jdluu.flexinsight.fakes.FakeFlexRepository
+import com.jdluu.flexinsight.fakes.FakeStatsRepository
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -16,13 +16,13 @@ import java.util.Locale
 
 class DetectDeloadUseCaseTest {
 
-    private lateinit var flexRepo: FakeFlexRepository
+    private lateinit var statsRepo: FakeStatsRepository
     private val healthRepo = mockk<HealthConnectDataSource>()
     private val originalLocale = Locale.getDefault()
 
     @Before
     fun setUp() {
-        flexRepo = FakeFlexRepository()
+        statsRepo = FakeStatsRepository()
         Locale.setDefault(Locale.US)
     }
 
@@ -44,8 +44,8 @@ class DetectDeloadUseCaseTest {
         (1..count).map { DayInfo("Day$it", it, it.toLong(), hasWorkout = true, isCompleted = true, workoutCount = 1) }
 
     private fun fullyLoadedSetup(trendPct: Double = 20.0, sessions: Int = 10) {
-        flexRepo.trendToReturn = VolumeTrend(1200.0, 1000.0, trendPct)
-        flexRepo.consistencyToReturn = daysWithWorkouts(sessions)
+        statsRepo.trendToReturn = VolumeTrend(1200.0, 1000.0, trendPct)
+        statsRepo.consistencyToReturn = daysWithWorkouts(sessions)
         health(sleepHours = 5.0)
     }
 
@@ -53,7 +53,7 @@ class DetectDeloadUseCaseTest {
     fun `flags deload when all signals align`() = runTest {
         fullyLoadedSetup(trendPct = 20.0)
 
-        val alert = DetectDeloadUseCase(flexRepo, healthRepo)()
+        val alert = DetectDeloadUseCase(statsRepo, healthRepo)()
 
         assertEquals(true, alert.shouldDeload)
         assertEquals(
@@ -68,7 +68,7 @@ class DetectDeloadUseCaseTest {
         // %.0f on 7.6 renders as "8"
         fullyLoadedSetup(trendPct = 7.6)
 
-        val alert = DetectDeloadUseCase(flexRepo, healthRepo)()
+        val alert = DetectDeloadUseCase(statsRepo, healthRepo)()
 
         assertEquals(true, alert.message.contains("Volume is up 8%"))
     }
@@ -78,7 +78,7 @@ class DetectDeloadUseCaseTest {
         // Threshold is strictly greater than 5.0
         fullyLoadedSetup(trendPct = 5.0, sessions = 10)
 
-        val alert = DetectDeloadUseCase(flexRepo, healthRepo)()
+        val alert = DetectDeloadUseCase(statsRepo, healthRepo)()
 
         assertEquals(false, alert.shouldDeload)
     }
@@ -87,14 +87,14 @@ class DetectDeloadUseCaseTest {
     fun `exactly eight sessions counts as high load`() = runTest {
         fullyLoadedSetup(trendPct = 10.0, sessions = 8)
 
-        assertEquals(true, DetectDeloadUseCase(flexRepo, healthRepo)().shouldDeload)
+        assertEquals(true, DetectDeloadUseCase(statsRepo, healthRepo)().shouldDeload)
     }
 
     @Test
     fun `seven sessions is below high load threshold`() = runTest {
         fullyLoadedSetup(trendPct = 10.0, sessions = 7)
 
-        assertEquals(false, DetectDeloadUseCase(flexRepo, healthRepo)().shouldDeload)
+        assertEquals(false, DetectDeloadUseCase(statsRepo, healthRepo)().shouldDeload)
     }
 
     @Test
@@ -102,7 +102,7 @@ class DetectDeloadUseCaseTest {
         fullyLoadedSetup()
         health(sleepHours = 5.9, restingHr = null)
 
-        assertEquals(true, DetectDeloadUseCase(flexRepo, healthRepo)().shouldDeload)
+        assertEquals(true, DetectDeloadUseCase(statsRepo, healthRepo)().shouldDeload)
     }
 
     @Test
@@ -110,7 +110,7 @@ class DetectDeloadUseCaseTest {
         fullyLoadedSetup()
         health(sleepHours = 8.0, restingHr = 76L)
 
-        assertEquals(true, DetectDeloadUseCase(flexRepo, healthRepo)().shouldDeload)
+        assertEquals(true, DetectDeloadUseCase(statsRepo, healthRepo)().shouldDeload)
     }
 
     @Test
@@ -118,7 +118,7 @@ class DetectDeloadUseCaseTest {
         fullyLoadedSetup()
         health(sleepHours = 8.0, restingHr = 75L)
 
-        assertEquals(false, DetectDeloadUseCase(flexRepo, healthRepo)().shouldDeload)
+        assertEquals(false, DetectDeloadUseCase(statsRepo, healthRepo)().shouldDeload)
     }
 
     @Test
@@ -126,7 +126,7 @@ class DetectDeloadUseCaseTest {
         fullyLoadedSetup()
         health(sleepHours = null, restingHr = null)
 
-        val alert = DetectDeloadUseCase(flexRepo, healthRepo)()
+        val alert = DetectDeloadUseCase(statsRepo, healthRepo)()
 
         assertEquals(false, alert.shouldDeload)
         assertEquals("", alert.message)
@@ -134,39 +134,39 @@ class DetectDeloadUseCaseTest {
 
     @Test
     fun `flat or falling volume never triggers regardless of recovery`() = runTest {
-        flexRepo.trendToReturn = VolumeTrend(900.0, 1000.0, -10.0)
-        flexRepo.consistencyToReturn = daysWithWorkouts(12)
+        statsRepo.trendToReturn = VolumeTrend(900.0, 1000.0, -10.0)
+        statsRepo.consistencyToReturn = daysWithWorkouts(12)
         health(sleepHours = 4.0, restingHr = 90L)
 
-        assertEquals(false, DetectDeloadUseCase(flexRepo, healthRepo)().shouldDeload)
+        assertEquals(false, DetectDeloadUseCase(statsRepo, healthRepo)().shouldDeload)
     }
 
     @Test
     fun `volume trend failure treated as no trend`() = runTest {
-        flexRepo.trendError = IllegalStateException("boom")
-        flexRepo.consistencyToReturn = daysWithWorkouts(12)
+        statsRepo.trendError = IllegalStateException("boom")
+        statsRepo.consistencyToReturn = daysWithWorkouts(12)
         health(sleepHours = 4.0)
 
-        assertEquals(false, DetectDeloadUseCase(flexRepo, healthRepo)().shouldDeload)
+        assertEquals(false, DetectDeloadUseCase(statsRepo, healthRepo)().shouldDeload)
     }
 
     @Test
     fun `consistency failure treated as zero sessions`() = runTest {
-        flexRepo.trendToReturn = VolumeTrend(1200.0, 1000.0, 15.0)
-        flexRepo.consistencyError = IllegalStateException("boom")
+        statsRepo.trendToReturn = VolumeTrend(1200.0, 1000.0, 15.0)
+        statsRepo.consistencyError = IllegalStateException("boom")
         health(sleepHours = 4.0)
 
-        assertEquals(false, DetectDeloadUseCase(flexRepo, healthRepo)().shouldDeload)
+        assertEquals(false, DetectDeloadUseCase(statsRepo, healthRepo)().shouldDeload)
     }
 
     @Test
     fun `consistency window requested is 14 days`() = runTest {
-        flexRepo.trendToReturn = VolumeTrend(1200.0, 1000.0, 15.0)
-        flexRepo.consistencyToReturn = daysWithWorkouts(8)
+        statsRepo.trendToReturn = VolumeTrend(1200.0, 1000.0, 15.0)
+        statsRepo.consistencyToReturn = daysWithWorkouts(8)
         health(sleepHours = 5.0)
 
-        DetectDeloadUseCase(flexRepo, healthRepo)()
+        DetectDeloadUseCase(statsRepo, healthRepo)()
 
-        assertEquals(listOf(14), flexRepo.requestedConsistencyDays)
+        assertEquals(listOf(14), statsRepo.requestedConsistencyDays)
     }
 }

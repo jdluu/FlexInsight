@@ -4,11 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.core.errors.ErrorHandler
 import com.jdluu.flexinsight.core.logger.AppLogger
+import com.jdluu.flexinsight.data.cache.CacheCleaner
 import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
+import com.jdluu.flexinsight.data.sync.HevySyncSource
 import com.jdluu.flexinsight.data.sync.SyncCoordinator
 import com.jdluu.flexinsight.domain.health.HealthConnectDataSource
 import com.jdluu.flexinsight.domain.model.ProfileInfo
-import com.jdluu.flexinsight.domain.repository.FlexRepository
+import com.jdluu.flexinsight.domain.repository.ProfileRepository
 import com.jdluu.flexinsight.domain.usecase.ExportCoachReportUseCase
 import com.jdluu.flexinsight.core.network.NetworkMonitor
 import com.jdluu.flexinsight.core.network.NetworkState
@@ -54,7 +56,9 @@ data class SettingsUiState(
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val repository: FlexRepository,
+    private val profileRepository: ProfileRepository,
+    private val hevySyncSource: HevySyncSource,
+    private val cacheCleaner: CacheCleaner,
     private val userPreferencesManager: UserPreferencesManager,
     private val apiKeyManager: com.jdluu.flexinsight.data.preferences.ApiKeyManager,
     private val networkMonitor: NetworkMonitor,
@@ -110,7 +114,7 @@ class SettingsViewModel @Inject constructor(
 
                 // Load profile info
                 val profileInfo = try {
-                    repository.getProfileInfo()
+                    profileRepository.getProfileInfo()
                 } catch (e: Exception) {
                     AppLogger.e("Failed to load profile info", e, TAG)
                     null
@@ -208,7 +212,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 _uiState.update { it.copy(syncState = LoadingState.Loading, syncError = null) }
-                when (val result = repository.syncAllData()) {
+                when (val result = hevySyncSource.syncAll()) {
                     is com.jdluu.flexinsight.core.errors.Result.Success -> {
                         syncCoordinator.onSyncComplete()
                         _uiState.update { it.copy(syncState = LoadingState.Success, syncError = null) }
@@ -305,7 +309,7 @@ class SettingsViewModel @Inject constructor(
         safeLaunch(onError = { apiError ->
             _uiState.update { it.copy(error = UiError.fromApiError(apiError)) }
         }) {
-            repository.clearCache()
+            cacheCleaner.clearAll()
             _uiState.update { it.copy(error = null) }
         }
     }

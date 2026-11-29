@@ -2,17 +2,17 @@ package com.jdluu.flexinsight.domain.usecase
 
 import com.jdluu.flexinsight.domain.health.HealthConnectDataSource
 import com.jdluu.flexinsight.domain.model.DeloadAlert
-import com.jdluu.flexinsight.domain.repository.FlexRepository
+import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
 import javax.inject.Inject
 
 class DetectDeloadUseCase @Inject constructor(
-    private val flexRepository: FlexRepository,
+    private val statsQueryRepository: StatsQueryRepository,
     private val healthConnectDataSource: HealthConnectDataSource
 ) {
     suspend operator fun invoke(): DeloadAlert {
-        val trend = runCatching { flexRepository.calculateVolumeTrend(weeks = 4) }.getOrNull()
+        val trend = runCatching { statsQueryRepository.calculateVolumeTrend(weeks = 4) }.getOrNull()
         val health = healthConnectDataSource.readSnapshot()
-        val consistency = runCatching { flexRepository.getConsistencyData(14) }.getOrDefault(emptyList())
+        val consistency = runCatching { statsQueryRepository.getConsistencyData(14) }.getOrDefault(emptyList())
 
         val volumeRising = trend != null && trend.percentageChange > 5.0
         val sessionsHigh = consistency.count { it.hasWorkout } >= 8

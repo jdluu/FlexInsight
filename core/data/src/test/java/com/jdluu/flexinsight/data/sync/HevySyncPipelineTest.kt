@@ -2,14 +2,10 @@ package com.jdluu.flexinsight.data.sync
 
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.Result
-import com.jdluu.flexinsight.data.cache.CacheManager
-import com.jdluu.flexinsight.data.preferences.ApiKeyManager
-import com.jdluu.flexinsight.core.network.NetworkMonitor
 import com.jdluu.flexinsight.domain.repository.ExerciseRepository
-import com.jdluu.flexinsight.data.repository.FlexRepositoryImpl
 import com.jdluu.flexinsight.domain.repository.RoutineRepository
-import com.jdluu.flexinsight.domain.repository.StatsRepository
-import com.jdluu.flexinsight.domain.repository.WorkoutRepository
+import com.jdluu.flexinsight.domain.repository.StatsMutationRepository
+import com.jdluu.flexinsight.domain.repository.WorkoutMutationRepository
 import io.mockk.coEvery
 import io.mockk.mockk
 import io.mockk.verify
@@ -18,31 +14,28 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class FlexRepositoryImplSyncSourceTest {
+class HevySyncPipelineTest {
 
     private fun buildSyncSource(
         templates: Result<Map<String, String>> = Result.Success(emptyMap()),
         workouts: Result<Unit> = Result.Success(Unit),
         routines: Result<Unit> = Result.Success(Unit)
-    ): Pair<HevySyncSource, StatsRepository> {
+    ): Pair<HevySyncSource, StatsMutationRepository> {
         val exerciseRepository = mockk<ExerciseRepository>()
         coEvery { exerciseRepository.getExerciseTemplateMapping() } returns templates
-        val workoutRepository = mockk<WorkoutRepository>()
-        coEvery { workoutRepository.syncWorkouts() } returns workouts
+        val workoutMutationRepository = mockk<WorkoutMutationRepository>()
+        coEvery { workoutMutationRepository.syncWorkouts() } returns workouts
         val routineRepository = mockk<RoutineRepository>()
         coEvery { routineRepository.syncRoutines() } returns routines
-        val statsRepository = mockk<StatsRepository>(relaxed = true)
+        val statsMutationRepository = mockk<StatsMutationRepository>(relaxed = true)
 
-        val impl = FlexRepositoryImpl(
-            apiKeyManager = mockk<ApiKeyManager>(),
-            networkMonitor = mockk<NetworkMonitor>(),
-            cacheManager = CacheManager(),
+        val impl = HevySyncPipeline(
             exerciseRepository = exerciseRepository,
-            workoutRepository = workoutRepository,
+            workoutMutationRepository = workoutMutationRepository,
             routineRepository = routineRepository,
-            statsRepository = statsRepository
+            statsMutationRepository = statsMutationRepository
         )
-        return impl to statsRepository
+        return impl to statsMutationRepository
     }
 
     @Test

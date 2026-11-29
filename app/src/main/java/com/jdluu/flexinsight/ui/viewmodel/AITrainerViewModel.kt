@@ -5,12 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.core.logger.AppLogger
 import com.jdluu.flexinsight.data.preferences.ApiKeyStatusSource
+import com.jdluu.flexinsight.data.sync.HevySyncSource
 import com.jdluu.flexinsight.data.sync.ManualSyncScheduler
 import com.jdluu.flexinsight.data.sync.SyncCompleteListener
 import com.jdluu.flexinsight.domain.ai.AiContextSnapshot
 import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
-import com.jdluu.flexinsight.domain.repository.FlexRepository
 import com.jdluu.flexinsight.domain.usecase.BuildAiContextUseCase
 import com.jdluu.flexinsight.ui.screens.aitrainer.parts.ChatMessage
 import kotlinx.coroutines.async
@@ -40,7 +40,7 @@ data class AITrainerUiState(
 class AITrainerViewModel @Inject constructor(
     private val aiClient: FlexAIClient,
     private val buildAiContextUseCase: BuildAiContextUseCase,
-    private val flexRepository: FlexRepository,
+    private val hevySyncSource: HevySyncSource,
     private val apiKeyManager: ApiKeyStatusSource,
     private val syncManager: ManualSyncScheduler,
     private val syncCoordinator: SyncCompleteListener
@@ -131,7 +131,7 @@ class AITrainerViewModel @Inject constructor(
                     )
                 }
                 val syncJob = async {
-                    when (val result = flexRepository.syncAllData()) {
+                    when (val result = hevySyncSource.syncAll()) {
                         is Result.Success -> syncCoordinator.onSyncComplete()
                         is Result.Error ->
                             AppLogger.w(
@@ -275,7 +275,7 @@ class AITrainerViewModel @Inject constructor(
             if (!apiKeyManager.hasApiKey()) return@launch
             _uiState.update { it.copy(isSyncingHevyData = true) }
             syncManager.syncNow()
-            when (val result = flexRepository.syncAllData()) {
+            when (val result = hevySyncSource.syncAll()) {
                 is Result.Success -> syncCoordinator.onSyncComplete()
                 is Result.Error ->
                     AppLogger.e(

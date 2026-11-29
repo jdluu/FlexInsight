@@ -4,16 +4,16 @@ import com.jdluu.flexinsight.domain.calc.TrainingLoadCalculator
 import com.jdluu.flexinsight.domain.health.HealthConnectDataSource
 import com.jdluu.flexinsight.domain.health.HealthConnectSnapshot
 import com.jdluu.flexinsight.domain.model.TrainingLoadScore
-import com.jdluu.flexinsight.domain.repository.FlexRepository
+import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
 import javax.inject.Inject
 
 class CalculateTrainingLoadUseCase @Inject constructor(
-    private val flexRepository: FlexRepository,
+    private val statsQueryRepository: StatsQueryRepository,
     private val healthConnectDataSource: HealthConnectDataSource
 ) {
     suspend operator fun invoke(): TrainingLoadScore {
-        val stats = runCatching { flexRepository.calculateStats() }.getOrNull()
-        val goal = runCatching { flexRepository.getWeeklyGoalProgress() }.getOrNull()
+        val stats = runCatching { statsQueryRepository.calculateStats() }.getOrNull()
+        val goal = runCatching { statsQueryRepository.getWeeklyGoalProgress() }.getOrNull()
         val health: HealthConnectSnapshot = healthConnectDataSource.readSnapshot()
 
         val volumeScore = TrainingLoadCalculator.hevyVolumeScore(
