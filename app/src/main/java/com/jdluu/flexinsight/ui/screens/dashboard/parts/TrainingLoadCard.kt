@@ -93,19 +93,19 @@ fun TrainingLoadCard(
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             PlateStatusPill(
-                label = "Strength ${score.hevyVolumeScore}",
+                label = stringResource(R.string.training_load_strength, score.hevyVolumeScore.toString()),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 borderColor = FlexTheme.colors.hairline
             )
             PlateStatusPill(
-                label = "Cardio ${score.cardioScore}",
+                label = stringResource(R.string.training_load_cardio, score.cardioScore?.toString() ?: NO_VALUE),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 borderColor = FlexTheme.colors.hairline
             )
             PlateStatusPill(
-                label = "Sleep ${score.sleepScore}",
+                label = stringResource(R.string.training_load_sleep, score.sleepScore?.toString() ?: NO_VALUE),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 borderColor = FlexTheme.colors.hairline
@@ -146,3 +146,6 @@ fun DeloadBanner(
         }
     }
 }
+
+/** Shown for a training-load component with no data behind it. */
+private const val NO_VALUE = "—"

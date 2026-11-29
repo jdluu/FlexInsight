@@ -21,7 +21,12 @@ class CalculateTrainingLoadUseCase @Inject constructor(
             goalTarget = goal?.target,
             totalWorkouts = stats?.totalWorkouts
         )
-        val cardioScore = TrainingLoadCalculator.cardioScore(health.cardioSessionsThisWeek)
+        // Zero cardio sessions is only a fact when Health Connect could have reported some.
+        val cardioScore = if (health.isPermissionGranted) {
+            TrainingLoadCalculator.cardioScore(health.cardioSessionsThisWeek)
+        } else {
+            null
+        }
         val sleepScore = TrainingLoadCalculator.sleepScore(health.sleepHoursLastNight)
 
         val overall = TrainingLoadCalculator.overall(volumeScore, cardioScore, sleepScore)

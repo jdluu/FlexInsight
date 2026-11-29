@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.domain.usecase
 
+import org.junit.Assert.assertNull
 import com.jdluu.flexinsight.domain.health.HealthConnectDataSource
 import com.jdluu.flexinsight.domain.health.HealthConnectSnapshot
 import com.jdluu.flexinsight.domain.model.WeeklyGoalProgress
@@ -144,10 +145,17 @@ class CalculateTrainingLoadUseCaseTest {
     // ---- Sleep score bands ----
 
     @Test
-    fun `missing sleep data scores neutral 50`() = runTest {
+    fun `missing sleep data has no score instead of a neutral 50`() = runTest {
         snapshot(sleepHours = null)
 
-        assertEquals(50, CalculateTrainingLoadUseCase(statsRepo, healthRepo)().sleepScore)
+        assertNull(CalculateTrainingLoadUseCase(statsRepo, healthRepo)().sleepScore)
+    }
+
+    @Test
+    fun `cardio is unknown, not zero, without Health Connect permission`() = runTest {
+        coEvery { healthRepo.readSnapshot() } returns HealthConnectSnapshot(isAvailable = true, isPermissionGranted = false)
+
+        assertNull(CalculateTrainingLoadUseCase(statsRepo, healthRepo)().cardioScore)
     }
 
     @Test
@@ -214,12 +222,12 @@ class CalculateTrainingLoadUseCaseTest {
     fun `recovery focus label below 55`() = runTest {
         statsRepo.goalError = IllegalStateException("no goal")
         statsRepo.statsError = IllegalStateException("no stats") // volume 30
-        snapshot() // cardio 0, sleep null -> 50
-        // 30*0.5 + 0*0.2 + 50*0.3 = 30
+        snapshot() // cardio 0 (permission granted), sleep missing
+        // (30*0.5 + 0*0.2) / 0.7 = 21.4 -> 21
 
         val result = CalculateTrainingLoadUseCase(statsRepo, healthRepo)()
 
-        assertEquals(30, result.overall)
+        assertEquals(21, result.overall)
         assertEquals("Recovery focus", result.label)
     }
 
@@ -227,7 +235,7 @@ class CalculateTrainingLoadUseCaseTest {
     fun `overall stays recovery focused just under moderate threshold`() = runTest {
         statsRepo.goalError = IllegalStateException("no goal")
         statsRepo.statsError = IllegalStateException("no stats") // volume 30
-        snapshot(cardioSessions = 7) // cardio capped 100 -> 30*0.5 + 100*0.2 + 50*0.3 = 50
+        snapshot(cardioSessions = 7) // cardio capped 100, no sleep -> (30*0.5 + 100*0.2) / 0.7 = 50
 
         val result = CalculateTrainingLoadUseCase(statsRepo, healthRepo)()
 
