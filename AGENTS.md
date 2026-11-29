@@ -1,8 +1,8 @@
 # AGENTS.md
 
 Runtime instruction set for coding agents working on FlexInsight.
-Android fitness app (Kotlin 2.4.21 / AGP 9.5.2 / Compose / Hilt / Room / WorkManager).
-Min SDK 26, compile/target SDK 36, JDK 21, Gradle 9.9.2. Multi-module: `:core:common`, `:core:domain`, `:core:data`, `:app`.
+Android fitness app (Kotlin 2.4.21 / AGP 9.5.3 / Compose / Hilt / Room / WorkManager).
+Min SDK 26, compile SDK 37.1, target SDK 36, JDK 21, Gradle 9.9.2. Multi-module: `:core:common`, `:core:domain`, `:core:data`, `:app`.
 
 ## Commands
 
