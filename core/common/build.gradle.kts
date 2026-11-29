@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "com.jdluu.flexinsight.core"
     compileSdk {
-        version = release(36)
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
@@ -32,7 +32,6 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
-        freeCompilerArgs.add("-Xskip-metadata-version-check")
     }
 }
 
