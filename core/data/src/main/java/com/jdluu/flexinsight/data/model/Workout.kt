@@ -53,7 +53,14 @@ data class WorkoutEvent(
     @SerializedName("type")
     val type: String,
     @SerializedName("workout_id")
-    val workoutId: String?,
+    val workoutId: String? = null,
+    /** Set on "deleted" events: the id of the workout that was removed. */
+    @SerializedName("id")
+    val id: String? = null,
+    /** Set on "updated" events: the complete workout after the change. */
     @SerializedName("workout")
     val workout: WorkoutResponse? = null
-)
+) {
+    /** The workout this event refers to, whichever field Hevy filled in. */
+    fun targetWorkoutId(): String? = workout?.id ?: id ?: workoutId
+}

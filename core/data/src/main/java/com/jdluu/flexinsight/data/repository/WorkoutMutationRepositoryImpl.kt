@@ -7,6 +7,7 @@ import com.jdluu.flexinsight.core.logger.AppLogger
 import com.jdluu.flexinsight.core.network.NetworkMonitor
 import com.jdluu.flexinsight.data.api.FlexApiClient
 import com.jdluu.flexinsight.data.api.FlexApiService
+import com.jdluu.flexinsight.data.api.HevyPageSize
 import com.jdluu.flexinsight.data.cache.CacheKeys
 import com.jdluu.flexinsight.data.cache.CacheManager
 import com.jdluu.flexinsight.data.cache.CacheTTL
@@ -130,55 +131,30 @@ class WorkoutMutationRepositoryImpl(
 
         val apiService = (apiServiceResult as Result.Success).data
 
+        // The list endpoint returns complete workouts (exercises and sets included), so each
+        // page is saved as-is. Fetching workouts/{id} per item turned a 35-request sync into
+        // ~375 requests.
         return try {
             var page = 1
             var hasMore = true
-            var allWorkoutsExist = false
 
-            while (hasMore && !allWorkoutsExist) {
-                val response = apiService.getWorkouts(page, 10)
+            while (hasMore) {
+                val response = apiService.getWorkouts(page, HevyPageSize.DEFAULT)
 
-                if (response.isSuccessful) {
-                    val paginatedResponse = response.body() ?: return Result.error(
-                        ApiError.Unknown("Empty response body")
-                    )
-                    val workoutsList = paginatedResponse.workouts
-
-                    if (workoutsList == null || workoutsList.isEmpty()) {
-                        hasMore = false
-                        continue
-                    }
-
-                    val workoutIds = workoutsList.map { it.id }
-                    val existingIds = if (workoutIds.isEmpty()) {
-                        emptySet()
-                    } else {
-                        workoutDao.getExistingWorkoutIds(workoutIds).toSet()
-                    }
-
-                    if (isIncrementalSync && workoutIds.all { it in existingIds }) {
-                        allWorkoutsExist = true
-                        break
-                    }
-
-                    val idsToFetch = workoutIds.filter { it !in existingIds }
-                    fetchAndSaveWorkoutDetails(apiService, idsToFetch)
-
-                    hasMore = page < paginatedResponse.pageCount
-                    page++
-                } else {
-                    val error = if (response.code() == 401 || response.code() == 403) {
-                        ApiError.AuthError.InvalidApiKey
-                    } else {
-                        ErrorHandler.handleHttpException(retrofit2.HttpException(response))
-                    }
-
-                    if (error is ApiError.AuthError) {
-                        invalidateApiService()
-                    }
-
-                    return Result.error(error)
+                if (!response.isSuccessful) {
+                    return Result.error(httpError(response))
                 }
+
+                val paginatedResponse = response.body() ?: return Result.error(
+                    ApiError.Unknown("Empty response body")
+                )
+                val workoutsList = paginatedResponse.workouts.orEmpty()
+                if (workoutsList.isEmpty()) break
+
+                workoutsList.forEach { persistWorkout(it) }
+
+                hasMore = page < paginatedResponse.pageCount
+                page++
             }
 
             Result.success(Unit)
@@ -213,47 +189,47 @@ class WorkoutMutationRepositoryImpl(
             var hasMore = true
 
             while (hasMore) {
-                val response = apiService.getWorkoutEvents(page = page, pageSize = 10, since = sinceParam)
+                val response = apiService.getWorkoutEvents(
+                    page = page,
+                    pageSize = HevyPageSize.DEFAULT,
+                    since = sinceParam
+                )
 
-                if (response.isSuccessful) {
-                    val eventsResponse = response.body() ?: return Result.error(
-                        ApiError.Unknown("Empty response body")
-                    )
-                    val events = eventsResponse.events
+                if (!response.isSuccessful) {
+                    return Result.error(httpError(response))
+                }
 
-                    if (events == null || events.isEmpty()) {
-                        hasMore = false
-                        continue
-                    }
+                val eventsResponse = response.body() ?: return Result.error(
+                    ApiError.Unknown("Empty response body")
+                )
+                val events = eventsResponse.events.orEmpty()
+                if (events.isEmpty()) break
 
-                    val idsToRefresh = mutableListOf<String>()
-                    events.forEach { event ->
-                        val workoutId = event.workoutId ?: return@forEach
-                        when (event.type) {
-                            "created", "updated" -> idsToRefresh.add(workoutId)
-                            "deleted" -> {
-                                workoutDao.softDeleteWorkoutById(workoutId)
-                                syncPreferencesManager.recordDeletedWorkout()
+                val idsWithoutBody = mutableListOf<String>()
+                events.forEach { event ->
+                    when (event.type) {
+                        // Hevy sends "updated" for both new and edited workouts, with the full
+                        // workout attached and no top-level workout id.
+                        EVENT_UPDATED, EVENT_CREATED -> {
+                            val workout = event.workout
+                            if (workout != null) {
+                                persistWorkout(workout)
+                            } else {
+                                event.targetWorkoutId()?.let(idsWithoutBody::add)
                             }
                         }
+                        EVENT_DELETED -> {
+                            val workoutId = event.targetWorkoutId() ?: return@forEach
+                            workoutDao.softDeleteWorkoutById(workoutId)
+                            syncPreferencesManager.recordDeletedWorkout()
+                        }
+                        else -> AppLogger.w("Ignoring unknown workout event type ${event.type}", tag = TAG)
                     }
-                    fetchAndSaveWorkoutDetails(apiService, idsToRefresh.distinct())
-
-                    hasMore = page < eventsResponse.pageCount
-                    page++
-                } else {
-                    val error = if (response.code() == 401 || response.code() == 403) {
-                        ApiError.AuthError.InvalidApiKey
-                    } else {
-                        ErrorHandler.handleHttpException(retrofit2.HttpException(response))
-                    }
-
-                    if (error is ApiError.AuthError) {
-                        invalidateApiService()
-                    }
-
-                    return Result.error(error)
                 }
+                fetchAndSaveWorkoutDetails(apiService, idsWithoutBody.distinct())
+
+                hasMore = page < eventsResponse.pageCount
+                page++
             }
 
             Result.success(Unit)
@@ -261,6 +237,23 @@ class WorkoutMutationRepositoryImpl(
             val error = ErrorHandler.handleError(e)
             Result.error(error)
         }
+    }
+
+    private suspend fun persistWorkout(workout: WorkoutResponse) {
+        saveWorkoutWithExercisesAndSets(workout)
+        cacheExerciseTemplatesFromWorkout(workout)
+    }
+
+    private fun httpError(response: retrofit2.Response<*>): ApiError {
+        val error = if (response.code() == 401 || response.code() == 403) {
+            ApiError.AuthError.InvalidApiKey
+        } else {
+            ErrorHandler.handleHttpException(retrofit2.HttpException(response))
+        }
+        if (error is ApiError.AuthError) {
+            invalidateApiService()
+        }
+        return error
     }
 
     override suspend fun updateWorkoutStatus(workoutId: String, isCompleted: Boolean, endTime: Long?): Result<Unit> {
@@ -307,8 +300,7 @@ class WorkoutMutationRepositoryImpl(
                             if (detailResponse.isSuccessful) {
                                 val fullWorkout = detailResponse.body()
                                 if (fullWorkout != null) {
-                                    saveWorkoutWithExercisesAndSets(fullWorkout)
-                                    cacheExerciseTemplatesFromWorkout(fullWorkout)
+                                    persistWorkout(fullWorkout)
                                 }
                             } else {
                                 AppLogger.e("Failed to fetch details for workout $workoutId")
@@ -369,7 +361,12 @@ class WorkoutMutationRepositoryImpl(
     }
 
     companion object {
+        private const val TAG = "WorkoutSync"
         private const val SYNC_DETAIL_CONCURRENCY = 3
+
+        private const val EVENT_CREATED = "created"
+        private const val EVENT_UPDATED = "updated"
+        private const val EVENT_DELETED = "deleted"
         private val ISO_UTC_FORMATTER: java.time.format.DateTimeFormatter =
             java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US)
                 .withZone(java.time.ZoneOffset.UTC)

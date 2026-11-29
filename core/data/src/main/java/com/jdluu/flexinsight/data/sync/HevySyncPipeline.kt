@@ -35,14 +35,10 @@ class HevySyncPipeline @Inject constructor(
             is Result.Success -> Unit
         }
 
-        return mergeSyncErrors(errors).let { merged ->
-            if (merged != null) {
-                merged
-            } else {
-                statsMutationRepository.invalidateStatsCache()
-                Result.Success(Unit)
-            }
-        }
+        // Steps are independent: workouts saved by a successful step must not be hidden behind
+        // stale cached stats because a later step failed.
+        statsMutationRepository.invalidateStatsCache()
+        return mergeSyncErrors(errors) ?: Result.Success(Unit)
     }
 
     companion object {

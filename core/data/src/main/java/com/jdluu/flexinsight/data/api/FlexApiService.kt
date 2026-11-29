@@ -17,6 +17,15 @@ import retrofit2.http.POST
 import retrofit2.http.Path
 import retrofit2.http.Query
 
+/**
+ * Largest `pageSize` each Hevy list endpoint accepts. Anything larger returns HTTP 400
+ * (measured against the live API).
+ */
+object HevyPageSize {
+    const val DEFAULT = 10
+    const val EXERCISE_TEMPLATES = 100
+}
+
 interface FlexApiService {
     /**
      * Get a paginated list of workouts
@@ -62,7 +71,7 @@ interface FlexApiService {
      * Get all exercise templates (paginated)
      * API key is added automatically by the interceptor
      * @param page Page number (default: 1)
-     * @param pageSize Number of items per page (default: 50)
+     * @param pageSize Number of items per page (max: HevyPageSize.EXERCISE_TEMPLATES)
      */
     @GET("v1/exercise_templates")
     suspend fun getExerciseTemplates(
@@ -80,7 +89,7 @@ interface FlexApiService {
     @GET("v1/workouts/events")
     suspend fun getWorkoutEvents(
         @Query("page") page: Int = 1,
-        @Query("pageSize") pageSize: Int = 5,
+        @Query("pageSize") pageSize: Int = HevyPageSize.DEFAULT,
         @Query("since") since: String? = null
     ): Response<com.jdluu.flexinsight.data.model.PaginatedWorkoutEventsResponse>
 
@@ -88,12 +97,12 @@ interface FlexApiService {
      * Get all workout routines (templates) saved by user (paginated)
      * API key is added automatically by the interceptor
      * @param page Page number (default: 1)
-     * @param pageSize Number of items per page (default: 50)
+     * @param pageSize Number of items per page (max: HevyPageSize.DEFAULT)
      */
     @GET("v1/routines")
     suspend fun getRoutines(
         @Query("page") page: Int = 1,
-        @Query("pageSize") pageSize: Int = 50
+        @Query("pageSize") pageSize: Int = HevyPageSize.DEFAULT
     ): Response<PaginatedRoutineResponse>
 
     /**
@@ -115,18 +124,18 @@ interface FlexApiService {
     @GET("v1/routines/{routineId}")
     suspend fun getRoutineById(
         @Path("routineId") routineId: String
-    ): Response<RoutineResponse>
+    ): Response<com.jdluu.flexinsight.data.model.RoutineDetailResponse>
 
     /**
      * Get routine folders
      * API key is added automatically by the interceptor
      * @param page Page number (default: 1)
-     * @param pageSize Number of items per page (default: 50)
+     * @param pageSize Number of items per page (max: HevyPageSize.DEFAULT)
      */
     @GET("v1/routine_folders")
     suspend fun getRoutineFolders(
         @Query("page") page: Int = 1,
-        @Query("pageSize") pageSize: Int = 50
+        @Query("pageSize") pageSize: Int = HevyPageSize.DEFAULT
     ): Response<com.jdluu.flexinsight.data.model.PaginatedRoutineFolderResponse>
 }
 

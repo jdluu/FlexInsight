@@ -6,6 +6,7 @@ import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.core.network.NetworkMonitor
 import com.jdluu.flexinsight.data.api.FlexApiClient
 import com.jdluu.flexinsight.data.api.FlexApiService
+import com.jdluu.flexinsight.data.api.HevyPageSize
 import com.jdluu.flexinsight.data.cache.CacheKeys
 import com.jdluu.flexinsight.data.cache.CacheManager
 import com.jdluu.flexinsight.data.cache.CacheTTL
@@ -103,7 +104,7 @@ class ExerciseRepositoryImpl(
             val allTemplates = mutableListOf<ExerciseTemplateResponse>()
 
             while (hasMore) {
-                val response = apiService.getExerciseTemplates(page, 50)
+                val response = apiService.getExerciseTemplates(page, HevyPageSize.EXERCISE_TEMPLATES)
                 if (!response.isSuccessful) {
                     val error = ErrorHandler.handleHttpException(retrofit2.HttpException(response))
                     return Result.error(error)

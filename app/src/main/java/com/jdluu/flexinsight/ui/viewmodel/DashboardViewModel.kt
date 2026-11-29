@@ -31,6 +31,8 @@ import com.jdluu.flexinsight.ui.common.UiError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -110,10 +112,24 @@ class DashboardViewModel @Inject constructor(
             }
         }
 
+        // A sync that finishes anywhere (onboarding, Settings, WorkManager) moves lastSyncAt;
+        // reload so the dashboard never keeps showing pre-sync numbers. The first emission is
+        // the stored value and is covered by the initial load below.
+        viewModelScope.launch {
+            syncPreferencesManager.lastSyncAtFlow
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { loadDashboardData() }
+        }
+
         loadDashboardData()
     }
 
-    private fun loadDashboardData() {
+    /**
+     * @param syncError shown alongside freshly loaded data when the preceding sync only partly
+     *   failed, so the error does not hide the workouts that did sync.
+     */
+    private fun loadDashboardData(syncError: UiError? = null) {
         viewModelScope.launch {
             try {
                 _uiState.update { it.copy(loadingState = LoadingState.Loading, error = null) }
@@ -235,7 +251,7 @@ class DashboardViewModel @Inject constructor(
                                 deloadAlert = deloadAlert,
                                 todayPlannedWorkout = todayPlannedWorkout,
                                 weeklyGoalProgress = weeklyGoalProgress,
-                                error = null
+                                error = syncError
                             )
                         }
 
@@ -301,17 +317,13 @@ class DashboardViewModel @Inject constructor(
                 }
                 when (val result = hevySyncSource.syncAll()) {
                     is com.jdluu.flexinsight.core.errors.Result.Success -> {
+                        // Records lastSyncAt, which triggers the reload collected in init.
                         syncCoordinator.onSyncComplete()
-                        loadDashboardData()
                     }
                     is com.jdluu.flexinsight.core.errors.Result.Error -> {
-                        val apiError = result.error
-                        _uiState.update {
-                            it.copy(
-                                loadingState = LoadingState.Error(apiError),
-                                error = UiError.fromApiError(apiError)
-                            )
-                        }
+                        // Part of a sync can fail (one endpoint) after workouts were saved, so
+                        // reload what is on disk and show the error next to it.
+                        loadDashboardData(syncError = UiError.fromApiError(result.error))
                     }
                 }
             } catch (e: Exception) {
