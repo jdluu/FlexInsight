@@ -31,8 +31,11 @@ class FlexApiClient @Inject constructor() {
 
         if (BuildConfig.DEBUG) {
             builder.addInterceptor(
+                // BASIC: method, URL, status and timing only. Headers would print the API key
+                // and bodies would print the user's whole training history to logcat.
                 HttpLoggingInterceptor().apply {
-                    level = HttpLoggingInterceptor.Level.BODY
+                    level = HttpLoggingInterceptor.Level.BASIC
+                    redactHeader("api-key")
                 }
             )
         }

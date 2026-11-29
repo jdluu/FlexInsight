@@ -37,6 +37,30 @@
             </intent-filter>
         </activity>
 
+        <!-- Health Connect permission rationale. Health Connect will not show its permission
+             sheet without it: the intent filter covers Android 13 and lower, the alias
+             Android 14 and higher. -->
+        <activity
+            android:name=".health.HealthPermissionsRationaleActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.FlexInsight.Translucent">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".health.HealthPermissionsRationaleActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Disable default WorkManager auto-init; FlexInsightApplication provides Hilt WorkerFactory -->
         <provider
             android:name="androidx.startup.InitializationProvider"
