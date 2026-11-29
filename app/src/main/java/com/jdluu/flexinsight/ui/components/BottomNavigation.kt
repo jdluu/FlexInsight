@@ -27,36 +27,36 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jdluu.flexinsight.R
-import com.jdluu.flexinsight.ui.navigation.Screen
+import com.jdluu.flexinsight.ui.navigation.Route
 import com.jdluu.flexinsight.ui.theme.FlexTheme
 
 @Composable
 fun FlexBottomNavigation(
-    currentRoute: String,
-    onNavigate: (String) -> Unit,
+    currentTab: Route?,
+    onNavigate: (Route) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val navItems = listOf(
         NavItem(
-            route = Screen.Dashboard.route,
+            route = Route.Dashboard,
             label = stringResource(id = R.string.nav_today),
             selectedIcon = Icons.Filled.Home,
             unselectedIcon = Icons.Outlined.Home
         ),
         NavItem(
-            route = Screen.History.route,
+            route = Route.History,
             label = stringResource(id = R.string.nav_history),
             selectedIcon = Icons.Filled.History,
             unselectedIcon = Icons.Outlined.History
         ),
         NavItem(
-            route = Screen.Planner.route,
+            route = Route.Planner,
             label = stringResource(id = R.string.nav_planner),
             selectedIcon = Icons.Filled.CalendarMonth,
             unselectedIcon = Icons.Outlined.CalendarMonth
         ),
         NavItem(
-            route = Screen.AITrainer.route,
+            route = Route.AITrainer,
             label = stringResource(id = R.string.nav_coach),
             selectedIcon = Icons.Filled.Psychology,
             unselectedIcon = Icons.Outlined.Psychology
@@ -72,7 +72,7 @@ fun FlexBottomNavigation(
             windowInsets = WindowInsets.navigationBars
         ) {
             navItems.forEach { item ->
-                val isSelected = currentRoute == item.route
+                val isSelected = currentTab == item.route
                 NavigationBarItem(
                     selected = isSelected,
                     onClick = { onNavigate(item.route) },
@@ -105,7 +105,7 @@ fun FlexBottomNavigation(
 }
 
 data class NavItem(
-    val route: String,
+    val route: Route,
     val label: String,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector = selectedIcon
