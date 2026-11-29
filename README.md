@@ -7,8 +7,8 @@
 
 You log your training in [Hevy](https://www.hevyapp.com/); FlexInsight helps you understand it.
 It reads your Hevy history onto your phone and adds deeper analysis and visualization
-(progression, personal records, volume by muscle group, recovery, a weekly plan) plus a private
-AI coach that runs on the device on supported phones. It is independent and unofficial, and is
+(progression, personal records, volume by muscle group, recovery, a weekly plan) plus an AI
+coach that runs on the phone itself on supported phones. It is independent and unofficial, and is
 **not affiliated with, endorsed by, or sponsored by Hevy**.
 
 <img src="screenshots/dashboard.png" alt="FlexInsight dashboard with readiness, last session and weekly volume" width="250" /> <img src="screenshots/planner.png" alt="Planner with weekly goal progress" width="250" /> <img src="screenshots/profile.png" alt="Settings showing a connected Hevy account and Health Connect" width="250" />
