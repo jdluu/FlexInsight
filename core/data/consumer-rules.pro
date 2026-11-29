@@ -24,3 +24,6 @@
 # ML Kit GenAI
 -keep class com.google.mlkit.genai.** { *; }
 -dontwarn com.google.mlkit.**
+
+# Structured output reads @Generable classes and their fields by reflection.
+-keep @com.google.mlkit.genai.schema.annotations.Generable class * { *; }

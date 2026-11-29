@@ -17,6 +17,6 @@ object AiInstructions {
             "suggest logging it in Hevy. Keep replies under 150 words unless asked for more."
         AiTask.REPORT -> "$BASE Write at most 3 short paragraphs, in the structure the task asks for."
         AiTask.PLAN -> "$BASE List at most 6 exercises, one per line, as: Exercise name - sets x reps. " +
-            "Use common exercise names. No warm-up, notes or headings."
+            "Use only exercise names from the user's list. No warm-up, notes or headings."
     }
 }

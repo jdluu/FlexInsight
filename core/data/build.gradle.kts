@@ -92,6 +92,8 @@ dependencies {
 
     // ML Kit Prompt API (Gemini Nano)
     implementation(libs.mlkit.genai.prompt)
+    // Generates the schema for @Generable structured-output classes; must match genai-schema.
+    ksp(libs.mlkit.genai.schema.compiler)
     implementation(libs.guava.android)
     implementation(libs.kotlinx.coroutines.guava)
 

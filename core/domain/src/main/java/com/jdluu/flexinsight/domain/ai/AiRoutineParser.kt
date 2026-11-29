@@ -12,38 +12,28 @@ data class RoutineParseResult(
 )
 
 /**
- * Parses AI-generated workout plan text into a domain routine draft.
- * Returns no draft when no line matches a Hevy exercise template.
+ * Turns an AI workout plan into a Hevy routine draft, keeping only exercises that match one of
+ * the user's Hevy exercise templates.
  */
 object AiRoutineParser {
 
-    private val exerciseLineRegex = Regex(
-        """(?i)^\s*(?:\d+[\.\)]\s*)?([A-Za-z][A-Za-z0-9\s\-'/]+?)\s*(?:[-:]\s*)?(\d+)\s*[x×]\s*(\d+(?:\.\d+)?)\s*(?:kg|lbs)?""",
-        RegexOption.MULTILINE
-    )
-
-    fun parse(planText: String, title: String, templateIdResolver: (String) -> String?): RoutineParseResult {
+    fun toDraft(plan: AiWorkoutPlan, title: String, templateIdResolver: (String) -> String?): RoutineParseResult {
         val exercises = mutableListOf<CreateRoutineExerciseDraft>()
         val matched = mutableListOf<String>()
         val unmatched = mutableListOf<String>()
 
-        for (line in planText.lines()) {
-            val match = exerciseLineRegex.find(line.trim()) ?: continue
-            val name = match.groupValues[1].trim()
-            val sets = match.groupValues[2].toIntOrNull() ?: 1
-            val reps = match.groupValues[3].toIntOrNull() ?: 8
-            val templateId = templateIdResolver(name)
+        for (planned in plan.exercises) {
+            val templateId = templateIdResolver(planned.name)
             if (templateId == null) {
-                unmatched.add(name)
+                unmatched.add(planned.name)
                 continue
             }
-
-            matched.add(name)
+            matched.add(planned.name)
             exercises.add(
                 CreateRoutineExerciseDraft(
                     exerciseTemplateId = templateId,
-                    sets = (1..sets).map {
-                        CreateRoutineSetDraft(type = "normal", weightKg = null, reps = reps)
+                    sets = (1..planned.sets).map {
+                        CreateRoutineSetDraft(type = "normal", weightKg = null, reps = planned.reps)
                     }
                 )
             )
@@ -57,4 +47,8 @@ object AiRoutineParser {
             unmatchedExercises = unmatched.distinct()
         )
     }
+
+    /** [toDraft] for a plan written as text, one "Name - sets x reps" line per exercise. */
+    fun parse(planText: String, title: String, templateIdResolver: (String) -> String?): RoutineParseResult =
+        toDraft(AiWorkoutPlan.parse(planText), title, templateIdResolver)
 }

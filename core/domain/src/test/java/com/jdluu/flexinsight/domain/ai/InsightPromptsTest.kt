@@ -99,4 +99,19 @@ class InsightPromptsTest {
         assertTrue(prompt.contains("- Bench Press: 4 sets, top set 100 kg x 5"))
         assertTrue(prompt.endsWith("- Push Up: 3 sets"))
     }
+
+    @Test
+    fun `workout plan limits the model to the user's own exercises`() {
+        val prompt = InsightPrompts.workoutPlan(
+            knownExercises = listOf("Lat Pulldown (Cable)", "Bench Press (Barbell)"),
+            recovering = listOf(MuscleReadiness("Legs", 34)),
+            pushShare = 27,
+            pullShare = 19,
+            legsShare = 52
+        )
+        assertTrue(prompt.contains("Use only exercise names from the list below"))
+        assertTrue(prompt.contains("- Push 27%, Pull 19%, Legs 52%"))
+        assertTrue(prompt.contains("## Still recovering\n- Legs 34%"))
+        assertTrue(prompt.endsWith("## The user's exercises\n- Lat Pulldown (Cable)\n- Bench Press (Barbell)"))
+    }
 }
