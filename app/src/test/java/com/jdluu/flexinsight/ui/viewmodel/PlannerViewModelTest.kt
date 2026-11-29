@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.fakes.FakeUserPreferencesRepository
 import com.jdluu.flexinsight.fakes.TestDefaults
 import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
 import com.jdluu.flexinsight.domain.usecase.BuildWorkoutPlanPromptUseCase
@@ -53,6 +54,7 @@ class PlannerViewModelTest {
     private lateinit var exerciseRepository: ScriptableExerciseRepository
     private lateinit var aiClient: OneShotFakeAiClient
     private val workoutRepository = ScriptableWorkoutRepository()
+    private val userPreferences = FakeUserPreferencesRepository()
 
     /** Backing store behind statsRepository.plannedForDay so reloads observe mutations. */
     private val plannedByDay = mutableMapOf<Long, List<PlannedWorkout>>()
@@ -99,7 +101,8 @@ class PlannerViewModelTest {
             routineRepository = routineRepository,
             exerciseRepository = exerciseRepository,
             aiClient = aiClient,
-            buildWorkoutPlanPrompt = BuildWorkoutPlanPromptUseCase(workoutRepository, statsRepository, exerciseRepository)
+            buildWorkoutPlanPrompt = BuildWorkoutPlanPromptUseCase(workoutRepository, statsRepository, exerciseRepository),
+            userPreferences = userPreferences
         )
     )
 
@@ -119,6 +122,15 @@ class PlannerViewModelTest {
             assertNull(state.error)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `weekly goal progress uses the goal set in Settings`() = runTest {
+        userPreferences.setWeeklyGoal(3)
+        val viewModel = buildViewModel()
+        awaitReady(testScheduler, viewModel)
+
+        assertEquals(listOf(3), statsRepository.weeklyGoalTargets)
     }
 
     @Test
