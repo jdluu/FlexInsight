@@ -120,7 +120,9 @@ binds 10 endpoints, all GET except `POST /v1/routines`: `workouts`, `workouts/co
 `pageSize`, and a `pageSize` over the cap returns HTTP 400. Measured caps: 10 for `workouts`,
 `workouts/events`, `routines` and `routine_folders`; 100 for `exercise_templates`. List and event
 responses already carry full workouts, so sync never needs `workouts/{id}` per item.
-Hevy also has update endpoints; none are bound.
+Shapes that differ from intuition: templates carry `primary_muscle_group` (mapped in
+`HevyMuscleGroups`), folders arrive under `routine_folders`, `exercise_history` is one row per set
+newest first, and `routines/{id}` wraps its body in `routine`. Check a new DTO against a live GET.
 
 ## Code style
 

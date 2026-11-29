@@ -207,16 +207,11 @@ class RoutineRepositoryImpl(
                         ApiError.Unknown("Empty response body")
                     )
 
-                    val foldersList = paginatedResponse.folders
-                    if (foldersList.isNotEmpty()) {
-                        allFolders.addAll(foldersList.map { RoutineMapper.toRoutineFolder(it) })
+                    paginatedResponse.folders?.let { folders ->
+                        allFolders.addAll(folders.map { RoutineMapper.toRoutineFolder(it) })
                     }
-
-                    if (foldersList.isEmpty()) {
-                        hasMore = false
-                    } else {
-                        page++
-                    }
+                    hasMore = page < paginatedResponse.pageCount
+                    page++
                 } else {
                     val error = ErrorHandler.handleHttpException(retrofit2.HttpException(response))
                     if (error is ApiError.AuthError) invalidateApiService()
