@@ -44,8 +44,7 @@ class SyncPreferencesManager @Inject constructor(
 
     suspend fun recordSyncSuccess(workoutCount: Int) {
         context.syncDataStore.edit { prefs ->
-            val previous = prefs[lastKnownWorkoutCount] ?: 0
-            val newPending = (workoutCount - previous).coerceAtLeast(0)
+            val newPending = newWorkoutsToAnnounce(prefs[lastKnownWorkoutCount], workoutCount)
             if (newPending > 0) {
                 prefs[pendingNewWorkouts] = (prefs[pendingNewWorkouts] ?: 0) + newPending
             }
@@ -74,3 +73,10 @@ class SyncPreferencesManager @Inject constructor(
         context.syncDataStore.edit { it.clear() }
     }
 }
+
+/**
+ * Workouts a sync added that are worth announcing. The first sync ([previousCount] null) brings
+ * in the whole history, which onboarding already reports, so it announces nothing.
+ */
+internal fun newWorkoutsToAnnounce(previousCount: Int?, currentCount: Int): Int =
+    if (previousCount == null) 0 else (currentCount - previousCount).coerceAtLeast(0)
