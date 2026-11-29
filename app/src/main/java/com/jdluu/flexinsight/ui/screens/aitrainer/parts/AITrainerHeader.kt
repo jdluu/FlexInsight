@@ -24,10 +24,16 @@ fun AITrainerHeader(
     isSyncingHevy: Boolean = false,
     onRefreshHevy: () -> Unit = {},
     usesLiveExerciseHistory: Boolean = false,
-    isOfflineAi: Boolean = true
+    modelName: String? = null
 ) {
     val statusText = when {
         isSyncingHevy -> stringResource(id = R.string.ai_trainer_syncing_hevy)
+        modelName != null && hevyWorkoutCount > 0 -> pluralStringResource(
+            id = R.plurals.ai_trainer_model_and_workouts,
+            count = hevyWorkoutCount,
+            modelName,
+            hevyWorkoutCount
+        )
         usesLiveExerciseHistory -> stringResource(id = R.string.ai_trainer_live_history)
         hevyWorkoutCount > 0 -> pluralStringResource(
             id = R.plurals.ai_trainer_hevy_connected,
@@ -52,13 +58,11 @@ fun AITrainerHeader(
                             color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 1
                         )
-                        if (isOfflineAi) {
-                            PlateStatusPill(
-                                label = stringResource(id = R.string.ai_trainer_offline_badge),
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
+                        PlateStatusPill(
+                            label = stringResource(id = R.string.ai_trainer_offline_badge),
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
                     }
                     Text(
                         text = statusText,

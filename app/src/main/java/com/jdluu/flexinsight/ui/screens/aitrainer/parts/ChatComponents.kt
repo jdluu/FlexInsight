@@ -23,10 +23,15 @@ import com.jdluu.flexinsight.ui.theme.MonoMetricSmall
 data class ChatMessage(
     val sender: String,
     val text: String,
-    val isRead: Boolean = false,
-    val hasChart: Boolean = false,
     val id: String = java.util.UUID.randomUUID().toString()
-)
+) {
+    val isUser: Boolean get() = sender == SENDER_USER
+
+    companion object {
+        const val SENDER_USER = "user"
+        const val SENDER_AI = "ai"
+    }
+}
 
 @Composable
 fun DateDivider(text: String) {
@@ -51,7 +56,7 @@ fun DateDivider(text: String) {
 
 @Composable
 fun ChatBubble(message: ChatMessage) {
-    val isUser = message.sender == "user"
+    val isUser = message.isUser
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -132,7 +137,9 @@ fun ChatInput(
                     enabled = enabled,
                     placeholder = {
                         Text(
-                            text = if (enabled) "Ask your on-device coach..." else "On-device AI unavailable",
+                            text = stringResource(
+                                id = if (enabled) R.string.coach_input_hint else R.string.coach_input_disabled
+                            ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -231,6 +231,7 @@ class HevyAiDataAccessor @Inject constructor(
             text = output.text,
             hasWorkoutData = true,
             usesLiveExerciseHistory = output.usesLiveExerciseHistory,
+            questionContext = output.questionContext,
             hasApiKey = true,
             workoutCount = workoutCount
         )

@@ -18,7 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.jdluu.flexinsight.R
 import com.jdluu.flexinsight.ui.theme.FlexTheme
 
 @Composable
@@ -26,9 +28,9 @@ fun QuickActionChips(
     onSelectPrompt: (String) -> Unit = {}
 ) {
     val quickActions = listOf(
-        "How's my recovery?" to Icons.Default.Bolt,
-        "Analyze my last session" to Icons.AutoMirrored.Filled.ShowChart,
-        "Next workout ideas" to Icons.Default.FitnessCenter
+        stringResource(id = R.string.coach_prompt_recovery) to Icons.Default.Bolt,
+        stringResource(id = R.string.coach_prompt_last_session) to Icons.AutoMirrored.Filled.ShowChart,
+        stringResource(id = R.string.coach_prompt_next_workout) to Icons.Default.FitnessCenter
     )
 
     LazyRow(

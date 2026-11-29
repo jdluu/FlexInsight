@@ -30,8 +30,9 @@ class ExplainWorkoutUseCase @Inject constructor(
             }
         }
 
-        val context = buildAiContextUseCase(userQuery = workout.name ?: "workout").text
+        val snapshot = buildAiContextUseCase(userQuery = workout.name ?: "workout")
+        snapshot.questionContext?.let { sb.appendLine().appendLine(it) }
 
-        return aiClient.generate(AiPrompt(text = sb.toString().trim(), task = AiTask.REPORT, context = context))
+        return aiClient.generate(AiPrompt(text = sb.toString().trim(), task = AiTask.REPORT, context = snapshot.text))
     }
 }

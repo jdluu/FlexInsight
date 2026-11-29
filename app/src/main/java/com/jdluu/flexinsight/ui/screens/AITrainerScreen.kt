@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jdluu.flexinsight.R
+import com.jdluu.flexinsight.ui.common.asString
 import com.jdluu.flexinsight.ui.screens.aitrainer.parts.*
 import com.jdluu.flexinsight.ui.viewmodel.AITrainerViewModel
 import kotlinx.coroutines.delay
@@ -54,7 +55,7 @@ fun AITrainerScreen(
             isSyncingHevy = uiState.isSyncingHevyData,
             onRefreshHevy = { viewModel.refreshHevySync() },
             usesLiveExerciseHistory = uiState.usesLiveExerciseHistory,
-            isOfflineAi = uiState.isOfflineAi
+            modelName = uiState.modelName
         )
 
         val chatHistoryDescription = stringResource(id = R.string.coach_chat_history_desc)
@@ -94,21 +95,31 @@ fun AITrainerScreen(
             )
         }
 
-        uiState.aiStatusMessage?.let { status ->
-            if (uiState.isPreparingModel) {
-                LinearProgressIndicator(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = status,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                )
+        if (uiState.isPreparingModel) {
+            val progress = uiState.downloadProgress
+            val progressModifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+            if (progress != null) {
+                LinearProgressIndicator(progress = { progress }, modifier = progressModifier)
+            } else {
+                LinearProgressIndicator(modifier = progressModifier)
             }
+        }
+
+        (uiState.error ?: uiState.notice)?.let { message ->
+            Text(
+                text = message.asString(),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (uiState.error != null) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            )
         }
 
         ChatInput(
@@ -116,7 +127,7 @@ fun AITrainerScreen(
             onTextChange = { inputText = it },
             onSend = {
                 if (inputText.isNotBlank()) {
-                    viewModel.sendMessage(inputText.trim())
+                    viewModel.sendMessage(inputText)
                     inputText = ""
                 }
             },

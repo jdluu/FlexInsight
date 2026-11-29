@@ -10,8 +10,9 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * Characterization tests: the expected strings are pinned byte-for-byte to the
- * prompt assembly that previously lived in HevyAiDataAccessor.
+ * Pins the training-data text sent to the model. The instruction lives in [AiInstructions] and
+ * per-question history in [PromptBuilder.TrainingContextOutput.questionContext], so the context
+ * stays the same between questions and AICore can cache it.
  */
 class PromptBuilderTest {
 
@@ -37,22 +38,19 @@ class PromptBuilderTest {
     // region Short-circuit contexts
 
     @Test
-    fun `no api key context matches legacy text`() {
+    fun `no api key context states the facts without instructions`() {
         val expected = """
-            System Context - Hevy Data:
-            - API key: Not configured. The user must add a Hevy API key in Settings to sync workout history.
-            - Instruction: Explain that personalized coaching requires connecting Hevy, then offer general fitness guidance only.
+            - Hevy: not connected. No workout history is available.
+            - Personal coaching needs a Hevy API key, added in Settings. Until then, only general guidance is possible.
         """.trimIndent()
         assertEquals(expected, builder.noApiKeyContext())
     }
 
     @Test
-    fun `zero workout context matches legacy text`() {
+    fun `zero workout context states the facts without instructions`() {
         val expected = """
-            System Context - Hevy Data:
-            - API key: Connected.
-            - Workouts synced: 0. Data may still be downloading — suggest the user pull to refresh or open Settings to sync.
-            - Instruction: Offer general coaching; mention that insights will improve once Hevy workouts sync.
+            - Hevy: connected, 0 workouts synced so far.
+            - Syncing from Settings brings in workout history for personal coaching.
         """.trimIndent()
         assertEquals(expected, builder.zeroWorkoutContext())
     }
@@ -62,7 +60,7 @@ class PromptBuilderTest {
     // region Full training context
 
     @Test
-    fun `full context with profile stats recent sessions renders byte identical output`() {
+    fun `full context renders every section in order`() {
         val output = builder.buildTrainingContext(fullMetricInput())
         assertFalse(output.usesLiveExerciseHistory)
         assertEquals(FULL_METRIC_EXPECTED, output.text)
@@ -107,13 +105,14 @@ class PromptBuilderTest {
                 PromptBuilder.ExerciseHistoryLookup("Bench Press", promptSuccessOutcome())
             )
         )
-        val text = builder.buildTrainingContext(imperial).text
+        val output = builder.buildTrainingContext(imperial)
+        val text = output.text
         assertTrue(text.contains("- Preferred units: Imperial"))
         assertTrue(text.contains("- Total volume (all time): 272175 lbs"))
         assertTrue(text.contains("- Average session volume: 5171 lbs"))
         assertTrue(text.contains("   * Bench Press: 220 lbs 8r | 225 lbs 6r @RPE8.0"))
         assertTrue(text.contains("- Bench Press (Chest): 220 lbs on 2024-01-01"))
-        assertTrue(text.contains("  2024-01-10: best set 225 lbs x 5 reps e1RM 253 lbs"))
+        assertTrue(output.questionContext!!.contains("  2024-01-10: best set 225 lbs x 5 reps e1RM 253 lbs"))
     }
 
     // endregion
@@ -136,7 +135,7 @@ class PromptBuilderTest {
             text.contains(
                 "\nTraining summary:\n" +
                     "- Total volume (all time): 10 kg\n" +
-                    "- Average session volume: 5 kg\n"
+                    "- Average session volume: 5 kg"
             )
         )
         assertFalse(text.contains("4-week volume trend"))
@@ -148,7 +147,7 @@ class PromptBuilderTest {
     // region Exercise history injection
 
     @Test
-    fun `exercise history lookups are injected with live api flag`() {
+    fun `exercise history lookups go in the question context, not the cached context`() {
         val base = fullMetricInput()
         val withLookups = base.copy(
             exerciseHistoryLookups = listOf(
@@ -170,7 +169,7 @@ class PromptBuilderTest {
         val output = builder.buildTrainingContext(withLookups)
         assertTrue(output.usesLiveExerciseHistory)
         val expectedSection = listOf(
-            "Exercise history for this question (from Hevy API):",
+            "Recent history for the lifts in this question:",
             "- Bench Press:",
             "  2024-01-10: best set 102 kg x 5 reps e1RM 115 kg",
             "  2024-01-03: best set 100 kg x 4 reps",
@@ -179,24 +178,15 @@ class PromptBuilderTest {
             "- Squat: history unavailable (request timed out)",
             "- Deadlift: history unavailable (null)"
         ).joinToString("\n")
-        assertTrue(output.text.contains(expectedSection))
+        assertEquals(expectedSection, output.questionContext)
+        assertEquals(builder.buildTrainingContext(base).text, output.text)
     }
 
     @Test
-    fun `history section placed between latest session and health connect`() {
-        val input = fullMetricInput().copy(
-            exerciseHistoryLookups = listOf(
-                PromptBuilder.ExerciseHistoryLookup("Bench Press", promptSuccessOutcome())
-            ),
-            healthConnect = PromptBuilder.HealthConnectInput.Unavailable
-        )
-        val text = builder.buildTrainingContext(input).text
-        val latestIndex = text.indexOf("Latest session (Jan 15")
-        val historyIndex = text.indexOf("Exercise history for this question")
-        val healthIndex = text.indexOf("- Health Connect: not available on this device")
-        val instructionIndex = text.lastIndexOf("Instruction: You are an expert")
-        assertTrue(latestIndex in 0 until historyIndex)
-        assertTrue(historyIndex < healthIndex && healthIndex < instructionIndex)
+    fun `no lookups means no question context`() {
+        val output = builder.buildTrainingContext(fullMetricInput())
+        assertEquals(null, output.questionContext)
+        assertFalse(output.usesLiveExerciseHistory)
     }
 
     @Test
@@ -213,7 +203,7 @@ class PromptBuilderTest {
                 PromptBuilder.ExerciseHistoryLookup("Bench Press", PromptBuilder.ExerciseHistoryOutcome.Success(entries))
             )
         )
-        val text = builder.buildTrainingContext(input).text
+        val text = builder.buildTrainingContext(input).questionContext!!
         assertTrue(text.contains("  2024-01-05: best set 50 kg x 5 reps"))
         assertFalse(text.contains("2024-01-06: best set"))
     }
@@ -285,30 +275,6 @@ class PromptBuilderTest {
 
     // endregion
 
-    // region Truncation
-
-    @Test
-    fun `oversized context is cut at token budget with truncation marker`() {
-        val longRoutineName = "R".repeat(13_000)
-        val input = fullMetricInput().copy(
-            routines = listOf(PromptBuilder.RoutineSection(longRoutineName, listOf("Squat")))
-        )
-        val output = builder.buildTrainingContext(input)
-        val suffix = "\n…[context truncated for on-device token limit]"
-        assertEquals(12_000 + suffix.length, output.text.length)
-        assertTrue(output.text.endsWith(suffix))
-        assertTrue(output.text.startsWith("System Context - Hevy Training Data"))
-    }
-
-    @Test
-    fun `context under budget is never truncated`() {
-        val output = builder.buildTrainingContext(fullMetricInput())
-        assertFalse(output.text.contains("[context truncated"))
-        assertTrue(output.text.length < 12_000)
-    }
-
-    // endregion
-
     // region Query matching
 
     @Test
@@ -332,6 +298,20 @@ class PromptBuilderTest {
         )
         val matches = builder.matchExerciseTemplates("leg day was tough", candidates)
         assertTrue(matches.isEmpty())
+    }
+
+    @Test
+    fun `query words must match whole words of the exercise name`() {
+        val candidates = listOf(
+            PromptBuilder.ExerciseCandidate("Shoulder Press (Dumbbell)", "t6"),
+            PromptBuilder.ExerciseCandidate("Lat Pulldown", "t7"),
+            PromptBuilder.ExerciseCandidate("Squat (Barbell)", "t8")
+        )
+        assertTrue(builder.matchExerciseTemplates("should I train today?", candidates).isEmpty())
+        assertEquals(
+            listOf("Shoulder Press (Dumbbell)", "Squat (Barbell)"),
+            builder.matchExerciseTemplates("how are my squats and shoulder press?", candidates).map { it.name }
+        )
     }
 
     @Test
@@ -442,8 +422,6 @@ class PromptBuilderTest {
     companion object {
         /** Byte-pinned expected output for [fullMetricInput]; mirrors legacy accessor formatting. */
         private val FULL_METRIC_EXPECTED = listOf(
-            "System Context - Hevy Training Data (synced from Hevy API):",
-            "- Data source: Local cache of Hevy workouts; refreshed on app sync.",
             "- Total logged workouts: 42",
             "- Name: Jane Doe",
             "- Preferred units: Metric",
@@ -479,22 +457,14 @@ class PromptBuilderTest {
             "Planned for today:",
             "- Leg Day (High Intensity)",
             "- Evening Walk (planned)",
-            "",
-            "Latest session (Jan 15 — Push Day):",
-            "- Coach note: suggest +2.5% weight or +1 rep on main lifts vs that session when programming progress.",
-            "",
-            "Instruction: You are an expert strength coach. Reference the user's actual Hevy numbers, routines, PRs, and recovery state. Be specific — use exercise names, weights, and dates from above. If asked about data not listed, say what you do have and suggest they log it in Hevy."
-        ).joinToString("\n") + "\n"
+            "- Latest session: 2024-01-15, Push Day"
+        ).joinToString("\n")
 
         private val MINIMAL_EXPECTED = listOf(
-            "System Context - Hevy Training Data (synced from Hevy API):",
-            "- Data source: Local cache of Hevy workouts; refreshed on app sync.",
             "- Total logged workouts: 42",
             "- Name: Athlete",
             "- Preferred units: Metric",
-            "- Weekly frequency goal: 3 sessions",
-            "",
-            "Instruction: You are an expert strength coach. Reference the user's actual Hevy numbers, routines, PRs, and recovery state. Be specific — use exercise names, weights, and dates from above. If asked about data not listed, say what you do have and suggest they log it in Hevy."
-        ).joinToString("\n") + "\n"
+            "- Weekly frequency goal: 3 sessions"
+        ).joinToString("\n")
     }
 }
