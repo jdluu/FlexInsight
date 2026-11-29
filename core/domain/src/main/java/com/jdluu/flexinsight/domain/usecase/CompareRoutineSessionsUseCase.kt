@@ -2,12 +2,12 @@ package com.jdluu.flexinsight.domain.usecase
 
 import com.jdluu.flexinsight.domain.calc.PersonalRecordCalculator
 import com.jdluu.flexinsight.domain.model.RoutineComparison
-import com.jdluu.flexinsight.domain.repository.WorkoutRepository
+import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
 class CompareRoutineSessionsUseCase @Inject constructor(
-    private val workoutRepository: WorkoutRepository
+    private val workoutRepository: WorkoutQueryRepository
 ) {
     suspend operator fun invoke(routineId: String?, routineName: String): RoutineComparison? {
         if (routineId == null) return null

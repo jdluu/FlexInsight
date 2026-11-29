@@ -22,10 +22,8 @@ import com.jdluu.flexinsight.domain.repository.ProfileRepository
 import com.jdluu.flexinsight.domain.repository.RoutineRepository
 import com.jdluu.flexinsight.domain.repository.StatsMutationRepository
 import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
-import com.jdluu.flexinsight.domain.repository.StatsRepository
 import com.jdluu.flexinsight.domain.repository.WorkoutMutationRepository
 import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
-import com.jdluu.flexinsight.domain.repository.WorkoutRepository
 import com.jdluu.flexinsight.domain.sync.HevySyncSource
 import dagger.Module
 import dagger.Provides
@@ -116,18 +114,6 @@ object RepositoryModule {
 
     @Provides
     @Singleton
-    fun provideWorkoutRepository(
-        queryRepository: WorkoutQueryRepository,
-        mutationRepository: WorkoutMutationRepository
-    ): WorkoutRepository {
-        return WorkoutRepositoryImpl(
-            queryRepository = queryRepository,
-            mutationRepository = mutationRepository
-        )
-    }
-
-    @Provides
-    @Singleton
     fun provideRoutineRepository(
         apiKeyManager: ApiKeyManager,
         networkMonitor: NetworkMonitor,
@@ -167,18 +153,6 @@ object RepositoryModule {
             exerciseRepository = exerciseRepository,
             dispatcherProvider = dispatcherProvider,
             cacheStrategy = cacheStrategy
-        )
-    }
-
-    @Provides
-    @Singleton
-    fun provideStatsRepository(
-        queryRepository: StatsQueryRepository,
-        mutationRepository: StatsMutationRepository
-    ): StatsRepository {
-        return StatsRepositoryImpl(
-            queryRepository = queryRepository,
-            mutationRepository = mutationRepository
         )
     }
 

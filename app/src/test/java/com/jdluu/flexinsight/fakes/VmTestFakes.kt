@@ -36,8 +36,10 @@ import com.jdluu.flexinsight.domain.preferences.ApiKeyRepository
 import com.jdluu.flexinsight.domain.repository.ExerciseRepository
 import com.jdluu.flexinsight.domain.repository.ProfileRepository
 import com.jdluu.flexinsight.domain.repository.RoutineRepository
-import com.jdluu.flexinsight.domain.repository.StatsRepository
-import com.jdluu.flexinsight.domain.repository.WorkoutRepository
+import com.jdluu.flexinsight.domain.repository.StatsMutationRepository
+import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
+import com.jdluu.flexinsight.domain.repository.WorkoutMutationRepository
+import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
 import com.jdluu.flexinsight.domain.sync.HevySyncSource
 import com.jdluu.flexinsight.domain.sync.SyncCompleteListener
 import com.jdluu.flexinsight.domain.sync.SyncStatusRepository
@@ -52,9 +54,9 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 
 /**
- * Hand-written scriptable [WorkoutRepository] double for view-model tests.
+ * Hand-written scriptable workout repository double for view-model tests.
  */
-class ScriptableWorkoutRepository : WorkoutRepository {
+class ScriptableWorkoutRepository : WorkoutQueryRepository, WorkoutMutationRepository {
     var recentWorkouts: List<Workout> = emptyList()
     var recentWorkoutsError: Exception? = null
 
@@ -106,9 +108,9 @@ class ScriptableWorkoutRepository : WorkoutRepository {
 }
 
 /**
- * Hand-written scriptable [StatsRepository] double for view-model tests.
+ * Hand-written scriptable stats repository double for view-model tests.
  */
-class ScriptableStatsRepository : StatsRepository {
+class ScriptableStatsRepository : StatsQueryRepository, StatsMutationRepository {
     var workoutStats = TestDefaults.emptyStats
     var workoutStatsResult: SingleWorkoutStats = SingleWorkoutStats(0, 0, 0.0)
     var recentPRs: List<Set> = emptyList()
