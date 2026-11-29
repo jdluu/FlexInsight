@@ -101,6 +101,7 @@ class MainActivity : ComponentActivity() {
 
             FlexInsightTheme(darkTheme = darkTheme) {
                 MainScreen(
+                    needsOnboarding = uiState.needsOnboarding,
                     pendingNewWorkouts = uiState.pendingNewWorkouts,
                     pendingDeletedWorkouts = uiState.pendingDeletedWorkouts,
                     onNewWorkoutsAnnounced = mainViewModel::onNewWorkoutsAnnounced,
@@ -114,6 +115,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MainScreen(
+    needsOnboarding: Boolean?,
     pendingNewWorkouts: Int,
     pendingDeletedWorkouts: Int,
     onNewWorkoutsAnnounced: () -> Unit,
@@ -202,10 +204,14 @@ fun MainScreen(
                 }
             }
         ) { innerPadding ->
-            FlexAppNavigation(
-                navController = navController,
-                modifier = Modifier.padding(innerPadding)
-            )
+            // Wait for storage before choosing the first screen, so setup never flashes the dashboard.
+            if (needsOnboarding != null) {
+                FlexAppNavigation(
+                    navController = navController,
+                    needsOnboarding = needsOnboarding,
+                    modifier = Modifier.padding(innerPadding)
+                )
+            }
         }
     }
 }
