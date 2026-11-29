@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.ai.InsightPrompts
 import com.jdluu.flexinsight.domain.ai.AiTask
 import com.jdluu.flexinsight.domain.ai.AiPrompt
 import androidx.lifecycle.ViewModel
@@ -200,19 +201,27 @@ class HistoryViewModel @Inject constructor(
 
             _uiState.update { it.copy(routineComparison = routineComparison) }
 
-            generateTrendAnalysis(stats, count)
+            generateTrendAnalysis(count, comparisonData)
         }
     }
 
-    private suspend fun generateTrendAnalysis(stats: WorkoutStats, count: Int) {
-        if (!aiClient.isAvailable()) return
+    private suspend fun generateTrendAnalysis(count: Int, comparison: ComparisonData?) {
+        // Without a month to compare there is nothing the totals on screen do not already say.
+        if (comparison == null || !aiClient.isAvailable()) return
         if (_uiState.value.aiTrendAnalysis != null) return
 
         _uiState.update { it.copy(isGeneratingTrend = true) }
 
-        val prompt = "## Task\nSummarize this lifter's training consistency in one factual sentence.\n\n" +
-                "## Data\n- Workouts logged: $count\n" +
-                "- Total volume: ${(stats.totalVolume / 1000).toInt()}k kg"
+        val prompt = InsightPrompts.monthlyProgress(
+            totalWorkouts = count,
+            currentMonth = comparison.currentPeriodLabel,
+            previousMonth = comparison.previousPeriodLabel,
+            workoutsCurrent = comparison.totalWorkoutsCurrent,
+            workoutsPrevious = comparison.totalWorkoutsPrevious,
+            volumeKgCurrent = comparison.totalVolumeCurrent,
+            volumeKgPrevious = comparison.totalVolumePrevious,
+            metric = userPreferences.getUnits() == UserPreferencesRepository.Defaults.METRIC
+        )
 
         val result = aiClient.generate(AiPrompt(prompt, AiTask.INSIGHT))
 

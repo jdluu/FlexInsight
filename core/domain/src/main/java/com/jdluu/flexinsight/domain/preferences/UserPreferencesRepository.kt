@@ -52,6 +52,8 @@ interface UserPreferencesRepository {
         const val WEEKLY_GOAL = 5
         const val THEME = "System"
         const val UNITS = "Imperial"
+        /** The stored value of [unitsFlow] for kilograms; anything else means pounds. */
+        const val METRIC = "Metric"
         const val NOTIFICATIONS_ENABLED = true
         const val RECOVERY_MOOD = 7.5f
         const val MAX_RECOVERY_MOOD = 10f
