@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.jdluu.flexinsight.domain.sync.SyncStatusRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -23,19 +24,19 @@ private val Context.syncDataStore: DataStore<Preferences> by preferencesDataStor
 @Singleton
 class SyncPreferencesManager @Inject constructor(
     @ApplicationContext private val context: Context
-) {
+) : SyncStatusRepository {
     private val lastSyncAt = longPreferencesKey("last_sync_at")
     private val lastKnownWorkoutCount = intPreferencesKey("last_known_workout_count")
     private val pendingNewWorkouts = intPreferencesKey("pending_new_workouts")
     private val pendingDeletedWorkouts = intPreferencesKey("pending_deleted_workouts")
 
-    val lastSyncAtFlow: Flow<Long?> = context.syncDataStore.data.map { it[lastSyncAt] }
+    override val lastSyncAtFlow: Flow<Long?> = context.syncDataStore.data.map { it[lastSyncAt] }
 
-    val pendingNewWorkoutsFlow: Flow<Int> = context.syncDataStore.data.map {
+    override val pendingNewWorkoutsFlow: Flow<Int> = context.syncDataStore.data.map {
         it[pendingNewWorkouts] ?: 0
     }
 
-    val pendingDeletedWorkoutsFlow: Flow<Int> = context.syncDataStore.data.map {
+    override val pendingDeletedWorkoutsFlow: Flow<Int> = context.syncDataStore.data.map {
         it[pendingDeletedWorkouts] ?: 0
     }
 
@@ -53,7 +54,7 @@ class SyncPreferencesManager @Inject constructor(
         }
     }
 
-    suspend fun clearPendingNewWorkouts() {
+    override suspend fun clearPendingNewWorkouts() {
         context.syncDataStore.edit { it[pendingNewWorkouts] = 0 }
     }
 
@@ -63,7 +64,7 @@ class SyncPreferencesManager @Inject constructor(
         }
     }
 
-    suspend fun clearPendingDeletedWorkouts() {
+    override suspend fun clearPendingDeletedWorkouts() {
         context.syncDataStore.edit { it[pendingDeletedWorkouts] = 0 }
     }
 

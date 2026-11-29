@@ -11,15 +11,15 @@ import com.jdluu.flexinsight.domain.model.WorkoutStats
 import com.jdluu.flexinsight.domain.model.WeeklyProgress
 import com.jdluu.flexinsight.domain.model.SingleWorkoutStats
 import com.jdluu.flexinsight.domain.model.ProfileInfo
+import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import com.jdluu.flexinsight.domain.repository.ProfileRepository
 import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
 import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
 import com.jdluu.flexinsight.core.network.NetworkMonitor
 import com.jdluu.flexinsight.core.network.NetworkState
-import com.jdluu.flexinsight.data.preferences.SyncPreferencesManager
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
-import com.jdluu.flexinsight.data.sync.HevySyncSource
-import com.jdluu.flexinsight.data.sync.SyncCoordinator
+import com.jdluu.flexinsight.domain.sync.HevySyncSource
+import com.jdluu.flexinsight.domain.sync.SyncCompleteListener
+import com.jdluu.flexinsight.domain.sync.SyncStatusRepository
 import com.jdluu.flexinsight.widget.WidgetUpdater
 import com.jdluu.flexinsight.domain.calc.RecoveryScoreCalculator
 import com.jdluu.flexinsight.domain.model.DeloadAlert
@@ -75,15 +75,15 @@ class DashboardViewModel @Inject constructor(
     private val profileRepository: ProfileRepository,
     private val hevySyncSource: HevySyncSource,
     private val networkMonitor: NetworkMonitor,
-    private val userPreferencesManager: UserPreferencesManager,
+    private val userPreferences: UserPreferencesRepository,
     private val aiClient: FlexAIClient,
     private val getWorkoutStatsUseCase: com.jdluu.flexinsight.domain.usecase.GetWorkoutStatsUseCase,
     private val getWeeklyProgressUseCase: com.jdluu.flexinsight.domain.usecase.GetWeeklyProgressUseCase,
     private val getMuscleRecoveryUseCase: com.jdluu.flexinsight.domain.usecase.GetMuscleRecoveryUseCase,
     private val calculateTrainingLoadUseCase: CalculateTrainingLoadUseCase,
     private val detectDeloadUseCase: DetectDeloadUseCase,
-    private val syncPreferencesManager: SyncPreferencesManager,
-    private val syncCoordinator: SyncCoordinator,
+    private val syncStatusRepository: SyncStatusRepository,
+    private val syncCompleteListener: SyncCompleteListener,
     private val widgetUpdater: WidgetUpdater
 ) : ViewModel() {
 
@@ -100,13 +100,13 @@ class DashboardViewModel @Inject constructor(
 
         // Collect units preference
         viewModelScope.launch {
-            userPreferencesManager.unitsFlow.collect { units ->
+            userPreferences.unitsFlow.collect { units ->
                 _uiState.update { it.copy(units = units) }
             }
         }
 
         viewModelScope.launch {
-            syncPreferencesManager.lastSyncAtFlow.collect { lastSync ->
+            syncStatusRepository.lastSyncAtFlow.collect { lastSync ->
                 _uiState.update { it.copy(lastSyncAt = lastSync) }
             }
         }
@@ -115,7 +115,7 @@ class DashboardViewModel @Inject constructor(
         // reload so the dashboard never keeps showing pre-sync numbers. The first emission is
         // the stored value and is covered by the initial load below.
         viewModelScope.launch {
-            syncPreferencesManager.lastSyncAtFlow
+            syncStatusRepository.lastSyncAtFlow
                 .distinctUntilChanged()
                 .drop(1)
                 .collect { loadDashboardData() }
@@ -219,7 +219,7 @@ class DashboardViewModel @Inject constructor(
 
                         val weeklyGoalDeferred = async {
                             runCatching {
-                                val goalTarget = userPreferencesManager.getWeeklyGoal()
+                                val goalTarget = userPreferences.getWeeklyGoal()
                                 statsQueryRepository.getWeeklyGoalProgress(goalTarget)
                             }.getOrNull()
                         }
@@ -318,7 +318,7 @@ class DashboardViewModel @Inject constructor(
                 when (val result = hevySyncSource.syncAll()) {
                     is com.jdluu.flexinsight.core.errors.Result.Success -> {
                         // Records lastSyncAt, which triggers the reload collected in init.
-                        syncCoordinator.onSyncComplete()
+                        syncCompleteListener.onSyncComplete()
                     }
                     is com.jdluu.flexinsight.core.errors.Result.Error -> {
                         // Part of a sync can fail (one endpoint) after workouts were saved, so

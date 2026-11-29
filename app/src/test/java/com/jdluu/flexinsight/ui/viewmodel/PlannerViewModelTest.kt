@@ -1,22 +1,19 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.TurbineTestContext
 import app.cash.turbine.test
 import com.jdluu.flexinsight.TestApplication
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.Result
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
 import com.jdluu.flexinsight.domain.model.DayInfo
 import com.jdluu.flexinsight.domain.model.PlannedWorkout
 import com.jdluu.flexinsight.domain.model.VolumeBalance
+import com.jdluu.flexinsight.fakes.FakeUserPreferencesRepository
 import com.jdluu.flexinsight.fakes.OneShotFakeAiClient
 import com.jdluu.flexinsight.fakes.ScriptableExerciseRepository
 import com.jdluu.flexinsight.fakes.ScriptableRoutineRepository
 import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
 import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
-import com.jdluu.flexinsight.fakes.resetForTests
 import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
 import io.mockk.unmockkAll
@@ -51,7 +48,7 @@ class PlannerViewModelTest {
     private lateinit var workoutRepository: ScriptableWorkoutRepository
     private lateinit var routineRepository: ScriptableRoutineRepository
     private lateinit var exerciseRepository: ScriptableExerciseRepository
-    private lateinit var userPreferences: UserPreferencesManager
+    private lateinit var userPreferences: FakeUserPreferencesRepository
     private lateinit var aiClient: OneShotFakeAiClient
 
     /** Backing store behind statsRepository.plannedForDay so reloads observe mutations. */
@@ -68,8 +65,7 @@ class PlannerViewModelTest {
         routineRepository = ScriptableRoutineRepository()
         exerciseRepository = ScriptableExerciseRepository()
         aiClient = OneShotFakeAiClient(available = false)
-        userPreferences = UserPreferencesManager(ApplicationProvider.getApplicationContext<Context>())
-        kotlinx.coroutines.runBlocking { userPreferences.resetForTests() }
+        userPreferences = FakeUserPreferencesRepository()
 
         statsRepository.weekCalendar = listOf(
             DayInfo("Mon", 1, todayStart - dayMs, hasWorkout = true, isCompleted = true, workoutCount = 1),
@@ -95,7 +91,7 @@ class PlannerViewModelTest {
             routineRepository = routineRepository,
             exerciseRepository = exerciseRepository,
             aiClient = aiClient,
-            userPreferencesManager = userPreferences
+            userPreferences = userPreferences
         )
     )
 

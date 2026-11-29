@@ -8,9 +8,9 @@ import com.jdluu.flexinsight.core.dispatchers.DispatcherProvider
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.core.logger.AppLogger
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
 import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
+import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import com.google.mlkit.genai.common.DownloadStatus
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.GenAiException
@@ -37,7 +37,7 @@ import javax.inject.Singleton
 @Singleton
 class GeminiNanoClient @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val userPreferencesManager: UserPreferencesManager,
+    private val userPreferences: UserPreferencesRepository,
     private val dispatcherProvider: DispatcherProvider
 ) : FlexAIClient {
 
@@ -53,7 +53,7 @@ class GeminiNanoClient @Inject constructor(
      * Real Gemini Nano behavior must be validated on a supported physical device.
      */
     private suspend fun isForceAiEnabled(): Boolean =
-        BuildConfig.DEBUG && userPreferencesManager.getForceAiEnable()
+        BuildConfig.DEBUG && userPreferences.getForceAiEnable()
 
     override suspend fun isAvailable(): Boolean {
         if (isForceAiEnabled()) return true

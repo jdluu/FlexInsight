@@ -10,6 +10,7 @@ import com.jdluu.flexinsight.domain.usecase.CompareRoutineSessionsUseCase
 import com.jdluu.flexinsight.domain.usecase.GetPRDetailsUseCase
 import com.jdluu.flexinsight.domain.usecase.GetWeeklyProgressUseCase
 import com.jdluu.flexinsight.domain.usecase.GetWorkoutStatsUseCase
+import com.jdluu.flexinsight.fakes.FakeUserPreferencesRepository
 import com.jdluu.flexinsight.fakes.FakeWorkoutRepository
 import com.jdluu.flexinsight.fakes.OneShotFakeAiClient
 import com.jdluu.flexinsight.fakes.ScriptableExerciseRepository
@@ -17,13 +18,9 @@ import com.jdluu.flexinsight.fakes.ScriptableProfileRepository
 import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
 import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
 import com.jdluu.flexinsight.fakes.TestDefaults
-import com.jdluu.flexinsight.fakes.resetForTests
 import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
-import androidx.test.core.app.ApplicationProvider
-import android.content.Context
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
 import io.mockk.unmockkAll
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
@@ -54,7 +51,7 @@ class HistoryViewModelTest {
     private lateinit var exerciseRepository: ScriptableExerciseRepository
     private lateinit var profileRepository: ScriptableProfileRepository
     private lateinit var comparisonWorkoutRepository: FakeWorkoutRepository
-    private lateinit var userPreferences: UserPreferencesManager
+    private lateinit var userPreferences: FakeUserPreferencesRepository
     private lateinit var aiClient: OneShotFakeAiClient
 
     private val now = System.currentTimeMillis()
@@ -111,8 +108,7 @@ class HistoryViewModelTest {
         }
 
         aiClient = OneShotFakeAiClient(available = false)
-        userPreferences = UserPreferencesManager(ApplicationProvider.getApplicationContext<Context>())
-        kotlinx.coroutines.runBlocking { userPreferences.resetForTests() }
+        userPreferences = FakeUserPreferencesRepository()
     }
 
     @After
@@ -126,7 +122,7 @@ class HistoryViewModelTest {
             statsQueryRepository = statsRepository,
             exerciseRepository = exerciseRepository,
             profileRepository = profileRepository,
-            userPreferencesManager = userPreferences,
+            userPreferences = userPreferences,
             aiClient = aiClient,
             getWorkoutStatsUseCase = GetWorkoutStatsUseCase(statsRepository),
             getPRDetailsUseCase = GetPRDetailsUseCase(statsRepository),

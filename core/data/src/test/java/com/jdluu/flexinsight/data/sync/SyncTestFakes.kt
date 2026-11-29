@@ -7,6 +7,7 @@ import com.jdluu.flexinsight.domain.model.Exercise
 import com.jdluu.flexinsight.domain.model.Set
 import com.jdluu.flexinsight.domain.model.Workout
 import com.jdluu.flexinsight.domain.repository.WorkoutRepository
+import com.jdluu.flexinsight.domain.sync.HevySyncSource
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.flow.Flow

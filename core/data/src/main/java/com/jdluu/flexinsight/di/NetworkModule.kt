@@ -6,6 +6,7 @@ import com.jdluu.flexinsight.core.network.NetworkMonitor
 import com.jdluu.flexinsight.data.api.FlexApiClient
 import com.jdluu.flexinsight.data.preferences.ApiKeyManager
 import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
+import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -31,7 +32,7 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideUserPreferencesManager(@ApplicationContext context: Context): UserPreferencesManager {
+    fun provideUserPreferences(@ApplicationContext context: Context): UserPreferencesRepository {
         return UserPreferencesManager(context)
     }
 

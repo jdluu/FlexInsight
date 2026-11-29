@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.jdluu.flexinsight.core.dispatchers.DispatcherProvider
 import com.jdluu.flexinsight.core.logger.AppLogger
+import com.jdluu.flexinsight.domain.preferences.ApiKeyRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -113,14 +114,6 @@ class AndroidKeystoreAesGcmCipher(
 }
 
 /**
- * Read-only view of Hevy API key availability, for callers that only need to
- * check connectivity status (e.g. AI Trainer pre-chat sync).
- */
-interface ApiKeyStatusSource {
-    suspend fun hasApiKey(): Boolean
-}
-
-/**
  * Stores the Hevy API key encrypted with Android Keystore AES-GCM inside DataStore.
  * Migrates plaintext keys from the legacy DataStore on first access.
  */
@@ -129,7 +122,7 @@ class ApiKeyManager @Inject constructor(
     private val context: Context,
     private val dispatcherProvider: DispatcherProvider,
     private val cipher: SecretKeyCipher = AndroidKeystoreAesGcmCipher()
-) : ApiKeyStatusSource {
+) : ApiKeyRepository {
 
     private val encryptedKeyPref = stringPreferencesKey(ENCRYPTED_API_KEY)
     private val legacyKeyPref = stringPreferencesKey(LEGACY_API_KEY)
@@ -137,7 +130,7 @@ class ApiKeyManager @Inject constructor(
     @Volatile
     private var migrationChecked = false
 
-    val apiKeyFlow: Flow<String?> = context.secureApiKeyDataStore.data
+    override val apiKeyFlow: Flow<String?> = context.secureApiKeyDataStore.data
         .map { preferences ->
             preferences[encryptedKeyPref]
                 ?.takeIf { it.isNotBlank() }
@@ -147,14 +140,14 @@ class ApiKeyManager @Inject constructor(
         .flowOn(dispatcherProvider.io)
         .distinctUntilChanged()
 
-    suspend fun getApiKey(): String? {
+    override suspend fun getApiKey(): String? {
         migrateFromLegacyIfNeeded()
         return withContext(dispatcherProvider.io) {
             apiKeyFlow.first()
         }
     }
 
-    suspend fun saveApiKey(apiKey: String) {
+    override suspend fun saveApiKey(apiKey: String) {
         withContext(dispatcherProvider.io) {
             val encrypted = cipher.encrypt(apiKey)
             context.secureApiKeyDataStore.edit { preferences ->
@@ -167,7 +160,7 @@ class ApiKeyManager @Inject constructor(
         }
     }
 
-    suspend fun clearApiKey() {
+    override suspend fun clearApiKey() {
         withContext(dispatcherProvider.io) {
             context.secureApiKeyDataStore.edit { preferences ->
                 preferences.remove(encryptedKeyPref)
@@ -182,7 +175,7 @@ class ApiKeyManager @Inject constructor(
 
     override suspend fun hasApiKey(): Boolean = !getApiKey().isNullOrBlank()
 
-    fun isValidApiKeyFormat(apiKey: String): Boolean {
+    override fun isValidApiKeyFormat(apiKey: String): Boolean {
         return apiKey.isNotBlank() && apiKey.length >= 10
     }
 

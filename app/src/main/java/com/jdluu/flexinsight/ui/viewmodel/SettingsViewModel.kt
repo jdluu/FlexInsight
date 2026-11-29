@@ -6,13 +6,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.core.errors.ErrorHandler
 import com.jdluu.flexinsight.core.logger.AppLogger
-import com.jdluu.flexinsight.data.cache.CacheCleaner
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
-import com.jdluu.flexinsight.data.sync.HevySyncSource
-import com.jdluu.flexinsight.data.sync.SyncCoordinator
+import com.jdluu.flexinsight.domain.cache.CacheCleaner
 import com.jdluu.flexinsight.domain.health.HealthConnectDataSource
 import com.jdluu.flexinsight.domain.model.ProfileInfo
+import com.jdluu.flexinsight.domain.preferences.ApiKeyRepository
+import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import com.jdluu.flexinsight.domain.repository.ProfileRepository
+import com.jdluu.flexinsight.domain.sync.HevySyncSource
+import com.jdluu.flexinsight.domain.sync.SyncCompleteListener
 import com.jdluu.flexinsight.domain.usecase.ExportCoachReportUseCase
 import com.jdluu.flexinsight.core.network.NetworkMonitor
 import com.jdluu.flexinsight.core.network.NetworkState
@@ -64,11 +65,11 @@ class SettingsViewModel @Inject constructor(
     private val profileRepository: ProfileRepository,
     private val hevySyncSource: HevySyncSource,
     private val cacheCleaner: CacheCleaner,
-    private val userPreferencesManager: UserPreferencesManager,
-    private val apiKeyManager: com.jdluu.flexinsight.data.preferences.ApiKeyManager,
+    private val userPreferences: UserPreferencesRepository,
+    private val apiKeyRepository: ApiKeyRepository,
     private val networkMonitor: NetworkMonitor,
     private val healthConnectRepository: HealthConnectDataSource,
-    private val syncCoordinator: SyncCoordinator,
+    private val syncCompleteListener: SyncCompleteListener,
     private val exportCoachReportUseCase: ExportCoachReportUseCase,
     private val aiClient: FlexAIClient
 ) : ViewModel() {
@@ -87,25 +88,25 @@ class SettingsViewModel @Inject constructor(
             loadSettingsData()
 
             // Observe API key changes
-            apiKeyManager.apiKeyFlow.collect { key ->
+            apiKeyRepository.apiKeyFlow.collect { key ->
                 _uiState.update { it.copy(apiKey = key) }
             }
         }
 
         viewModelScope.launch {
-            userPreferencesManager.forceAiEnableFlow.collect { enabled ->
+            userPreferences.forceAiEnableFlow.collect { enabled ->
                 _uiState.update { it.copy(forceAiEnable = enabled) }
             }
         }
 
         viewModelScope.launch {
-            userPreferencesManager.viewOnlyModeFlow.collect { enabled ->
+            userPreferences.viewOnlyModeFlow.collect { enabled ->
                 _uiState.update { it.copy(viewOnlyMode = enabled) }
             }
         }
 
         viewModelScope.launch {
-            userPreferencesManager.healthConnectEnabledFlow.collect { enabled ->
+            userPreferences.healthConnectEnabledFlow.collect { enabled ->
                 _uiState.update { it.copy(healthConnectEnabled = enabled) }
             }
         }
@@ -128,52 +129,52 @@ class SettingsViewModel @Inject constructor(
 
                 // Load preferences
                 val weeklyGoal = try {
-                    userPreferencesManager.getWeeklyGoal()
+                    userPreferences.getWeeklyGoal()
                 } catch (e: Exception) {
                     AppLogger.e("Failed to load weekly goal", e, TAG)
                     5
                 }
 
                 val theme = try {
-                    userPreferencesManager.getTheme()
+                    userPreferences.getTheme()
                 } catch (e: Exception) {
                     AppLogger.e("Failed to load theme preference", e, TAG)
                     "System"
                 }
 
                 val units = try {
-                    userPreferencesManager.getUnits()
+                    userPreferences.getUnits()
                 } catch (e: Exception) {
                     AppLogger.e("Failed to load units preference", e, TAG)
                     "Imperial"
                 }
 
                 val forceAi = try {
-                    userPreferencesManager.getForceAiEnable()
+                    userPreferences.getForceAiEnable()
                 } catch (e: Exception) {
                     AppLogger.e("Failed to load force AI preference", e, TAG)
                     false
                 }
 
                 val notifications = try {
-                    userPreferencesManager.getNotificationsEnabled()
+                    userPreferences.getNotificationsEnabled()
                 } catch (e: Exception) {
                     AppLogger.e("Failed to load notifications preference", e, TAG)
                     true
                 }
 
                 val viewOnlyMode = try {
-                    userPreferencesManager.getViewOnlyMode()
+                    userPreferences.getViewOnlyMode()
                 } catch (e: Exception) {
                     AppLogger.e("Failed to load view-only preference", e, TAG)
                     true
                 }
 
-                val healthEnabled = userPreferencesManager.getHealthConnectEnabled()
-                val healthWrite = userPreferencesManager.getHealthConnectWriteEnabled()
+                val healthEnabled = userPreferences.getHealthConnectEnabled()
+                val healthWrite = userPreferences.getHealthConnectWriteEnabled()
 
                 val displayName = try {
-                    userPreferencesManager.getDisplayName()
+                    userPreferences.getDisplayName()
                 } catch (e: Exception) {
                     AppLogger.e("Failed to load display name", e, TAG)
                     null
@@ -230,7 +231,7 @@ class SettingsViewModel @Inject constructor(
                 _uiState.update { it.copy(syncState = LoadingState.Loading, syncError = null) }
                 when (val result = hevySyncSource.syncAll()) {
                     is com.jdluu.flexinsight.core.errors.Result.Success -> {
-                        syncCoordinator.onSyncComplete()
+                        syncCompleteListener.onSyncComplete()
                         _uiState.update { it.copy(syncState = LoadingState.Success, syncError = null) }
                     }
                     is com.jdluu.flexinsight.core.errors.Result.Error -> {
@@ -260,7 +261,7 @@ class SettingsViewModel @Inject constructor(
     fun updateWeeklyGoal(goal: Int) {
         viewModelScope.launch {
             try {
-                userPreferencesManager.setWeeklyGoal(goal)
+                userPreferences.setWeeklyGoal(goal)
                 _uiState.update { it.copy(weeklyGoal = goal) }
             } catch (e: Exception) {
                 val apiError = ErrorHandler.handleError(e)
@@ -277,7 +278,7 @@ class SettingsViewModel @Inject constructor(
         safeLaunch(onError = { apiError ->
             _uiState.update { it.copy(error = UiError.fromApiError(apiError)) }
         }) {
-            userPreferencesManager.setTheme(theme)
+            userPreferences.setTheme(theme)
             _uiState.update { it.copy(theme = theme) }
         }
     }
@@ -286,7 +287,7 @@ class SettingsViewModel @Inject constructor(
         safeLaunch(onError = { apiError ->
             _uiState.update { it.copy(error = UiError.fromApiError(apiError)) }
         }) {
-            userPreferencesManager.setUnits(units)
+            userPreferences.setUnits(units)
             _uiState.update { it.copy(units = units) }
         }
     }
@@ -295,7 +296,7 @@ class SettingsViewModel @Inject constructor(
         safeLaunch(onError = { apiError ->
             _uiState.update { it.copy(error = UiError.fromApiError(apiError)) }
         }) {
-            userPreferencesManager.setForceAiEnable(enabled)
+            userPreferences.setForceAiEnable(enabled)
             _uiState.update { it.copy(forceAiEnable = enabled) }
         }
     }
@@ -304,7 +305,7 @@ class SettingsViewModel @Inject constructor(
         safeLaunch(onError = { apiError ->
             _uiState.update { it.copy(error = UiError.fromApiError(apiError)) }
         }) {
-            userPreferencesManager.setNotificationsEnabled(enabled)
+            userPreferences.setNotificationsEnabled(enabled)
             _uiState.update { it.copy(notificationsEnabled = enabled) }
         }
     }
@@ -316,7 +317,7 @@ class SettingsViewModel @Inject constructor(
         safeLaunch(onError = { apiError ->
             _uiState.update { it.copy(error = UiError.fromApiError(apiError)) }
         }) {
-            userPreferencesManager.setViewOnlyMode(viewOnly)
+            userPreferences.setViewOnlyMode(viewOnly)
             _uiState.update { it.copy(viewOnlyMode = viewOnly) }
         }
     }
@@ -334,7 +335,7 @@ class SettingsViewModel @Inject constructor(
         safeLaunch(onError = { apiError ->
             _uiState.update { it.copy(error = UiError.fromApiError(apiError)) }
         }) {
-            userPreferencesManager.setDisplayName(name)
+            userPreferences.setDisplayName(name)
             // Update local state immediately for responsiveness
             _uiState.update { state ->
                 val currentProfile = state.profileInfo
@@ -356,10 +357,10 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun validateAndSaveApiKey(key: String, onSuccess: () -> Unit = {}) {
-        if (apiKeyManager.isValidApiKeyFormat(key)) {
+        if (apiKeyRepository.isValidApiKeyFormat(key)) {
             viewModelScope.launch {
                 try {
-                    apiKeyManager.saveApiKey(key)
+                    apiKeyRepository.saveApiKey(key)
                     _uiState.update { it.copy(apiKey = key, apiKeyError = null) }
                     refresh()
                     onSuccess()
@@ -379,14 +380,14 @@ class SettingsViewModel @Inject constructor(
 
     fun setHealthConnectEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            userPreferencesManager.setHealthConnectEnabled(enabled)
+            userPreferences.setHealthConnectEnabled(enabled)
             _uiState.update { it.copy(healthConnectEnabled = enabled) }
         }
     }
 
     fun setHealthConnectWriteEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            userPreferencesManager.setHealthConnectWriteEnabled(enabled)
+            userPreferences.setHealthConnectWriteEnabled(enabled)
             _uiState.update { it.copy(healthConnectWriteEnabled = enabled) }
         }
     }
@@ -399,19 +400,19 @@ class SettingsViewModel @Inject constructor(
 
     fun completeOnboarding() {
         viewModelScope.launch {
-            userPreferencesManager.setOnboardingComplete(true)
-            userPreferencesManager.setOnboardingStep(4)
+            userPreferences.setOnboardingComplete(true)
+            userPreferences.setOnboardingStep(4)
         }
     }
 
     fun setOnboardingStep(step: Int) {
-        viewModelScope.launch { userPreferencesManager.setOnboardingStep(step) }
+        viewModelScope.launch { userPreferences.setOnboardingStep(step) }
     }
 
-    suspend fun getOnboardingStep(): Int = userPreferencesManager.getOnboardingStep()
+    suspend fun getOnboardingStep(): Int = userPreferences.getOnboardingStep()
 
     suspend fun isOnboardingComplete(): Boolean =
-        userPreferencesManager.onboardingCompleteFlow.first()
+        userPreferences.onboardingCompleteFlow.first()
 
     companion object {
         private const val TAG = "SettingsViewModel"

@@ -9,13 +9,15 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
+import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository.Defaults
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.userPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(name = "user_preferences")
 
-class UserPreferencesManager(private val context: Context) {
+class UserPreferencesManager(private val context: Context) : UserPreferencesRepository {
     companion object {
         private val WEEKLY_GOAL = intPreferencesKey("weekly_goal")
         private val THEME = stringPreferencesKey("theme")
@@ -27,26 +29,20 @@ class UserPreferencesManager(private val context: Context) {
         private val ONBOARDING_STEP = intPreferencesKey("onboarding_step")
         private val RECOVERY_MOOD = floatPreferencesKey("recovery_mood")
         private val RECOVERY_NOTES = stringPreferencesKey("recovery_notes")
-
-        private const val DEFAULT_WEEKLY_GOAL = 5
-        private const val DEFAULT_RECOVERY_MOOD = 7.5f
-        private const val DEFAULT_THEME = "System"
-        private const val DEFAULT_UNITS = "Imperial"
-        private const val DEFAULT_VIEW_ONLY_MODE = true
     }
 
     /**
      * Get weekly goal preference
      */
-    val weeklyGoalFlow: Flow<Int> = context.userPreferencesDataStore.data.map { preferences ->
-        preferences[WEEKLY_GOAL] ?: DEFAULT_WEEKLY_GOAL
+    override val weeklyGoalFlow: Flow<Int> = context.userPreferencesDataStore.data.map { preferences ->
+        preferences[WEEKLY_GOAL] ?: Defaults.WEEKLY_GOAL
     }
 
-    suspend fun getWeeklyGoal(): Int {
+    override suspend fun getWeeklyGoal(): Int {
         return weeklyGoalFlow.first()
     }
 
-    suspend fun setWeeklyGoal(goal: Int) {
+    override suspend fun setWeeklyGoal(goal: Int) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[WEEKLY_GOAL] = goal
         }
@@ -55,15 +51,15 @@ class UserPreferencesManager(private val context: Context) {
     /**
      * Get theme preference
      */
-    val themeFlow: Flow<String> = context.userPreferencesDataStore.data.map { preferences ->
-        preferences[THEME] ?: DEFAULT_THEME
+    override val themeFlow: Flow<String> = context.userPreferencesDataStore.data.map { preferences ->
+        preferences[THEME] ?: Defaults.THEME
     }
 
-    suspend fun getTheme(): String {
+    override suspend fun getTheme(): String {
         return themeFlow.first()
     }
 
-    suspend fun setTheme(theme: String) {
+    override suspend fun setTheme(theme: String) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[THEME] = theme
         }
@@ -72,15 +68,15 @@ class UserPreferencesManager(private val context: Context) {
     /**
      * Get units preference
      */
-    val unitsFlow: Flow<String> = context.userPreferencesDataStore.data.map { preferences ->
-        preferences[UNITS] ?: DEFAULT_UNITS
+    override val unitsFlow: Flow<String> = context.userPreferencesDataStore.data.map { preferences ->
+        preferences[UNITS] ?: Defaults.UNITS
     }
 
-    suspend fun getUnits(): String {
+    override suspend fun getUnits(): String {
         return unitsFlow.first()
     }
 
-    suspend fun setUnits(units: String) {
+    override suspend fun setUnits(units: String) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[UNITS] = units
         }
@@ -90,15 +86,15 @@ class UserPreferencesManager(private val context: Context) {
      * View-only mode: when true (default), FlexInsight does not write to Hevy (complete, reschedule, save routine).
      * Users should edit in the Hevy app unless they explicitly disable this setting.
      */
-    val viewOnlyModeFlow: Flow<Boolean> = context.userPreferencesDataStore.data.map { preferences ->
-        preferences[VIEW_ONLY_MODE] ?: DEFAULT_VIEW_ONLY_MODE
+    override val viewOnlyModeFlow: Flow<Boolean> = context.userPreferencesDataStore.data.map { preferences ->
+        preferences[VIEW_ONLY_MODE] ?: Defaults.VIEW_ONLY_MODE
     }
 
-    suspend fun getViewOnlyMode(): Boolean {
+    override suspend fun getViewOnlyMode(): Boolean {
         return viewOnlyModeFlow.first()
     }
 
-    suspend fun setViewOnlyMode(enabled: Boolean) {
+    override suspend fun setViewOnlyMode(enabled: Boolean) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[VIEW_ONLY_MODE] = enabled
         }
@@ -109,15 +105,15 @@ class UserPreferencesManager(private val context: Context) {
      */
     private val DISPLAY_NAME = stringPreferencesKey("display_name")
 
-    val displayNameFlow: Flow<String?> = context.userPreferencesDataStore.data.map { preferences ->
+    override val displayNameFlow: Flow<String?> = context.userPreferencesDataStore.data.map { preferences ->
         preferences[DISPLAY_NAME]
     }
 
-    suspend fun getDisplayName(): String? {
+    override suspend fun getDisplayName(): String? {
         return displayNameFlow.first()
     }
 
-    suspend fun setDisplayName(name: String) {
+    override suspend fun setDisplayName(name: String) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[DISPLAY_NAME] = name
         }
@@ -128,15 +124,15 @@ class UserPreferencesManager(private val context: Context) {
      */
     private val FORCE_AI_ENABLE = booleanPreferencesKey("force_ai_enable")
 
-    val forceAiEnableFlow: Flow<Boolean> = context.userPreferencesDataStore.data.map { preferences ->
+    override val forceAiEnableFlow: Flow<Boolean> = context.userPreferencesDataStore.data.map { preferences ->
         preferences[FORCE_AI_ENABLE] ?: false
     }
 
-    suspend fun getForceAiEnable(): Boolean {
+    override suspend fun getForceAiEnable(): Boolean {
         return forceAiEnableFlow.first()
     }
 
-    suspend fun setForceAiEnable(enabled: Boolean) {
+    override suspend fun setForceAiEnable(enabled: Boolean) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[FORCE_AI_ENABLE] = enabled
         }
@@ -147,67 +143,67 @@ class UserPreferencesManager(private val context: Context) {
      */
     private val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
 
-    val notificationsEnabledFlow: Flow<Boolean> = context.userPreferencesDataStore.data.map { preferences ->
-        preferences[NOTIFICATIONS_ENABLED] ?: true
+    override val notificationsEnabledFlow: Flow<Boolean> = context.userPreferencesDataStore.data.map { preferences ->
+        preferences[NOTIFICATIONS_ENABLED] ?: Defaults.NOTIFICATIONS_ENABLED
     }
 
-    suspend fun getNotificationsEnabled(): Boolean {
+    override suspend fun getNotificationsEnabled(): Boolean {
         return notificationsEnabledFlow.first()
     }
 
-    suspend fun setNotificationsEnabled(enabled: Boolean) {
+    override suspend fun setNotificationsEnabled(enabled: Boolean) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[NOTIFICATIONS_ENABLED] = enabled
         }
     }
 
-    val healthConnectEnabledFlow: Flow<Boolean> = context.userPreferencesDataStore.data.map {
+    override val healthConnectEnabledFlow: Flow<Boolean> = context.userPreferencesDataStore.data.map {
         it[HEALTH_CONNECT_ENABLED] ?: false
     }
 
-    suspend fun getHealthConnectEnabled(): Boolean = healthConnectEnabledFlow.first()
+    override suspend fun getHealthConnectEnabled(): Boolean = healthConnectEnabledFlow.first()
 
-    suspend fun setHealthConnectEnabled(enabled: Boolean) {
+    override suspend fun setHealthConnectEnabled(enabled: Boolean) {
         context.userPreferencesDataStore.edit { it[HEALTH_CONNECT_ENABLED] = enabled }
     }
 
-    suspend fun getHealthConnectWriteEnabled(): Boolean =
+    override suspend fun getHealthConnectWriteEnabled(): Boolean =
         context.userPreferencesDataStore.data.first()[HEALTH_CONNECT_WRITE] ?: false
 
-    suspend fun setHealthConnectWriteEnabled(enabled: Boolean) {
+    override suspend fun setHealthConnectWriteEnabled(enabled: Boolean) {
         context.userPreferencesDataStore.edit { it[HEALTH_CONNECT_WRITE] = enabled }
     }
 
-    val onboardingCompleteFlow: Flow<Boolean> = context.userPreferencesDataStore.data.map {
+    override val onboardingCompleteFlow: Flow<Boolean> = context.userPreferencesDataStore.data.map {
         it[ONBOARDING_COMPLETE] ?: false
     }
 
-    suspend fun getOnboardingStep(): Int =
+    override suspend fun getOnboardingStep(): Int =
         context.userPreferencesDataStore.data.first()[ONBOARDING_STEP] ?: 0
 
-    suspend fun setOnboardingStep(step: Int) {
+    override suspend fun setOnboardingStep(step: Int) {
         context.userPreferencesDataStore.edit { it[ONBOARDING_STEP] = step }
     }
 
-    suspend fun setOnboardingComplete(complete: Boolean) {
+    override suspend fun setOnboardingComplete(complete: Boolean) {
         context.userPreferencesDataStore.edit { it[ONBOARDING_COMPLETE] = complete }
     }
 
-    val recoveryMoodFlow: Flow<Float> = context.userPreferencesDataStore.data.map {
-        it[RECOVERY_MOOD] ?: DEFAULT_RECOVERY_MOOD
+    override val recoveryMoodFlow: Flow<Float> = context.userPreferencesDataStore.data.map {
+        it[RECOVERY_MOOD] ?: Defaults.RECOVERY_MOOD
     }
 
-    val recoveryNotesFlow: Flow<String> = context.userPreferencesDataStore.data.map {
+    override val recoveryNotesFlow: Flow<String> = context.userPreferencesDataStore.data.map {
         it[RECOVERY_NOTES] ?: ""
     }
 
-    suspend fun setRecoveryMood(value: Float) {
+    override suspend fun setRecoveryMood(value: Float) {
         context.userPreferencesDataStore.edit {
-            it[RECOVERY_MOOD] = value.coerceIn(0f, 10f)
+            it[RECOVERY_MOOD] = value.coerceIn(0f, Defaults.MAX_RECOVERY_MOOD)
         }
     }
 
-    suspend fun setRecoveryNotes(notes: String) {
+    override suspend fun setRecoveryNotes(notes: String) {
         context.userPreferencesDataStore.edit { it[RECOVERY_NOTES] = notes }
     }
 }

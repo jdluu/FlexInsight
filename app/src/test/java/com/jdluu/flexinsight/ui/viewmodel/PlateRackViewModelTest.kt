@@ -1,15 +1,12 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
-import android.content.Context
 import androidx.lifecycle.SavedStateHandle
-import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import com.jdluu.flexinsight.TestApplication
 import com.jdluu.flexinsight.core.dispatchers.TestDispatcherProvider
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
 import com.jdluu.flexinsight.domain.calc.PlateColorBand
 import com.jdluu.flexinsight.domain.calc.WeightUnit
-import com.jdluu.flexinsight.fakes.resetForTests
+import com.jdluu.flexinsight.fakes.FakeUserPreferencesRepository
 import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.timer.RestTimerController
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,12 +31,11 @@ class PlateRackViewModelTest {
     @get:Rule
     val mainDispatcher = MainDispatcherRule()
 
-    private lateinit var userPreferences: UserPreferencesManager
+    private lateinit var userPreferences: FakeUserPreferencesRepository
 
     @Before
     fun setUp() {
-        userPreferences = UserPreferencesManager(ApplicationProvider.getApplicationContext<Context>())
-        kotlinx.coroutines.runBlocking { userPreferences.resetForTests() }
+        userPreferences = FakeUserPreferencesRepository()
     }
 
     private fun testDispatchers(scheduler: TestCoroutineScheduler) =
@@ -50,7 +46,7 @@ class PlateRackViewModelTest {
         val controller = RestTimerController(testDispatchers(testScheduler))
         val viewModel = mainDispatcher.track(
             PlateRackViewModel(
-                userPreferencesManager = userPreferences,
+                userPreferences = userPreferences,
                 restTimerController = controller,
                 savedStateHandle = SavedStateHandle(mapOf("weight" to "315", "unit" to "LB"))
             )
@@ -66,12 +62,12 @@ class PlateRackViewModelTest {
     }
 
     @Test
-    fun `syncs unit with UserPreferencesManager when no nav args are provided`() = runTest {
+    fun `syncs unit with saved preferences when no nav args are provided`() = runTest {
         kotlinx.coroutines.runBlocking { userPreferences.setUnits("Imperial") }
         val controller = RestTimerController(testDispatchers(testScheduler))
         val viewModel = mainDispatcher.track(
             PlateRackViewModel(
-                userPreferencesManager = userPreferences,
+                userPreferences = userPreferences,
                 restTimerController = controller,
                 savedStateHandle = SavedStateHandle()
             )
@@ -94,7 +90,7 @@ class PlateRackViewModelTest {
         val controller = RestTimerController(testDispatchers(testScheduler))
         val viewModel = mainDispatcher.track(
             PlateRackViewModel(
-                userPreferencesManager = userPreferences,
+                userPreferences = userPreferences,
                 restTimerController = controller,
                 savedStateHandle = SavedStateHandle(mapOf("weight" to "100", "unit" to "KG"))
             )
@@ -131,7 +127,7 @@ class PlateRackViewModelTest {
         val controller = RestTimerController(testDispatchers(testScheduler))
         val viewModel = mainDispatcher.track(
             PlateRackViewModel(
-                userPreferencesManager = userPreferences,
+                userPreferences = userPreferences,
                 restTimerController = controller,
                 savedStateHandle = SavedStateHandle()
             )
@@ -158,7 +154,7 @@ class PlateRackViewModelTest {
         val controller = RestTimerController(testDispatchers(testScheduler))
         val viewModel = mainDispatcher.track(
             PlateRackViewModel(
-                userPreferencesManager = userPreferences,
+                userPreferences = userPreferences,
                 restTimerController = controller,
                 savedStateHandle = SavedStateHandle(mapOf("weight" to "100", "unit" to "KG"))
             )

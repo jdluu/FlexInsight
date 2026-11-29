@@ -4,14 +4,11 @@ import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.core.network.NetworkMonitor
 import com.jdluu.flexinsight.core.network.NetworkState
-import com.jdluu.flexinsight.data.cache.CacheCleaner
-import com.jdluu.flexinsight.data.preferences.ApiKeyManager
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
-import com.jdluu.flexinsight.data.sync.HevySyncSource
 import com.jdluu.flexinsight.domain.ai.AiContextProvider
 import com.jdluu.flexinsight.domain.ai.AiContextSnapshot
 import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
+import com.jdluu.flexinsight.domain.cache.CacheCleaner
 import com.jdluu.flexinsight.domain.health.HealthConnectDataSource
 import com.jdluu.flexinsight.domain.health.HealthConnectSnapshot
 import com.jdluu.flexinsight.domain.model.CreateRoutineDraft
@@ -35,11 +32,15 @@ import com.jdluu.flexinsight.domain.model.WeeklyGoalProgress
 import com.jdluu.flexinsight.domain.model.WeeklyProgress
 import com.jdluu.flexinsight.domain.model.WeeklyVolumeData
 import com.jdluu.flexinsight.domain.model.Workout
+import com.jdluu.flexinsight.domain.preferences.ApiKeyRepository
 import com.jdluu.flexinsight.domain.repository.ExerciseRepository
 import com.jdluu.flexinsight.domain.repository.ProfileRepository
 import com.jdluu.flexinsight.domain.repository.RoutineRepository
 import com.jdluu.flexinsight.domain.repository.StatsRepository
 import com.jdluu.flexinsight.domain.repository.WorkoutRepository
+import com.jdluu.flexinsight.domain.sync.HevySyncSource
+import com.jdluu.flexinsight.domain.sync.SyncCompleteListener
+import com.jdluu.flexinsight.domain.sync.SyncStatusRepository
 import com.jdluu.flexinsight.widget.WidgetUpdater
 import io.mockk.coEvery
 import io.mockk.every
@@ -338,43 +339,48 @@ fun healthConnectRepositoryStub(
     coEvery { writeWorkoutsToHealthConnect(any()) } returns 0
 }
 
-/**
- * ApiKeyManager is backed by Android Keystore AES-GCM + DataStore; tests stub it while
- * mirroring the real format-validation rule.
- */
-class ScriptableApiKeyManager {
-    val keyFlow = MutableStateFlow<String?>(null)
+/** In-memory [ApiKeyRepository] using the production format rule (non-blank, 10+ characters). */
+class FakeApiKeyRepository : ApiKeyRepository {
+    override val apiKeyFlow = MutableStateFlow<String?>(null)
     val savedKeys = mutableListOf<String>()
 
-    val manager: ApiKeyManager = mockk {
-        every { apiKeyFlow } returns this@ScriptableApiKeyManager.keyFlow
-        every { isValidApiKeyFormat(any()) } answers {
-            val key: String = firstArg()
-            key.isNotBlank() && key.length >= 10
-        }
-        coEvery { saveApiKey(any()) } coAnswers {
-            val key: String = firstArg()
-            savedKeys += key
-            keyFlow.value = key
-        }
+    override suspend fun hasApiKey(): Boolean = !apiKeyFlow.value.isNullOrBlank()
+    override suspend fun getApiKey(): String? = apiKeyFlow.value
+    override suspend fun saveApiKey(apiKey: String) {
+        savedKeys += apiKey
+        apiKeyFlow.value = apiKey
+    }
+    override suspend fun clearApiKey() {
+        apiKeyFlow.value = null
+    }
+    override fun isValidApiKeyFormat(apiKey: String): Boolean = apiKey.isNotBlank() && apiKey.length >= 10
+}
+
+/** In-memory [SyncStatusRepository]; tests set the flows directly. */
+class FakeSyncStatusRepository : SyncStatusRepository {
+    override val lastSyncAtFlow = MutableStateFlow<Long?>(null)
+    override val pendingNewWorkoutsFlow = MutableStateFlow(0)
+    override val pendingDeletedWorkoutsFlow = MutableStateFlow(0)
+
+    override suspend fun clearPendingNewWorkouts() {
+        pendingNewWorkoutsFlow.value = 0
+    }
+    override suspend fun clearPendingDeletedWorkouts() {
+        pendingDeletedWorkoutsFlow.value = 0
     }
 }
 
-/**
- * Resets every preference key view-model tests mutate. The preferences DataStore is a
- * process-wide singleton, so without this, state leaks between Robolectric tests.
- */
-suspend fun UserPreferencesManager.resetForTests() {
-    setWeeklyGoal(5)
-    setTheme("System")
-    setUnits("Imperial")
-    setViewOnlyMode(true)
-    setForceAiEnable(false)
-    setNotificationsEnabled(true)
-    setHealthConnectEnabled(false)
-    setHealthConnectWriteEnabled(false)
-    setRecoveryMood(7.5f)
-    setRecoveryNotes("")
+/** Counts finished syncs and, like the production coordinator, stamps the last sync time. */
+class RecordingSyncCompleteListener(
+    private val syncStatus: FakeSyncStatusRepository = FakeSyncStatusRepository()
+) : SyncCompleteListener {
+    var calls = 0
+        private set
+
+    override suspend fun onSyncComplete() {
+        calls++
+        syncStatus.lastSyncAtFlow.value = calls.toLong()
+    }
 }
 
 /** Minimal FlexAIClient double for view models that only generate one-shot responses. */

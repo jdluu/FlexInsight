@@ -1,14 +1,14 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.preferences.ApiKeyStatusSource
+import com.jdluu.flexinsight.domain.sync.HevySyncSource
+import com.jdluu.flexinsight.domain.sync.SyncCompleteListener
+import com.jdluu.flexinsight.domain.sync.SyncScheduler
 import com.jdluu.flexinsight.fakes.TestDefaults
 import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
 import app.cash.turbine.test
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.Result
-import com.jdluu.flexinsight.data.preferences.ApiKeyStatusSource
-import com.jdluu.flexinsight.data.sync.HevySyncSource
-import com.jdluu.flexinsight.data.sync.ManualSyncScheduler
-import com.jdluu.flexinsight.data.sync.SyncCompleteListener
 import com.jdluu.flexinsight.domain.ai.AiContextProvider
 import com.jdluu.flexinsight.domain.ai.AiContextSnapshot
 import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
@@ -52,7 +52,7 @@ class AITrainerViewModelTest {
     private lateinit var contextProvider: FakeContextProvider
     private lateinit var hevySyncSource: HevySyncSource
     private lateinit var apiKeySource: FakeApiKeySource
-    private lateinit var syncScheduler: ManualSyncScheduler
+    private lateinit var syncScheduler: SyncScheduler
     private lateinit var syncListener: SyncCompleteListener
 
     @Before
@@ -290,8 +290,8 @@ class AITrainerViewModelTest {
             buildAiContextUseCase = BuildAiContextUseCase(contextProvider),
             hevySyncSource = hevySyncSource,
             apiKeyManager = apiKeySource,
-            syncManager = syncScheduler,
-            syncCoordinator = syncListener,
+            syncScheduler = syncScheduler,
+            syncCompleteListener = syncListener,
             workoutQueryRepository = workoutRepository
         )
     )

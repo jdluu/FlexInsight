@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -48,10 +49,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.jdluu.flexinsight.data.preferences.ApiKeyManager
-import com.jdluu.flexinsight.data.preferences.SyncPreferencesManager
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
-import com.jdluu.flexinsight.data.sync.SyncManager
 import com.jdluu.flexinsight.ui.common.LocalSnackbarHostState
 import com.jdluu.flexinsight.ui.components.CalibratedPlateBar
 import com.jdluu.flexinsight.ui.components.FlexBottomNavigation
@@ -63,23 +60,14 @@ import com.jdluu.flexinsight.ui.theme.MonoMetricLarge
 import com.jdluu.flexinsight.ui.theme.MonoMetricMedium
 import com.jdluu.flexinsight.ui.timer.RestTimerController
 import com.jdluu.flexinsight.ui.timer.RestTimerState
+import com.jdluu.flexinsight.ui.viewmodel.MainViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    @Inject
-    lateinit var userPreferencesManager: UserPreferencesManager
-
-    @Inject
-    lateinit var apiKeyManager: ApiKeyManager
-
-    @Inject
-    lateinit var syncManager: SyncManager
-
-    @Inject
-    lateinit var syncPreferencesManager: SyncPreferencesManager
+    private val mainViewModel: MainViewModel by viewModels()
 
     @Inject
     lateinit var restTimerController: RestTimerController
@@ -88,10 +76,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val themePreference by userPreferencesManager.themeFlow
-                .collectAsStateWithLifecycle(initialValue = "System")
+            val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
 
-            val darkTheme = when (themePreference) {
+            val darkTheme = when (uiState.theme) {
                 "Dark" -> true
                 "Light" -> false
                 else -> isSystemInDarkTheme()
@@ -114,9 +101,10 @@ class MainActivity : ComponentActivity() {
 
             FlexInsightTheme(darkTheme = darkTheme) {
                 MainScreen(
-                    apiKeyManager = apiKeyManager,
-                    syncManager = syncManager,
-                    syncPreferencesManager = syncPreferencesManager,
+                    pendingNewWorkouts = uiState.pendingNewWorkouts,
+                    pendingDeletedWorkouts = uiState.pendingDeletedWorkouts,
+                    onNewWorkoutsAnnounced = mainViewModel::onNewWorkoutsAnnounced,
+                    onDeletedWorkoutsAnnounced = mainViewModel::onDeletedWorkoutsAnnounced,
                     restTimerController = restTimerController
                 )
             }
@@ -126,9 +114,10 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MainScreen(
-    apiKeyManager: ApiKeyManager,
-    syncManager: SyncManager,
-    syncPreferencesManager: SyncPreferencesManager,
+    pendingNewWorkouts: Int,
+    pendingDeletedWorkouts: Int,
+    onNewWorkoutsAnnounced: () -> Unit,
+    onDeletedWorkoutsAnnounced: () -> Unit,
     restTimerController: RestTimerController
 ) {
     val navController = rememberNavController()
@@ -150,30 +139,25 @@ fun MainScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val pendingNewWorkouts: Int? by syncPreferencesManager.pendingNewWorkoutsFlow
-        .collectAsStateWithLifecycle(initialValue = null)
-    val pendingDeletedWorkouts: Int? by syncPreferencesManager.pendingDeletedWorkoutsFlow
-        .collectAsStateWithLifecycle(initialValue = null)
-
     val doneLabel = stringResource(R.string.done)
-    val newWorkoutsMessage = pendingNewWorkouts?.takeIf { it > 0 }?.let {
+    val newWorkoutsMessage = pendingNewWorkouts.takeIf { it > 0 }?.let {
         pluralStringResource(R.plurals.sync_snackbar_new_workouts, it, it)
     }
-    val deletedWorkoutsMessage = pendingDeletedWorkouts?.takeIf { it > 0 }?.let {
+    val deletedWorkoutsMessage = pendingDeletedWorkouts.takeIf { it > 0 }?.let {
         pluralStringResource(R.plurals.sync_snackbar_deleted_workouts, it, it)
     }
 
     LaunchedEffect(newWorkoutsMessage) {
         newWorkoutsMessage?.let { message ->
             snackbarHostState.showSnackbar(message = message, actionLabel = doneLabel)
-            syncPreferencesManager.clearPendingNewWorkouts()
+            onNewWorkoutsAnnounced()
         }
     }
 
     LaunchedEffect(deletedWorkoutsMessage) {
         deletedWorkoutsMessage?.let { message ->
             snackbarHostState.showSnackbar(message = message, actionLabel = doneLabel)
-            syncPreferencesManager.clearPendingDeletedWorkouts()
+            onDeletedWorkoutsAnnounced()
         }
     }
 

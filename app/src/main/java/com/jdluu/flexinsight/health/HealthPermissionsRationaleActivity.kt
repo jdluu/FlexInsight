@@ -7,7 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
+import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import com.jdluu.flexinsight.ui.screens.settings.parts.HealthConnectPermissionsDialog
 import com.jdluu.flexinsight.ui.theme.FlexInsightTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -25,13 +25,13 @@ import javax.inject.Inject
 class HealthPermissionsRationaleActivity : ComponentActivity() {
 
     @Inject
-    lateinit var userPreferencesManager: UserPreferencesManager
+    lateinit var userPreferences: UserPreferencesRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val themePreference by userPreferencesManager.themeFlow
+            val themePreference by userPreferences.themeFlow
                 .collectAsStateWithLifecycle(initialValue = "System")
             val darkTheme = when (themePreference) {
                 "Dark" -> true

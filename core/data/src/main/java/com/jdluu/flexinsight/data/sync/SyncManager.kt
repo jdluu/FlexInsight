@@ -3,15 +3,11 @@ package com.jdluu.flexinsight.data.sync
 import android.content.Context
 import androidx.work.*
 import com.jdluu.flexinsight.core.logger.AppLogger
+import com.jdluu.flexinsight.domain.sync.SyncScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
-
-/** Trigger for user-initiated immediate syncs (e.g. pull to refresh, AI Trainer pre-chat). */
-interface ManualSyncScheduler {
-    fun syncNow()
-}
 
 /**
  * Manages background synchronization tasks using WorkManager.
@@ -20,13 +16,14 @@ interface ManualSyncScheduler {
 @Singleton
 class SyncManager @Inject constructor(
     @param:ApplicationContext private val context: Context
-) : ManualSyncScheduler {
+) : SyncScheduler {
     private val workManager = WorkManager.getInstance(context)
 
     companion object {
         private const val TAG = "SyncManager"
         const val MANUAL_SYNC_WORK_NAME = "manual_sync_work"
         const val PERIODIC_SYNC_WORK_NAME = "periodic_sync_work"
+        private const val PERIODIC_SYNC_INTERVAL_HOURS = 6L
     }
 
     /**
@@ -56,8 +53,8 @@ class SyncManager @Inject constructor(
     /**
      * Schedules a periodic background sync to keep the local database fresh.
      */
-    fun schedulePeriodicSync(intervalHours: Long = 6) {
-        AppLogger.d("Scheduling periodic sync every $intervalHours hours", tag = TAG)
+    override fun schedulePeriodicSync() {
+        AppLogger.d("Scheduling periodic sync every $PERIODIC_SYNC_INTERVAL_HOURS hours", tag = TAG)
 
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -65,7 +62,7 @@ class SyncManager @Inject constructor(
             .build()
 
         val periodicSyncRequest = PeriodicWorkRequestBuilder<BackgroundSyncWorker>(
-            intervalHours, TimeUnit.HOURS
+            PERIODIC_SYNC_INTERVAL_HOURS, TimeUnit.HOURS
         )
             .setConstraints(constraints)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
@@ -77,14 +74,5 @@ class SyncManager @Inject constructor(
             ExistingPeriodicWorkPolicy.KEEP,
             periodicSyncRequest
         )
-    }
-
-    /**
-     * Stop all background sync tasks.
-     */
-    fun cancelAllSync() {
-        AppLogger.d("Cancelling all sync tasks", tag = TAG)
-        workManager.cancelUniqueWork(MANUAL_SYNC_WORK_NAME)
-        workManager.cancelUniqueWork(PERIODIC_SYNC_WORK_NAME)
     }
 }

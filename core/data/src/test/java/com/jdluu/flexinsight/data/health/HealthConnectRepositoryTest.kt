@@ -49,7 +49,7 @@ class HealthConnectRepositoryTest {
         repository = spyk(
             HealthConnectRepository(
                 context = context,
-                userPreferencesManager = prefs,
+                userPreferences = prefs,
                 dispatcherProvider = testDispatchers
             )
         )

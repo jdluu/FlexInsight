@@ -3,7 +3,6 @@ package com.jdluu.flexinsight.ui.viewmodel
 import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
 import com.jdluu.flexinsight.fakes.FakeAiClient
 import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.TurbineTestContext
 import app.cash.turbine.test
 import com.jdluu.flexinsight.TestApplication
@@ -11,23 +10,21 @@ import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.core.network.NetworkState
 import com.jdluu.flexinsight.domain.model.ProfileInfo
-import com.jdluu.flexinsight.data.preferences.SyncPreferencesManager
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
-import com.jdluu.flexinsight.data.sync.SyncCoordinator
 import com.jdluu.flexinsight.domain.ai.AiContextProvider
 import com.jdluu.flexinsight.domain.usecase.BuildAiContextUseCase
 import com.jdluu.flexinsight.domain.usecase.CalculateTrainingLoadUseCase
 import com.jdluu.flexinsight.domain.usecase.ExportCoachReportUseCase
-import com.jdluu.flexinsight.fakes.FakeWorkoutRepository
+import com.jdluu.flexinsight.fakes.FakeApiKeyRepository
+import com.jdluu.flexinsight.fakes.FakeSyncStatusRepository
+import com.jdluu.flexinsight.fakes.FakeUserPreferencesRepository
 import com.jdluu.flexinsight.fakes.OneShotFakeAiClient
-import com.jdluu.flexinsight.fakes.ScriptableApiKeyManager
+import com.jdluu.flexinsight.fakes.RecordingSyncCompleteListener
 import com.jdluu.flexinsight.fakes.ScriptableCacheCleaner
 import com.jdluu.flexinsight.fakes.ScriptableHevySyncSource
 import com.jdluu.flexinsight.fakes.ScriptableProfileRepository
 import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
 import com.jdluu.flexinsight.fakes.healthConnectRepositoryStub
 import com.jdluu.flexinsight.fakes.networkMonitorStub
-import com.jdluu.flexinsight.fakes.resetForTests
 import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
@@ -62,9 +59,10 @@ class SettingsViewModelTest {
     private lateinit var hevySyncSource: ScriptableHevySyncSource
     private lateinit var cacheCleaner: ScriptableCacheCleaner
     private lateinit var statsRepository: ScriptableStatsRepository
-    private lateinit var userPreferences: UserPreferencesManager
-    private lateinit var syncPreferences: SyncPreferencesManager
-    private lateinit var apiKeyManager: ScriptableApiKeyManager
+    private lateinit var userPreferences: FakeUserPreferencesRepository
+    private lateinit var syncStatus: FakeSyncStatusRepository
+    private lateinit var syncListener: RecordingSyncCompleteListener
+    private lateinit var apiKeys: FakeApiKeyRepository
 
     @Before
     fun setUp() {
@@ -75,15 +73,11 @@ class SettingsViewModelTest {
         cacheCleaner = ScriptableCacheCleaner()
         statsRepository = ScriptableStatsRepository()
 
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        userPreferences = UserPreferencesManager(context)
-        syncPreferences = SyncPreferencesManager(context)
-        apiKeyManager = ScriptableApiKeyManager()
+        userPreferences = FakeUserPreferencesRepository()
+        syncStatus = FakeSyncStatusRepository()
+        syncListener = RecordingSyncCompleteListener(syncStatus)
+        apiKeys = FakeApiKeyRepository()
 
-        kotlinx.coroutines.runBlocking {
-            userPreferences.resetForTests()
-            syncPreferences.clearAllForTests()
-        }
     }
 
     @After
@@ -98,11 +92,11 @@ class SettingsViewModelTest {
             profileRepository = profileRepository,
             hevySyncSource = hevySyncSource,
             cacheCleaner = cacheCleaner,
-            userPreferencesManager = userPreferences,
-            apiKeyManager = apiKeyManager.manager,
+            userPreferences = userPreferences,
+            apiKeyRepository = apiKeys,
             networkMonitor = networkMonitorStub(NetworkState.Available).first,
             healthConnectRepository = healthConnectRepositoryStub(sdkAvailable = false),
-            syncCoordinator = SyncCoordinator(FakeWorkoutRepository(), syncPreferences, healthConnectRepositoryStub()),
+            syncCompleteListener = syncListener,
             exportCoachReportUseCase = ExportCoachReportUseCase(
                 statsQueryRepository = statsRepository,
                 buildAiContextUseCase = BuildAiContextUseCase(StaticProvider),
@@ -165,7 +159,7 @@ class SettingsViewModelTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
-        apiKeyManager.keyFlow.value = "hevy-key-123"
+        apiKeys.apiKeyFlow.value = "hevy-key-123"
 
         awaitUntil { viewModel.uiState.value.apiKey == "hevy-key-123" }
     }
@@ -212,7 +206,7 @@ class SettingsViewModelTest {
             assertNull(state.syncError)
             cancelAndIgnoreRemainingEvents()
         }
-        awaitUntil { syncPreferences.getLastSyncAt() != null }
+        assertEquals(1, syncListener.calls)
     }
 
     @Test
@@ -248,7 +242,7 @@ class SettingsViewModelTest {
             assertEquals("API key must be at least 10 characters", state.apiKeyError)
             cancelAndIgnoreRemainingEvents()
         }
-        assertTrue(apiKeyManager.savedKeys.isEmpty())
+        assertTrue(apiKeys.savedKeys.isEmpty())
         assertFalse(successCallback)
 
         viewModel.clearApiKeyError()
@@ -264,7 +258,7 @@ class SettingsViewModelTest {
         viewModel.validateAndSaveApiKey("hevy-valid-key") { successCallback = true }
 
         awaitUntil { viewModel.uiState.value.apiKey == "hevy-valid-key" }
-        assertEquals(listOf("hevy-valid-key"), apiKeyManager.savedKeys)
+        assertEquals(listOf("hevy-valid-key"), apiKeys.savedKeys)
         assertTrue(successCallback)
         assertNull(viewModel.uiState.value.apiKeyError)
     }

@@ -1,8 +1,8 @@
 package com.jdluu.flexinsight.data.repository
 
 import com.jdluu.flexinsight.core.errors.Result
-import com.jdluu.flexinsight.data.preferences.ApiKeyStatusSource
 import com.jdluu.flexinsight.domain.model.ProfileInfo
+import com.jdluu.flexinsight.domain.preferences.ApiKeyStatusSource
 import com.jdluu.flexinsight.domain.repository.ProfileRepository
 import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
 import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
