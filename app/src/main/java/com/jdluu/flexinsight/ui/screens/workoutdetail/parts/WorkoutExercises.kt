@@ -63,7 +63,7 @@ fun ExercisesSection(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        PlateSectionHeader(title = "Exercises")
+        PlateSectionHeader(title = stringResource(id = R.string.workout_detail_exercises))
 
         val locale = LocalLocale.current.platformLocale
 
@@ -244,14 +244,14 @@ fun ExpandableExerciseCard(
                                 textAlign = TextAlign.Center
                             )
                             Text(
-                                text = "Reps",
+                                text = stringResource(id = R.string.workout_detail_reps),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f),
                                 textAlign = TextAlign.Center
                             )
                             Text(
-                                text = "RPE",
+                                text = stringResource(id = R.string.workout_detail_rpe),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.width(64.dp),
@@ -356,7 +356,7 @@ fun SetRow(
             ) {
                 if (set.isPR) {
                     PlateStatusPill(
-                        label = "PR",
+                        label = stringResource(id = R.string.label_pr),
                         icon = Icons.Default.EmojiEvents,
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary

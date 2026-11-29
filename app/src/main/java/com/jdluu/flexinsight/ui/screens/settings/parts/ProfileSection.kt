@@ -11,9 +11,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.jdluu.flexinsight.R
 import com.jdluu.flexinsight.domain.model.ProfileInfo
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.SyncState
@@ -98,7 +100,7 @@ fun ProfileSection(
                 IconButton(onClick = onEditProfileClick) {
                     Icon(
                         imageVector = Icons.Outlined.Edit,
-                        contentDescription = "Edit profile",
+                        contentDescription = stringResource(id = R.string.settings_edit_profile_desc),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
@@ -131,7 +133,7 @@ fun ProfileSection(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Workouts",
+                            text = stringResource(id = R.string.settings_profile_workouts),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -154,7 +156,7 @@ fun ProfileSection(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Member Since",
+                                text = stringResource(id = R.string.settings_profile_member_since),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

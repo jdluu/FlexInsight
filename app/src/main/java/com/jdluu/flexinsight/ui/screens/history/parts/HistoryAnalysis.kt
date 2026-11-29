@@ -10,8 +10,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.jdluu.flexinsight.R
 import com.jdluu.flexinsight.domain.model.DailyDurationData
 import com.jdluu.flexinsight.domain.model.MuscleGroupProgress
 import com.jdluu.flexinsight.domain.model.VolumeBalance
@@ -36,7 +38,7 @@ fun AnalysisBreakdown(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "Training Insights",
+            text = stringResource(id = R.string.history_training_insights),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
@@ -51,7 +53,7 @@ fun AnalysisBreakdown(
                 volumeBalance = volumeBalance
             )
             AnalysisCard(
-                title = "Duration Trend",
+                title = stringResource(id = R.string.history_duration_trend),
                 modifier = Modifier.weight(1f),
                 workoutStats = workoutStats,
                 durationTrend = durationTrend,
@@ -71,7 +73,7 @@ fun VolumeSplitCard(
         contentPadding = PaddingValues(16.dp)
     ) {
         Text(
-            text = "Training Split",
+            text = stringResource(id = R.string.history_training_split),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
@@ -92,7 +94,7 @@ fun VolumeSplitCard(
             }
         } else {
             Text(
-                text = "No split data",
+                text = stringResource(id = R.string.history_no_split_data),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -194,7 +196,7 @@ fun AnalysisCard(
             }
         } else {
             Text(
-                text = "No duration data",
+                text = stringResource(id = R.string.history_no_duration_data),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
