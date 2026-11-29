@@ -14,11 +14,11 @@ import com.jdluu.flexinsight.domain.ai.AiContextSnapshot
 import com.jdluu.flexinsight.domain.model.SingleWorkoutStats
 import com.jdluu.flexinsight.domain.usecase.BuildAiContextUseCase
 import com.jdluu.flexinsight.domain.usecase.ExplainWorkoutUseCase
-import com.jdluu.flexinsight.fakes.FakeWorkoutRepository
 import com.jdluu.flexinsight.fakes.OneShotFakeAiClient
-import com.jdluu.flexinsight.fakes.resetForTests
-import com.jdluu.flexinsight.fakes.ScriptableFlexRepository
+import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
+import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
 import com.jdluu.flexinsight.fakes.TestDefaults
+import com.jdluu.flexinsight.fakes.resetForTests
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
 import io.mockk.unmockkAll
@@ -45,29 +45,28 @@ import java.io.IOException
 @Config(sdk = [28], application = TestApplication::class)
 class WorkoutDetailViewModelTest {
 
-    private lateinit var repository: ScriptableFlexRepository
-    private lateinit var workoutRepository: FakeWorkoutRepository
+    private lateinit var workoutRepository: ScriptableWorkoutRepository
+    private lateinit var statsRepository: ScriptableStatsRepository
     private lateinit var userPreferences: UserPreferencesManager
     private lateinit var aiClient: OneShotFakeAiClient
 
     @Before
     fun setUp() {
-
-        repository = ScriptableFlexRepository()
-        workoutRepository = FakeWorkoutRepository()
+        workoutRepository = ScriptableWorkoutRepository()
+        statsRepository = ScriptableStatsRepository()
         userPreferences = UserPreferencesManager(ApplicationProvider.getApplicationContext<Context>())
         kotlinx.coroutines.runBlocking { userPreferences.resetForTests() }
         aiClient = OneShotFakeAiClient(available = false)
 
-        repository.workoutById = TestDefaults.workout("w1", startTime = 0L, endTime = 3600_000L)
-        repository.workoutStatsResult = SingleWorkoutStats(60, 9, 1200.0)
-        repository.exercisesByWorkoutId = mapOf(
+        workoutRepository.workoutById = TestDefaults.workout("w1", startTime = 0L, endTime = 3600_000L)
+        statsRepository.workoutStatsResult = SingleWorkoutStats(60, 9, 1200.0)
+        workoutRepository.exercisesByWorkoutId = mapOf(
             "w1" to listOf(
                 TestDefaults.exercise("e1", "w1", name = "Bench Press"),
                 TestDefaults.exercise("e2", "w1", name = "Row")
             )
         )
-        repository.setsByExerciseId = mapOf(
+        workoutRepository.setsByExerciseId = mapOf(
             "e1" to listOf(
                 TestDefaults.set("s1", "e1", weight = 100.0, reps = 5),
                 TestDefaults.set("s2", "e1", weight = 102.5, reps = 5)
@@ -83,12 +82,12 @@ class WorkoutDetailViewModelTest {
 
     private fun buildViewModel(savedStateHandle: SavedStateHandle): WorkoutDetailViewModel =
         WorkoutDetailViewModel(
-            repository = repository,
+            workoutQueryRepository = workoutRepository,
+            statsQueryRepository = statsRepository,
             userPreferencesManager = userPreferences,
             aiClient = aiClient,
             explainWorkoutUseCase = ExplainWorkoutUseCase(
-                flexRepository = repository,
-                workoutRepository = workoutRepository,
+                workoutQueryRepository = workoutRepository,
                 aiClient = aiClient,
                 buildAiContextUseCase = BuildAiContextUseCase(StaticProvider)
             ),
@@ -130,7 +129,7 @@ class WorkoutDetailViewModelTest {
 
     @Test
     fun `unknown workout id surfaces not-found error`() = runVmTest {
-        repository.workoutById = null
+        workoutRepository.workoutById = null
         val viewModel = buildViewModel(SavedStateHandle(mapOf("workoutId" to "ghost")))
 
         viewModel.uiState.test {
@@ -142,7 +141,7 @@ class WorkoutDetailViewModelTest {
 
     @Test
     fun `repository failure surfaces mapped error state`() = runVmTest {
-        repository.exercisesError = IOException("exercise read boom")
+        workoutRepository.exercisesError = IOException("exercise read boom")
         val viewModel = buildViewModel(SavedStateHandle(mapOf("workoutId" to "w1")))
 
         viewModel.uiState.test {
@@ -208,7 +207,7 @@ class WorkoutDetailViewModelTest {
         val viewModel = buildViewModel(SavedStateHandle(mapOf("workoutId" to "w1")))
         awaitSuccess(viewModel)
 
-        repository.setsByExerciseId = mapOf(
+        workoutRepository.setsByExerciseId = mapOf(
             "e1" to listOf(
                 TestDefaults.set("s1", "e1", weight = 105.0, reps = 5),
                 TestDefaults.set("s2", "e1", weight = 107.5, reps = 5),

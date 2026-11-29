@@ -2,14 +2,14 @@ package com.jdluu.flexinsight.domain.usecase
 
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
-import com.jdluu.flexinsight.domain.repository.FlexRepository
+import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.inject.Inject
 
 class ExportCoachReportUseCase @Inject constructor(
-    private val flexRepository: FlexRepository,
+    private val statsQueryRepository: StatsQueryRepository,
     private val buildAiContextUseCase: BuildAiContextUseCase,
     private val aiClient: FlexAIClient,
     private val calculateTrainingLoadUseCase: CalculateTrainingLoadUseCase
@@ -21,7 +21,7 @@ class ExportCoachReportUseCase @Inject constructor(
         sb.appendLine("Generated: ${LocalDate.now().format(dateFmt)}")
         sb.appendLine()
 
-        val stats = runCatching { flexRepository.calculateStats() }.getOrNull()
+        val stats = runCatching { statsQueryRepository.calculateStats() }.getOrNull()
         stats?.let {
             sb.appendLine("## Summary")
             sb.appendLine("- Total workouts: ${it.totalWorkouts}")
@@ -36,7 +36,7 @@ class ExportCoachReportUseCase @Inject constructor(
         sb.appendLine("- ${load.detail}")
         sb.appendLine()
 
-        val prs = runCatching { flexRepository.getPRsWithDetails(10) }.getOrDefault(emptyList())
+        val prs = runCatching { statsQueryRepository.getPRsWithDetails(10) }.getOrDefault(emptyList())
         if (prs.isNotEmpty()) {
             sb.appendLine("## Recent PRs")
             prs.forEach { pr ->

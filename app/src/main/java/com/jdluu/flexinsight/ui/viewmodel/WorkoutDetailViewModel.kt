@@ -10,7 +10,8 @@ import com.jdluu.flexinsight.domain.model.Exercise
 import com.jdluu.flexinsight.domain.model.Set
 import com.jdluu.flexinsight.domain.model.SingleWorkoutStats
 import com.jdluu.flexinsight.domain.model.Workout
-import com.jdluu.flexinsight.domain.repository.FlexRepository
+import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
+import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
 import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
@@ -47,7 +48,8 @@ data class WorkoutDetailUiState(
 
 @HiltViewModel
 class WorkoutDetailViewModel @Inject constructor(
-    private val repository: FlexRepository,
+    private val workoutQueryRepository: WorkoutQueryRepository,
+    private val statsQueryRepository: StatsQueryRepository,
     private val userPreferencesManager: UserPreferencesManager,
     private val aiClient: FlexAIClient,
     private val explainWorkoutUseCase: ExplainWorkoutUseCase,
@@ -83,7 +85,7 @@ class WorkoutDetailViewModel @Inject constructor(
             try {
                 _uiState.update { it.copy(loadingState = LoadingState.Loading, error = null) }
 
-                val workout = repository.getWorkoutByIdFlow(workoutId).first()
+                val workout = workoutQueryRepository.getWorkoutByIdFlow(workoutId).first()
 
                 if (workout == null) {
                     _uiState.update {
@@ -95,12 +97,13 @@ class WorkoutDetailViewModel @Inject constructor(
                     return@launch
                 }
 
-                val workoutStats = runCatching { repository.calculateWorkoutStats(workout) }.getOrNull()
+                val workoutStats = runCatching { statsQueryRepository.calculateWorkoutStats(workout) }.getOrNull()
 
-                val exercises = repository.getExercisesByWorkoutId(workoutId)
+                val exercises = workoutQueryRepository.getExercisesByWorkoutId(workoutId)
+                val setsByExerciseId = workoutQueryRepository.getSetsByExerciseIds(exercises.map { it.id })
+                    .groupBy { it.exerciseId }
                 val exercisesWithSets = exercises.map { exercise ->
-                    val sets = repository.getSetsByExerciseId(exercise.id)
-                    ExerciseWithSets(exercise, sets)
+                    ExerciseWithSets(exercise, setsByExerciseId[exercise.id].orEmpty())
                 }
 
                 _uiState.update {

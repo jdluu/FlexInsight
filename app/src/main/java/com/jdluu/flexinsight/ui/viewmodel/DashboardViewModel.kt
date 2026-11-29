@@ -11,11 +11,14 @@ import com.jdluu.flexinsight.domain.model.WorkoutStats
 import com.jdluu.flexinsight.domain.model.WeeklyProgress
 import com.jdluu.flexinsight.domain.model.SingleWorkoutStats
 import com.jdluu.flexinsight.domain.model.ProfileInfo
-import com.jdluu.flexinsight.domain.repository.FlexRepository
+import com.jdluu.flexinsight.domain.repository.ProfileRepository
+import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
+import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
 import com.jdluu.flexinsight.core.network.NetworkMonitor
 import com.jdluu.flexinsight.core.network.NetworkState
 import com.jdluu.flexinsight.data.preferences.SyncPreferencesManager
 import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
+import com.jdluu.flexinsight.data.sync.HevySyncSource
 import com.jdluu.flexinsight.data.sync.SyncCoordinator
 import com.jdluu.flexinsight.widget.WidgetUpdater
 import com.jdluu.flexinsight.domain.calc.RecoveryScoreCalculator
@@ -66,7 +69,10 @@ data class DashboardUiState(
 
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
-    private val repository: FlexRepository,
+    private val workoutQueryRepository: WorkoutQueryRepository,
+    private val statsQueryRepository: StatsQueryRepository,
+    private val profileRepository: ProfileRepository,
+    private val hevySyncSource: HevySyncSource,
     private val networkMonitor: NetworkMonitor,
     private val userPreferencesManager: UserPreferencesManager,
     private val aiClient: FlexAIClient,
@@ -114,7 +120,7 @@ class DashboardViewModel @Inject constructor(
 
                 // Load latest workout - use first() to get initial value instead of continuous collection
                 val workouts = try {
-                    repository.getRecentWorkouts(limit = 1).first()
+                    workoutQueryRepository.getRecentWorkouts(limit = 1).first()
                 } catch (e: Exception) {
                     val apiError = ErrorHandler.handleError(e)
                     _uiState.update {
@@ -132,7 +138,7 @@ class DashboardViewModel @Inject constructor(
                     // Execute independent fetches concurrently using async
                     coroutineScope {
                         val profileInfoDeferred = async {
-                            try { repository.getProfileInfo() } catch (e: Exception) {
+                            try { profileRepository.getProfileInfo() } catch (e: Exception) {
                                 AppLogger.e("Failed to load profile info", e, TAG)
                                 null
                             }
@@ -140,7 +146,7 @@ class DashboardViewModel @Inject constructor(
 
                         val latestWorkoutStatsDeferred = async {
                             latestWorkout?.let {
-                                try { repository.calculateWorkoutStats(it) } catch (e: Exception) {
+                                try { statsQueryRepository.calculateWorkoutStats(it) } catch (e: Exception) {
                                     AppLogger.e("Failed to calculate latest workout stats", e, TAG)
                                     null
                                 }
@@ -167,7 +173,7 @@ class DashboardViewModel @Inject constructor(
                         }
 
                         val muscleGroupProgressDeferred = async {
-                            try { repository.getMuscleGroupProgress(weeks = 4) } catch (e: Exception) {
+                            try { statsQueryRepository.getMuscleGroupProgress(weeks = 4) } catch (e: Exception) {
                                 AppLogger.e("Failed to get muscle group progress", e, TAG)
                                 emptyList()
                             }
@@ -190,7 +196,7 @@ class DashboardViewModel @Inject constructor(
 
                         val todayPlannedDeferred = async {
                             runCatching {
-                                repository.getPlannedWorkoutsForDay(System.currentTimeMillis())
+                                statsQueryRepository.getPlannedWorkoutsForDay(System.currentTimeMillis())
                                     .firstOrNull()
                             }.getOrNull()
                         }
@@ -198,7 +204,7 @@ class DashboardViewModel @Inject constructor(
                         val weeklyGoalDeferred = async {
                             runCatching {
                                 val goalTarget = userPreferencesManager.getWeeklyGoal()
-                                repository.getWeeklyGoalProgress(goalTarget)
+                                statsQueryRepository.getWeeklyGoalProgress(goalTarget)
                             }.getOrNull()
                         }
 
@@ -293,7 +299,7 @@ class DashboardViewModel @Inject constructor(
                         error = null
                     )
                 }
-                when (val result = repository.syncAllData()) {
+                when (val result = hevySyncSource.syncAll()) {
                     is com.jdluu.flexinsight.core.errors.Result.Success -> {
                         syncCoordinator.onSyncComplete()
                         loadDashboardData()

@@ -10,13 +10,14 @@ import com.jdluu.flexinsight.domain.usecase.CompareRoutineSessionsUseCase
 import com.jdluu.flexinsight.domain.usecase.GetPRDetailsUseCase
 import com.jdluu.flexinsight.domain.usecase.GetWeeklyProgressUseCase
 import com.jdluu.flexinsight.domain.usecase.GetWorkoutStatsUseCase
-import com.jdluu.flexinsight.fakes.FakeStatsRepository
 import com.jdluu.flexinsight.fakes.FakeWorkoutRepository
 import com.jdluu.flexinsight.fakes.OneShotFakeAiClient
-import com.jdluu.flexinsight.fakes.ScriptableFlexRepository
-import com.jdluu.flexinsight.fakes.StaticAiContextProvider
-import com.jdluu.flexinsight.fakes.resetForTests
+import com.jdluu.flexinsight.fakes.ScriptableExerciseRepository
+import com.jdluu.flexinsight.fakes.ScriptableProfileRepository
+import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
+import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
 import com.jdluu.flexinsight.fakes.TestDefaults
+import com.jdluu.flexinsight.fakes.resetForTests
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
 import androidx.test.core.app.ApplicationProvider
@@ -47,9 +48,11 @@ import java.io.IOException
 @Config(sdk = [28], application = TestApplication::class)
 class HistoryViewModelTest {
 
-    private lateinit var repository: ScriptableFlexRepository
-    private lateinit var statsRepository: FakeStatsRepository
-    private lateinit var workoutRepository: FakeWorkoutRepository
+    private lateinit var workoutQueryRepository: ScriptableWorkoutRepository
+    private lateinit var statsRepository: ScriptableStatsRepository
+    private lateinit var exerciseRepository: ScriptableExerciseRepository
+    private lateinit var profileRepository: ScriptableProfileRepository
+    private lateinit var comparisonWorkoutRepository: FakeWorkoutRepository
     private lateinit var userPreferences: UserPreferencesManager
     private lateinit var aiClient: OneShotFakeAiClient
 
@@ -58,13 +61,17 @@ class HistoryViewModelTest {
 
     @Before
     fun setUp() {
-
-        repository = ScriptableFlexRepository().apply {
-            profileInfo = com.jdluu.flexinsight.domain.model.ProfileInfo(null, null, false, 7, 30)
+        workoutQueryRepository = ScriptableWorkoutRepository().apply {
             workouts = listOf(
                 TestDefaults.workout("w-new", name = "Push Day", startTime = now - dayMs, routineId = "r1"),
                 TestDefaults.workout("w-old", name = "Push Day", startTime = now - 8 * dayMs, routineId = "r1"),
                 TestDefaults.workout("w-ancient", name = "Legs", startTime = now - 40 * dayMs)
+            )
+        }
+        statsRepository = ScriptableStatsRepository().apply {
+            workoutStats = TestDefaults.emptyStats.copy(totalVolume = 120000.0, currentStreak = 4)
+            prsWithDetails = listOf(
+                PRDetails("Bench Press", now, "Chest", 100.0, "w-new", "s1")
             )
             periodComparison = PeriodComparison(
                 currentPeriodLabel = "This Month",
@@ -77,17 +84,15 @@ class HistoryViewModelTest {
                 avgDurationPrevious = 50L
             )
         }
-        statsRepository = FakeStatsRepository().apply {
-            statsToReturn = TestDefaults.emptyStats.copy(totalVolume = 120000.0, currentStreak = 4)
-            prsToReturn = listOf(
-                PRDetails("Bench Press", now, "Chest", 100.0, "w-new", "s1")
-            )
-        }
+        exerciseRepository = ScriptableExerciseRepository()
+        profileRepository = ScriptableProfileRepository(
+            profileInfo = com.jdluu.flexinsight.domain.model.ProfileInfo(null, null, false, 7, 30)
+        )
 
         // Two sessions of the same routine so comparisons have data to work with.
         val recentExercise = TestDefaults.exercise("e-new", "w-new", name = "Bench Press")
         val priorExercise = TestDefaults.exercise("e-old", "w-old", name = "Bench Press")
-        workoutRepository = FakeWorkoutRepository().apply {
+        comparisonWorkoutRepository = FakeWorkoutRepository().apply {
             workoutsFlow.value = listOf(
                 TestDefaults.workout("w-new", startTime = now - dayMs, routineId = "r1"),
                 TestDefaults.workout("w-old", startTime = now - 8 * dayMs, routineId = "r1"),
@@ -115,13 +120,16 @@ class HistoryViewModelTest {
     }
 
     private fun buildViewModel(): HistoryViewModel = HistoryViewModel(
-        repository = repository,
+        workoutQueryRepository = workoutQueryRepository,
+        statsQueryRepository = statsRepository,
+        exerciseRepository = exerciseRepository,
+        profileRepository = profileRepository,
         userPreferencesManager = userPreferences,
         aiClient = aiClient,
         getWorkoutStatsUseCase = GetWorkoutStatsUseCase(statsRepository),
         getPRDetailsUseCase = GetPRDetailsUseCase(statsRepository),
         getWeeklyProgressUseCase = GetWeeklyProgressUseCase(statsRepository),
-        compareRoutineSessionsUseCase = CompareRoutineSessionsUseCase(workoutRepository)
+        compareRoutineSessionsUseCase = CompareRoutineSessionsUseCase(comparisonWorkoutRepository)
     )
 
     // region Initialization
@@ -150,7 +158,7 @@ class HistoryViewModelTest {
 
     @Test
     fun `init falls back to defaults when optional data fails to load`() = runVmTest {
-        repository.recentPrsError = RuntimeException("recent pr boom")
+        statsRepository.recentPrsError = RuntimeException("recent pr boom")
         val viewModel = buildViewModel()
 
         viewModel.uiState.test {
@@ -165,7 +173,7 @@ class HistoryViewModelTest {
 
     @Test
     fun `init surfaces error state when the workout stream fails`() = runVmTest {
-        repository.workoutsError = IOException("database gone")
+        workoutQueryRepository.workoutsError = IOException("database gone")
         val viewModel = buildViewModel()
 
         viewModel.uiState.test {
@@ -275,7 +283,7 @@ class HistoryViewModelTest {
         val viewModel = buildViewModel()
         awaitSuccess(viewModel)
 
-        repository.workouts = repository.workouts + TestDefaults.workout("w-brand-new", startTime = now)
+        workoutQueryRepository.workouts = workoutQueryRepository.workouts + TestDefaults.workout("w-brand-new", startTime = now)
         viewModel.refresh()
 
         viewModel.uiState.test {

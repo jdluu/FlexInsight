@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.domain.model.PRDetails
 import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
-import com.jdluu.flexinsight.domain.repository.FlexRepository
+import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
 import com.jdluu.flexinsight.ui.utils.safeLaunch
@@ -25,7 +25,7 @@ data class PRListUiState(
 
 @HiltViewModel
 class PRListViewModel @Inject constructor(
-    private val repository: FlexRepository,
+    private val statsQueryRepository: StatsQueryRepository,
     private val userPreferencesManager: UserPreferencesManager
 ) : ViewModel() {
 
@@ -54,7 +54,7 @@ class PRListViewModel @Inject constructor(
             _uiState.update { it.copy(loadingState = LoadingState.Loading, error = null) }
             
             // Fetch all PRs (up to 100 for now)
-            val prs = repository.getAllPRsWithDetails()
+            val prs = statsQueryRepository.getAllPRsWithDetails()
             
             _uiState.update {
                 it.copy(

@@ -21,10 +21,12 @@ import com.jdluu.flexinsight.domain.usecase.DetectDeloadUseCase
 import com.jdluu.flexinsight.domain.usecase.GetMuscleRecoveryUseCase
 import com.jdluu.flexinsight.domain.usecase.GetWeeklyProgressUseCase
 import com.jdluu.flexinsight.domain.usecase.GetWorkoutStatsUseCase
-import com.jdluu.flexinsight.fakes.FakeStatsRepository
 import com.jdluu.flexinsight.fakes.FakeWorkoutRepository
 import com.jdluu.flexinsight.fakes.OneShotFakeAiClient
-import com.jdluu.flexinsight.fakes.ScriptableFlexRepository
+import com.jdluu.flexinsight.fakes.ScriptableHevySyncSource
+import com.jdluu.flexinsight.fakes.ScriptableProfileRepository
+import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
+import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
 import com.jdluu.flexinsight.fakes.TestDefaults
 import com.jdluu.flexinsight.fakes.healthConnectRepositoryStub
 import com.jdluu.flexinsight.fakes.networkMonitorStub
@@ -64,8 +66,10 @@ import java.io.IOException
 @Config(sdk = [28], application = TestApplication::class)
 class DashboardViewModelTest {
 
-    private lateinit var repository: ScriptableFlexRepository
-    private lateinit var statsRepository: FakeStatsRepository
+    private lateinit var workoutRepository: ScriptableWorkoutRepository
+    private lateinit var statsRepository: ScriptableStatsRepository
+    private lateinit var profileRepository: ScriptableProfileRepository
+    private lateinit var hevySyncSource: ScriptableHevySyncSource
     private lateinit var userPreferences: UserPreferencesManager
     private lateinit var syncPreferences: SyncPreferencesManager
     private lateinit var aiClient: OneShotFakeAiClient
@@ -75,15 +79,16 @@ class DashboardViewModelTest {
 
     @Before
     fun setUp() {
-
-        repository = ScriptableFlexRepository()
-        statsRepository = FakeStatsRepository().apply {
-            statsToReturn = TestDefaults.emptyStats.copy(
+        workoutRepository = ScriptableWorkoutRepository().apply {
+            recentWorkouts = listOf(TestDefaults.workout("w1", startTime = 2000L))
+        }
+        statsRepository = ScriptableStatsRepository().apply {
+            workoutStats = TestDefaults.emptyStats.copy(
                 totalWorkouts = 7,
                 currentStreak = 3,
                 longestStreak = 5
             )
-            weeklyProgressToReturn = List(4) { week ->
+            weeklyProgress = List(4) { week ->
                 WeeklyProgress(
                     weekStartDate = week.toLong(),
                     totalVolume = 1000.0,
@@ -91,11 +96,13 @@ class DashboardViewModelTest {
                     averageVolume = 500.0
                 )
             }
-            recoveryToReturn = mapOf(MuscleGroup.CHEST to 0.8f)
+            muscleRecovery = mapOf(MuscleGroup.CHEST to 0.8f)
+            plannedForDay = { listOf(plannedWorkout("Push Day")) }
         }
-        repository.profileInfo = ProfileInfo("Jay", 1000L, true, 7, 30)
-        repository.recentWorkouts = listOf(TestDefaults.workout("w1", startTime = 2000L))
-        repository.plannedForDay = { listOf(plannedWorkout("Push Day")) }
+        profileRepository = ScriptableProfileRepository(
+            profileInfo = ProfileInfo("Jay", 1000L, true, 7, 30)
+        )
+        hevySyncSource = ScriptableHevySyncSource()
 
         val context = ApplicationProvider.getApplicationContext<Context>()
         userPreferences = UserPreferencesManager(context)
@@ -118,15 +125,18 @@ class DashboardViewModelTest {
     }
 
     private fun buildViewModel(): DashboardViewModel = DashboardViewModel(
-        repository = repository,
+        workoutQueryRepository = workoutRepository,
+        statsQueryRepository = statsRepository,
+        profileRepository = profileRepository,
+        hevySyncSource = hevySyncSource,
         networkMonitor = networkMonitor,
         userPreferencesManager = userPreferences,
         aiClient = aiClient,
         getWorkoutStatsUseCase = GetWorkoutStatsUseCase(statsRepository),
         getWeeklyProgressUseCase = GetWeeklyProgressUseCase(statsRepository),
         getMuscleRecoveryUseCase = GetMuscleRecoveryUseCase(statsRepository),
-        calculateTrainingLoadUseCase = CalculateTrainingLoadUseCase(repository, healthConnectRepositoryStub()),
-        detectDeloadUseCase = DetectDeloadUseCase(repository, healthConnectRepositoryStub()),
+        calculateTrainingLoadUseCase = CalculateTrainingLoadUseCase(statsRepository, healthConnectRepositoryStub()),
+        detectDeloadUseCase = DetectDeloadUseCase(statsRepository, healthConnectRepositoryStub()),
         syncPreferencesManager = syncPreferences,
         syncCoordinator = SyncCoordinator(FakeWorkoutRepository(), syncPreferences, healthConnectRepositoryStub()),
         widgetUpdater = widgetUpdater
@@ -159,7 +169,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `init surfaces error state when recent workouts cannot be read`() = runVmTest {
-        repository.recentWorkoutsError = IOException("offline")
+        workoutRepository.recentWorkoutsError = IOException("offline")
         val viewModel = buildViewModel()
         testScheduler.advanceUntilIdle()
 
@@ -219,7 +229,7 @@ class DashboardViewModelTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
-        repository.recentWorkouts = listOf(TestDefaults.workout("w2", startTime = 3000L))
+        workoutRepository.recentWorkouts = listOf(TestDefaults.workout("w2", startTime = 3000L))
         viewModel.refresh()
         testScheduler.advanceUntilIdle()
 
@@ -233,7 +243,7 @@ class DashboardViewModelTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
         val gate = CompletableDeferred<Unit>()
-        repository.syncGate = gate
+        hevySyncSource.syncGate = gate
 
         viewModel.sync()
 
@@ -249,7 +259,7 @@ class DashboardViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
 
-        assertEquals(1, repository.syncCalls)
+        assertEquals(1, hevySyncSource.syncCalls)
         awaitUntil { syncPreferences.lastSyncAtFlow.firstOrNull() != null }
     }
 
@@ -257,7 +267,7 @@ class DashboardViewModelTest {
     fun `sync failure surfaces banner error without notifying coordinator`() = runVmTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
-        repository.syncResult = Result.Error(ApiError.NetworkError.NoConnection)
+        hevySyncSource.syncResult = Result.Error(ApiError.NetworkError.NoConnection)
 
         viewModel.sync()
 
@@ -265,7 +275,7 @@ class DashboardViewModelTest {
             val settled = nextMatching { !it.isSyncing && it.loadingState is LoadingState.Error }
             assertTrue(settled.error is UiError.Network)
         }
-        assertEquals(1, repository.syncCalls)
+        assertEquals(1, hevySyncSource.syncCalls)
 
         withContext(Dispatchers.IO) { delay(100) }
         assertNull(syncPreferences.getLastSyncAt())
