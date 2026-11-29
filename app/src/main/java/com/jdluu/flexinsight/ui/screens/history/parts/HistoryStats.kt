@@ -1,5 +1,8 @@
 package com.jdluu.flexinsight.ui.screens.history.parts
 
+import java.time.format.TextStyle
+import androidx.compose.ui.platform.LocalLocale
+import com.jdluu.flexinsight.domain.calc.ConsistencyGridCalculator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -189,47 +192,43 @@ fun TotalVolumeCard(
 
 @Composable
 fun ConsistencyHeatmap(data: List<DayInfo>) {
-    val columns = 13
-    val rows = 7
-    val totalDays = columns * rows
-    val relevantData = data.takeLast(totalDays)
-    if (relevantData.isEmpty()) return
+    val grid = remember(data) { ConsistencyGridCalculator.build(data, ZoneId.systemDefault()) }
+    if (grid.columns.isEmpty()) return
 
-    val lastItem = relevantData.last()
-    val lastDayOfWeek = Instant.ofEpochMilli(lastItem.timestamp)
-        .atZone(ZoneId.systemDefault())
-        .dayOfWeek.value // 1(Mon)..7(Sun)
+    val locale = LocalLocale.current.platformLocale
+    val gap = 4.dp
+    val dayLabelWidth = 30.dp
+    val weeks = grid.columns.size
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+    // Square cells sized to fill the card width, capped so tablets don't get giant tiles.
+    val cell = ((maxWidth - dayLabelWidth - gap * (weeks - 1)) / weeks).coerceIn(8.dp, 18.dp)
+    val gridWidth = cell * weeks + gap * (weeks - 1)
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
+        // Month names sit over the week in which each month begins.
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 30.dp, bottom = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
+                .padding(start = dayLabelWidth, bottom = 6.dp)
+                .width(gridWidth)
         ) {
-            val months = remember(relevantData) {
-                relevantData.map {
-                    Instant.ofEpochMilli(it.timestamp)
-                        .atZone(ZoneId.systemDefault())
-                        .month.name.take(3)
-                }.distinct()
-            }
-            months.take(3).forEach { monthName ->
+            grid.monthLabels.forEach { label ->
                 Text(
-                    text = monthName,
+                    text = label.month.getDisplayName(TextStyle.SHORT, locale),
                     style = MonoMetricSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.offset(x = (cell + gap) * label.column)
                 )
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        Row {
             Column(
                 verticalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.height((10 * 7 + 4 * 6).dp)
+                modifier = Modifier
+                    .width(dayLabelWidth)
+                    .height(cell * ConsistencyGridCalculator.DAYS_PER_WEEK + gap * (ConsistencyGridCalculator.DAYS_PER_WEEK - 1))
             ) {
                 Text(
                     stringResource(id = R.string.day_mon),
@@ -248,26 +247,10 @@ fun ConsistencyHeatmap(data: List<DayInfo>) {
                 )
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                val grid = Array(columns) { Array<DayInfo?>(rows) { null } }
-                var dataIdx = relevantData.lastIndex
-                var currentCol = columns - 1
-                var currentRow = lastDayOfWeek - 1
-
-                while (dataIdx >= 0 && currentCol >= 0) {
-                    grid[currentCol][currentRow] = relevantData[dataIdx]
-                    dataIdx--
-                    currentRow--
-                    if (currentRow < 0) {
-                        currentRow = 6
-                        currentCol--
-                    }
-                }
-
-                for (c in 0 until columns) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for (r in 0 until rows) {
-                            val dayInfo = grid[c][r]
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                grid.columns.forEach { week ->
+                    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+                        week.forEach { dayInfo ->
                             val color = when {
                                 dayInfo?.hasWorkout == true -> MaterialTheme.colorScheme.primary
                                 dayInfo != null -> FlexTheme.colors.chalkTrack
@@ -275,7 +258,7 @@ fun ConsistencyHeatmap(data: List<DayInfo>) {
                             }
                             Box(
                                 modifier = Modifier
-                                    .size(10.dp)
+                                    .size(cell)
                                     .clip(RoundedCornerShape(2.dp))
                                     .background(color)
                             )
@@ -285,6 +268,7 @@ fun ConsistencyHeatmap(data: List<DayInfo>) {
             }
         }
     }
+}
 }
 
 @Composable

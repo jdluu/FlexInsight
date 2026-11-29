@@ -1,6 +1,7 @@
 package com.jdluu.flexinsight.domain.ai
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,9 +27,8 @@ class AiRoutineParserTest {
 
         assertEquals(listOf("Bench Press", "Squat"), result.matchedExercises)
         assertTrue(result.unmatchedExercises.isEmpty())
-        assertFalse(result.usedPlaceholder)
-        assertEquals(2, result.draft.exercises.size)
-        assertEquals("bench-id", result.draft.exercises[0].exerciseTemplateId)
+        assertEquals(2, result.draft!!.exercises.size)
+        assertEquals("bench-id", result.draft!!.exercises[0].exerciseTemplateId)
     }
 
     @Test
@@ -42,22 +42,20 @@ class AiRoutineParserTest {
 
         assertEquals(listOf("Bench Press"), result.matchedExercises)
         assertEquals(listOf("Mystery Curl"), result.unmatchedExercises)
-        assertFalse(result.usedPlaceholder)
-        assertEquals(1, result.draft.exercises.size)
+        assertEquals(1, result.draft!!.exercises.size)
     }
 
     @Test
-    fun parse_usesPlaceholderWhenNoLinesMatch() {
+    fun parse_returnsNoDraftWhenNoLinesMatch() {
         val result = AiRoutineParser.parse("Rest day — stretch only", "Recovery", resolver)
 
-        assertTrue(result.usedPlaceholder)
+        assertNull(result.draft)
         assertTrue(result.matchedExercises.isEmpty())
         assertTrue(result.unmatchedExercises.isEmpty())
-        assertEquals("0", result.draft.exercises.single().exerciseTemplateId)
     }
 
     @Test
-    fun parse_usesPlaceholderWhenAllLinesUnmatched() {
+    fun parse_returnsNoDraftWhenAllLinesUnmatched() {
         val plan = """
             Mystery Press - 3 x 8
             Unknown Row - 4 x 6
@@ -65,7 +63,7 @@ class AiRoutineParserTest {
 
         val result = AiRoutineParser.parse(plan, "Custom", resolver)
 
-        assertTrue(result.usedPlaceholder)
+        assertNull(result.draft)
         assertEquals(listOf("Mystery Press", "Unknown Row"), result.unmatchedExercises)
         assertTrue(result.matchedExercises.isEmpty())
     }
