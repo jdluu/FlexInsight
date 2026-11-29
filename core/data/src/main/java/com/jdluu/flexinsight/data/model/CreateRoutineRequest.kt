@@ -60,4 +60,3 @@ data class CreateRoutineSet(
     @SerialName("reps")
     val reps: Int? = null
 )
-
