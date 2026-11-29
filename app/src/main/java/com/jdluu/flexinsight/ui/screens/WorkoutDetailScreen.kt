@@ -125,9 +125,7 @@ fun WorkoutDetailScreen(
             .format(Instant.ofEpochMilli(workout.startTime))
     }
     val workoutTitle = workout.name ?: stringResource(id = R.string.workout_default_title)
-    val totalReps = remember(uiState.exercisesWithSets) {
-        uiState.exercisesWithSets.sumOf { ex -> ex.sets.sumOf { it.reps ?: 0 } }
-    }
+    val totalReps = uiState.totalReps
 
     val shareWorkout: () -> Unit = {
         val duration = uiState.workoutStats?.durationMinutes?.let(DurationCalculator::durationLabel) ?: "0m"

@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jdluu.flexinsight.R
+import com.jdluu.flexinsight.domain.calc.PersonalRecordCalculator
 import com.jdluu.flexinsight.domain.model.Exercise
 import com.jdluu.flexinsight.domain.model.PRDetails
 import com.jdluu.flexinsight.domain.model.Workout
@@ -109,17 +110,14 @@ fun RecentPRsSection(
             EmptyStateIllustration(
                 icon = Icons.Outlined.FitnessCenter,
                 title = stringResource(id = R.string.history_no_prs_title),
-                description = "Complete workouts with tracked sets to surface your best lifts here."
+                description = stringResource(id = R.string.history_no_prs_desc)
             )
         } else {
-            val exercisePRs = remember(prsWithDetails) { prsWithDetails.groupBy { it.exerciseName } }
-            val newestPRPerExercise = remember(exercisePRs) {
-                exercisePRs.mapValues { (_, prs) -> prs.maxByOrNull { it.date } }
-            }
+            val newestRecordIds = remember(prsWithDetails) { PersonalRecordCalculator.newestRecordSetIds(prsWithDetails) }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 prsWithDetails.forEach { prDetails ->
-                    val isNewPR = newestPRPerExercise[prDetails.exerciseName]?.setId == prDetails.setId
+                    val isNewPR = prDetails.setId in newestRecordIds
                     val convertedWeight = UnitConverter.convertWeight(prDetails.weight, useMetric)
                     PRCard(
                         exercise = prDetails.exerciseName,

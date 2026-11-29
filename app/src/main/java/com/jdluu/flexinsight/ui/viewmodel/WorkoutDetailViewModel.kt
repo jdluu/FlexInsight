@@ -44,6 +44,9 @@ data class WorkoutDetailUiState(
 ) {
     val isLoading: Boolean
         get() = loadingState.isLoading
+
+    /** Every rep logged in the workout, warm-ups included. */
+    val totalReps: Int = exercisesWithSets.sumOf { exercise -> exercise.sets.sumOf { it.reps ?: 0 } }
 }
 
 @HiltViewModel
