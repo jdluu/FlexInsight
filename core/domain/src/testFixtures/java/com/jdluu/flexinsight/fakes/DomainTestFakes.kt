@@ -165,6 +165,7 @@ class FakeStatsRepository : StatsQueryRepository, StatsMutationRepository {
     override suspend fun getMuscleRecoveryStatus(): Map<MuscleGroup, Float> = recoveryToReturn
 
     override fun invalidateStatsCache() {}
+    override suspend fun recomputePersonalRecords() {}
     override suspend fun calculateWorkoutStats(workout: Workout): SingleWorkoutStats =
         SingleWorkoutStats(0, 0, 0.0)
     override fun getRecentPRs(limit: Int): Flow<List<Set>> = flowOf(emptyList())
