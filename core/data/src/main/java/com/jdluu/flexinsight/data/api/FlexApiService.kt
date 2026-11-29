@@ -1,7 +1,6 @@
 package com.jdluu.flexinsight.data.api
 
 import com.jdluu.flexinsight.data.model.CreateRoutineRequest
-import com.jdluu.flexinsight.data.model.CreateRoutineResponse
 import com.jdluu.flexinsight.data.model.ExerciseHistoryResponse
 import com.jdluu.flexinsight.data.model.ExerciseTemplateResponse
 import com.jdluu.flexinsight.data.model.PaginatedExerciseTemplatesResponse
@@ -9,7 +8,9 @@ import com.jdluu.flexinsight.data.model.PaginatedRoutineResponse
 import com.jdluu.flexinsight.data.model.PaginatedWorkoutResponse
 import com.jdluu.flexinsight.data.model.RoutineResponse
 import com.jdluu.flexinsight.data.model.WorkoutResponse
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -109,12 +110,13 @@ interface FlexApiService {
      * Create a new routine (workout template) on the user's Hevy account.
      * API key is added automatically by the interceptor.
      * @param request The routine creation request body.
-     * @return The created routine's ID, title, and exercise count.
+     * @return The raw body: its shape is unverified, so [CreatedRoutine] reads it leniently and a
+     *   2xx always counts as created.
      */
     @POST("v1/routines")
     suspend fun createRoutine(
         @Body request: CreateRoutineRequest
-    ): Response<CreateRoutineResponse>
+    ): Response<ResponseBody>
 
     /**
      * Get a single routine by ID
@@ -142,8 +144,9 @@ interface FlexApiService {
 /**
  * Response model for workout count
  */
+@Serializable
 data class WorkoutCountResponse(
-    @SerializedName("workout_count")
+    @SerialName("workout_count")
     val workoutCount: Int
 )
 

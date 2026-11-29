@@ -1,6 +1,6 @@
 package com.jdluu.flexinsight.data.mapper
 
-import com.google.gson.Gson
+import com.jdluu.flexinsight.data.api.HevyJson
 import com.jdluu.flexinsight.data.model.ExerciseHistoryResponse
 import com.jdluu.flexinsight.data.model.ExerciseTemplateResponse
 import com.jdluu.flexinsight.data.model.PaginatedExerciseTemplatesResponse
@@ -13,16 +13,14 @@ import org.junit.Test
 /** Payloads below follow the shapes the live Hevy API returned in November 2026. */
 class ExerciseMapperTest {
 
-    private val gson = Gson()
-
     @Test
     fun `template muscle group comes from primary_muscle_group`() {
-        val page = gson.fromJson(
+        val page = HevyJson.decodeFromString(
+            PaginatedExerciseTemplatesResponse.serializer(),
             """{"page":1,"page_count":230,"exercise_templates":[
                 {"id":"D04AC939","title":"Squat (Barbell)","type":"weight_reps",
                  "primary_muscle_group":"quadriceps","secondary_muscle_groups":["glutes"],
-                 "equipment":"barbell","is_custom":false}]}""",
-            PaginatedExerciseTemplatesResponse::class.java
+                 "equipment":"barbell","is_custom":false}]}"""
         )
 
         val template = ExerciseMapper.toExerciseTemplate(page.exerciseTemplates!!.single())
@@ -60,14 +58,14 @@ class ExerciseMapperTest {
 
     @Test
     fun `exercise history groups set rows into workouts, newest first, without warm-ups`() {
-        val response = gson.fromJson(
+        val response = HevyJson.decodeFromString(
+            ExerciseHistoryResponse.serializer(),
             """{"exercise_history":[
               ${historyRow("w2", "Lower A", "2026-11-28T18:36:32+00:00", 60.0, 5, "warmup")},
               ${historyRow("w2", "Lower A", "2026-11-28T18:36:32+00:00", 140.0, 5, "normal")},
               ${historyRow("w2", "Lower A", "2026-11-28T18:36:32+00:00", 150.0, 3, "failure")},
               ${historyRow("w1", "Lower B", "2026-11-21T18:00:00+00:00", 130.0, 5, "normal")}
-            ]}""",
-            ExerciseHistoryResponse::class.java
+            ]}"""
         )
 
         val history = ExerciseMapper.toExerciseHistory("C6272009", response)
@@ -84,11 +82,11 @@ class ExerciseMapperTest {
 
     @Test
     fun `routine folders are read from routine_folders`() {
-        val page = gson.fromJson(
+        val page = HevyJson.decodeFromString(
+            PaginatedRoutineFolderResponse.serializer(),
             """{"page":1,"page_count":1,"routine_folders":[{"id":1473149,"index":1,
                 "title":"5 Day Split","updated_at":"2025-08-25T23:35:19.685Z",
-                "created_at":"2025-08-25T23:30:27.763Z"}]}""",
-            PaginatedRoutineFolderResponse::class.java
+                "created_at":"2025-08-25T23:30:27.763Z"}]}"""
         )
 
         assertEquals(1, page.pageCount)

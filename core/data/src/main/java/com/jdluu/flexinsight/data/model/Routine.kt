@@ -1,48 +1,53 @@
 package com.jdluu.flexinsight.data.model
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 /**
  * Routine exercise API response
  */
+@Serializable
 data class RoutineExerciseResponse(
-    @SerializedName("exercise_template_id")
+    @SerialName("exercise_template_id")
     val templateId: String,
-    @SerializedName("title")
-    val title: String?
+    @SerialName("title")
+    val title: String? = null
 )
 
 /**
  * Routine API response model
  */
+@Serializable
 data class RoutineResponse(
-    @SerializedName("id")
+    @SerialName("id")
     val id: String,
     /** Hevy calls the routine's name "title"; there is no separate name or count field. */
-    @SerializedName("title")
-    val name: String?,
-    @SerializedName("folder_id")
+    @SerialName("title")
+    val name: String? = null,
+    @SerialName("folder_id")
     val folderId: Int? = null,
-    @SerializedName("exercises")
-    val exercises: List<RoutineExerciseResponse>?
+    @SerialName("exercises")
+    val exercises: List<RoutineExerciseResponse>? = null
 )
 
 /**
  * GET /v1/routines/{id} wraps the routine in a "routine" field, unlike the list endpoint.
  */
+@Serializable
 data class RoutineDetailResponse(
-    @SerializedName("routine")
-    val routine: RoutineResponse?
+    @SerialName("routine")
+    val routine: RoutineResponse? = null
 )
 
 /**
  * Paginated response wrapper for routines
  */
+@Serializable
 data class PaginatedRoutineResponse(
-    @SerializedName("page")
+    @SerialName("page")
     val page: Int,
-    @SerializedName("page_count")
+    @SerialName("page_count")
     val pageCount: Int,
-    @SerializedName("routines")
-    val routines: List<RoutineResponse>?
+    @SerialName("routines")
+    val routines: List<RoutineResponse>? = null
 )

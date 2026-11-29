@@ -3,10 +3,11 @@ package com.jdluu.flexinsight.data.api
 import com.jdluu.flexinsight.data.BuildConfig
 import com.jdluu.flexinsight.core.logger.AppLogger
 import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -69,7 +70,7 @@ class FlexApiClient @Inject constructor() {
         return Retrofit.Builder()
             .baseUrl(BASE_URL)
             .client(createOkHttpClient(apiKey))
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(HevyJson.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(FlexApiService::class.java)
     }

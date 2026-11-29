@@ -73,7 +73,7 @@ Never do:
 - Edit anything under `build/`, `.gradle/`, `.idea/`, or generated Hilt/Room/KSP output.
 - Let a test reach the network, Health Connect, or AICore. Tests run offline and deterministically.
 - Rename or move `data.model.**` / `data.api.**` without updating `core/data/consumer-rules.pro`;
-  R8 strips Gson DTO fields and release builds break at runtime.
+  R8 then strips the `@Serializable` Hevy DTOs and release builds break at runtime.
 - Add a `docs/` tree, a changelog, or planning documents. The four root files are the
   documentation; `.impeccable/` working material stays local.
 - Name agent identities, model names, providers or session details in commits, PRs, code or docs.

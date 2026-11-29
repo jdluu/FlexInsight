@@ -1,46 +1,50 @@
 package com.jdluu.flexinsight.data.model
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 /**
  * API response model for Exercise
  */
+@Serializable
 data class ExerciseResponse(
-    @SerializedName("index")
-    val index: Int?,
-    @SerializedName("title")
+    @SerialName("index")
+    val index: Int? = null,
+    @SerialName("title")
     val title: String,
-    @SerializedName("exercise_template_id")
-    val exerciseTemplateId: String?,
-    @SerializedName("notes")
-    val notes: String?,
-    @SerializedName("rest_seconds")
-    val restSeconds: Int?,
-    @SerializedName("sets")
-    val sets: List<SetResponse>?
+    @SerialName("exercise_template_id")
+    val exerciseTemplateId: String? = null,
+    @SerialName("notes")
+    val notes: String? = null,
+    @SerialName("rest_seconds")
+    val restSeconds: Int? = null,
+    @SerialName("sets")
+    val sets: List<SetResponse>? = null
 )
 
 /**
  * Exercise template API response
  */
+@Serializable
 data class ExerciseTemplateResponse(
-    @SerializedName("id")
+    @SerialName("id")
     val id: String,
-    @SerializedName("title")
+    @SerialName("title")
     val title: String,
     /** Hevy's `primary_muscle_group`, e.g. "quadriceps" or "upper_back". */
-    @SerializedName("primary_muscle_group")
-    val muscleGroup: String?
+    @SerialName("primary_muscle_group")
+    val muscleGroup: String? = null
 )
 
 /**
  * Paginated response wrapper for exercise templates
  */
+@Serializable
 data class PaginatedExerciseTemplatesResponse(
-    @SerializedName("page")
+    @SerialName("page")
     val page: Int,
-    @SerializedName("page_count")
+    @SerialName("page_count")
     val pageCount: Int,
-    @SerializedName("exercise_templates")
-    val exerciseTemplates: List<ExerciseTemplateResponse>?
+    @SerialName("exercise_templates")
+    val exerciseTemplates: List<ExerciseTemplateResponse>? = null
 )

@@ -8,7 +8,7 @@
     @retrofit2.http.* <methods>;
 }
 
-# Gson models (Hevy API DTOs)
+# Hevy API DTOs (kotlinx.serialization) and the Retrofit service
 -keep class com.jdluu.flexinsight.data.model.** { *; }
 -keep class com.jdluu.flexinsight.data.api.** { *; }
 

@@ -1,10 +1,10 @@
 package com.jdluu.flexinsight.data.repository
 
-import com.google.gson.Gson
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.core.network.NetworkMonitor
 import com.jdluu.flexinsight.data.api.FlexApiClient
 import com.jdluu.flexinsight.data.api.FlexApiService
+import com.jdluu.flexinsight.data.api.HevyJson
 import com.jdluu.flexinsight.data.api.HevyPageSize
 import com.jdluu.flexinsight.data.cache.CacheManager
 import com.jdluu.flexinsight.data.model.PaginatedRoutineResponse
@@ -28,7 +28,6 @@ import retrofit2.Response
 /** Routine sync against payload shapes captured from the live Hevy API. */
 class RoutineSyncTest {
 
-    private val gson = Gson()
     private lateinit var api: FlexApiService
     private lateinit var repository: RoutineRepositoryImpl
 
@@ -56,9 +55,9 @@ class RoutineSyncTest {
     @Test
     fun `sync keeps list routines as-is within the page size cap and skips detail requests`() = runTest {
         coEvery { api.getRoutines(1, HevyPageSize.DEFAULT) } returns Response.success(
-            gson.fromJson(
-                """{"page":1,"page_count":1,"routines":[${routineJson("r1", "Upper A")},${routineJson("r2", "Lower A")}]}""",
-                PaginatedRoutineResponse::class.java
+            HevyJson.decodeFromString(
+                PaginatedRoutineResponse.serializer(),
+                """{"page":1,"page_count":1,"routines":[${routineJson("r1", "Upper A")},${routineJson("r2", "Lower A")}]}"""
             )
         )
 
@@ -74,10 +73,16 @@ class RoutineSyncTest {
     @Test
     fun `routine detail unwraps the routine field`() = runTest {
         coEvery { api.getRoutines(any(), any()) } returns Response.success(
-            gson.fromJson("""{"page":1,"page_count":1,"routines":[]}""", PaginatedRoutineResponse::class.java)
+            HevyJson.decodeFromString(
+                PaginatedRoutineResponse.serializer(),
+                """{"page":1,"page_count":1,"routines":[]}"""
+            )
         )
         coEvery { api.getRoutineById("r7") } returns Response.success(
-            gson.fromJson("""{"routine":${routineJson("r7", "Deload")}}""", RoutineDetailResponse::class.java)
+            HevyJson.decodeFromString(
+                RoutineDetailResponse.serializer(),
+                """{"routine":${routineJson("r7", "Deload")}}"""
+            )
         )
 
         val result = repository.getRoutineById("r7")
