@@ -1,4 +1,4 @@
-package com.jdluu.flexinsight.data.sync
+package com.jdluu.flexinsight.domain.sync
 
 import com.jdluu.flexinsight.core.errors.Result
 

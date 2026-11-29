@@ -14,7 +14,7 @@ import com.jdluu.flexinsight.domain.model.VolumeTrend
 import com.jdluu.flexinsight.domain.model.WeeklyVolumeData
 import com.jdluu.flexinsight.domain.model.DailyDurationData
 import com.jdluu.flexinsight.domain.model.MuscleGroupProgress
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
+import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import com.jdluu.flexinsight.domain.repository.ExerciseRepository
 import com.jdluu.flexinsight.domain.repository.ProfileRepository
 import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
@@ -78,7 +78,7 @@ class HistoryViewModel @Inject constructor(
     private val statsQueryRepository: StatsQueryRepository,
     private val exerciseRepository: ExerciseRepository,
     private val profileRepository: ProfileRepository,
-    private val userPreferencesManager: UserPreferencesManager,
+    private val userPreferences: UserPreferencesRepository,
     private val aiClient: FlexAIClient,
     private val getWorkoutStatsUseCase: com.jdluu.flexinsight.domain.usecase.GetWorkoutStatsUseCase,
     private val getPRDetailsUseCase: com.jdluu.flexinsight.domain.usecase.GetPRDetailsUseCase,
@@ -99,7 +99,7 @@ class HistoryViewModel @Inject constructor(
     init {
         // Collect units preference
         viewModelScope.launch {
-            userPreferencesManager.unitsFlow.collect { units ->
+            userPreferences.unitsFlow.collect { units ->
                 _uiState.update { it.copy(units = units) }
             }
         }

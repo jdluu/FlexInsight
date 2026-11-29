@@ -3,7 +3,7 @@ package com.jdluu.flexinsight.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.domain.model.PRDetails
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
+import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
@@ -26,7 +26,7 @@ data class PRListUiState(
 @HiltViewModel
 class PRListViewModel @Inject constructor(
     private val statsQueryRepository: StatsQueryRepository,
-    private val userPreferencesManager: UserPreferencesManager
+    private val userPreferences: UserPreferencesRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PRListUiState(loadingState = LoadingState.Loading))
@@ -35,7 +35,7 @@ class PRListViewModel @Inject constructor(
     init {
         // Collect units preference
         viewModelScope.launch {
-            userPreferencesManager.unitsFlow.collect { units ->
+            userPreferences.unitsFlow.collect { units ->
                 _uiState.update { it.copy(units = units) }
             }
         }

@@ -7,6 +7,7 @@ import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.logger.AppLogger
+import com.jdluu.flexinsight.domain.sync.HevySyncSource
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 

@@ -1,22 +1,19 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.fakes.FakeUserPreferencesRepository
 import com.jdluu.flexinsight.fakes.TestDefaults
 import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import com.jdluu.flexinsight.TestApplication
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.domain.health.HealthConnectSnapshot
 import com.jdluu.flexinsight.domain.model.MuscleGroup
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
 import com.jdluu.flexinsight.domain.usecase.CalculateTrainingLoadUseCase
 import com.jdluu.flexinsight.domain.usecase.DetectDeloadUseCase
 import com.jdluu.flexinsight.domain.usecase.GetMuscleRecoveryUseCase
 import com.jdluu.flexinsight.fakes.FakeStatsRepository
 import com.jdluu.flexinsight.fakes.OneShotFakeAiClient
 import com.jdluu.flexinsight.fakes.healthConnectRepositoryStub
-import com.jdluu.flexinsight.fakes.resetForTests
 import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
 import io.mockk.unmockkAll
@@ -48,7 +45,7 @@ class RecoveryViewModelTest {
     val mainDispatcher = MainDispatcherRule()
 
     private lateinit var statsRepository: FakeStatsRepository
-    private lateinit var userPreferences: UserPreferencesManager
+    private lateinit var userPreferences: FakeUserPreferencesRepository
     private lateinit var aiClient: OneShotFakeAiClient
     private lateinit var workoutRepository: ScriptableWorkoutRepository
 
@@ -60,11 +57,7 @@ class RecoveryViewModelTest {
                 MuscleGroup.LEGS to 0.40f
             )
         }
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        userPreferences = UserPreferencesManager(context)
-        kotlinx.coroutines.runBlocking {
-            userPreferences.resetForTests()
-        }
+        userPreferences = FakeUserPreferencesRepository()
         aiClient = OneShotFakeAiClient(available = false)
         workoutRepository = ScriptableWorkoutRepository().apply {
             workouts = listOf(TestDefaults.workout("w1", startTime = 1000L))
@@ -90,7 +83,7 @@ class RecoveryViewModelTest {
                 calculateTrainingLoadUseCase = CalculateTrainingLoadUseCase(statsRepository, hcStub),
                 detectDeloadUseCase = DetectDeloadUseCase(statsRepository, hcStub),
                 healthConnectRepository = hcStub,
-                userPreferencesManager = userPreferences,
+                userPreferences = userPreferences,
                 aiClient = aiClient,
                 dispatcherProvider = mainDispatcher.dispatchers
             )

@@ -3,11 +3,11 @@ package com.jdluu.flexinsight.data.ai
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.core.logger.AppLogger
 import com.jdluu.flexinsight.data.preferences.ApiKeyManager
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
 import com.jdluu.flexinsight.domain.ai.AiContextProvider
 import com.jdluu.flexinsight.domain.ai.AiContextSnapshot
 import com.jdluu.flexinsight.domain.ai.PromptBuilder
 import com.jdluu.flexinsight.domain.health.HealthConnectDataSource
+import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import com.jdluu.flexinsight.domain.repository.ExerciseRepository
 import com.jdluu.flexinsight.domain.repository.RoutineRepository
 import com.jdluu.flexinsight.domain.repository.StatsRepository
@@ -32,7 +32,7 @@ class HevyAiDataAccessor @Inject constructor(
     private val routineRepository: RoutineRepository,
     private val statsRepository: StatsRepository,
     private val exerciseRepository: ExerciseRepository,
-    private val userPreferencesManager: UserPreferencesManager,
+    private val userPreferences: UserPreferencesRepository,
     private val apiKeyManager: ApiKeyManager,
     private val healthConnectDataSource: HealthConnectDataSource,
     private val promptBuilder: PromptBuilder
@@ -65,9 +65,9 @@ class HevyAiDataAccessor @Inject constructor(
         }
 
         val profile = PromptBuilder.ProfileInput(
-            displayName = userPreferencesManager.getDisplayName() ?: "Athlete",
-            weeklyGoalSessions = userPreferencesManager.getWeeklyGoal(),
-            units = userPreferencesManager.getUnits(),
+            displayName = userPreferences.getDisplayName() ?: "Athlete",
+            weeklyGoalSessions = userPreferences.getWeeklyGoal(),
+            units = userPreferences.getUnits(),
             memberSinceMillis = try {
                 statsRepository.getMemberSinceDate()
             } catch (_: Exception) {
@@ -190,7 +190,7 @@ class HevyAiDataAccessor @Inject constructor(
             resolveExerciseHistoryLookups(query)
         } ?: emptyList()
 
-        val healthConnect = if (!userPreferencesManager.getHealthConnectEnabled()) {
+        val healthConnect = if (!userPreferences.getHealthConnectEnabled()) {
             PromptBuilder.HealthConnectInput.Disabled
         } else {
             healthConnectDataSource.readSnapshot().let { health ->

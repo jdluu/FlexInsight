@@ -2,23 +2,21 @@ package com.jdluu.flexinsight.ui.viewmodel
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
-import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.TurbineTestContext
 import app.cash.turbine.test
 import com.jdluu.flexinsight.TestApplication
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.Result
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
 import com.jdluu.flexinsight.domain.ai.AiContextProvider
 import com.jdluu.flexinsight.domain.ai.AiContextSnapshot
 import com.jdluu.flexinsight.domain.model.SingleWorkoutStats
 import com.jdluu.flexinsight.domain.usecase.BuildAiContextUseCase
 import com.jdluu.flexinsight.domain.usecase.ExplainWorkoutUseCase
+import com.jdluu.flexinsight.fakes.FakeUserPreferencesRepository
 import com.jdluu.flexinsight.fakes.OneShotFakeAiClient
 import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
 import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
 import com.jdluu.flexinsight.fakes.TestDefaults
-import com.jdluu.flexinsight.fakes.resetForTests
 import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
@@ -48,15 +46,14 @@ class WorkoutDetailViewModelTest {
 
     private lateinit var workoutRepository: ScriptableWorkoutRepository
     private lateinit var statsRepository: ScriptableStatsRepository
-    private lateinit var userPreferences: UserPreferencesManager
+    private lateinit var userPreferences: FakeUserPreferencesRepository
     private lateinit var aiClient: OneShotFakeAiClient
 
     @Before
     fun setUp() {
         workoutRepository = ScriptableWorkoutRepository()
         statsRepository = ScriptableStatsRepository()
-        userPreferences = UserPreferencesManager(ApplicationProvider.getApplicationContext<Context>())
-        kotlinx.coroutines.runBlocking { userPreferences.resetForTests() }
+        userPreferences = FakeUserPreferencesRepository()
         aiClient = OneShotFakeAiClient(available = false)
 
         workoutRepository.workoutById = TestDefaults.workout("w1", startTime = 0L, endTime = 3600_000L)
@@ -86,7 +83,7 @@ class WorkoutDetailViewModelTest {
             WorkoutDetailViewModel(
                 workoutQueryRepository = workoutRepository,
                 statsQueryRepository = statsRepository,
-                userPreferencesManager = userPreferences,
+                userPreferences = userPreferences,
                 aiClient = aiClient,
                 explainWorkoutUseCase = ExplainWorkoutUseCase(
                     workoutQueryRepository = workoutRepository,

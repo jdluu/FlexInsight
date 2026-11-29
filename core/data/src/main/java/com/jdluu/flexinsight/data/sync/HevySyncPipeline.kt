@@ -6,6 +6,7 @@ import com.jdluu.flexinsight.domain.repository.ExerciseRepository
 import com.jdluu.flexinsight.domain.repository.RoutineRepository
 import com.jdluu.flexinsight.domain.repository.StatsMutationRepository
 import com.jdluu.flexinsight.domain.repository.WorkoutMutationRepository
+import com.jdluu.flexinsight.domain.sync.HevySyncSource
 import javax.inject.Inject
 
 /**

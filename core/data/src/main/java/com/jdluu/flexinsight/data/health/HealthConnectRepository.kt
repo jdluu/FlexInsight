@@ -13,10 +13,10 @@ import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import com.jdluu.flexinsight.core.dispatchers.DispatcherProvider
 import com.jdluu.flexinsight.core.logger.AppLogger
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
 import com.jdluu.flexinsight.domain.health.HealthConnectDataSource
 import com.jdluu.flexinsight.domain.health.HealthConnectSnapshot
 import com.jdluu.flexinsight.domain.model.Workout
+import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -28,7 +28,7 @@ import javax.inject.Singleton
 @Singleton
 class HealthConnectRepository @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val userPreferencesManager: UserPreferencesManager,
+    private val userPreferences: UserPreferencesRepository,
     private val dispatcherProvider: DispatcherProvider
 ) : HealthConnectDataSource {
     override val readPermissions: Set<String> = setOf(
@@ -77,7 +77,7 @@ class HealthConnectRepository @Inject constructor(
     }
 
     override suspend fun readSnapshot(): HealthConnectSnapshot = withContext(dispatcherProvider.io) {
-        if (!userPreferencesManager.getHealthConnectEnabled()) {
+        if (!userPreferences.getHealthConnectEnabled()) {
             return@withContext HealthConnectSnapshot(isAvailable = isSdkAvailable())
         }
         val client = getClientOrNull()
@@ -173,9 +173,9 @@ class HealthConnectRepository @Inject constructor(
      * Writes completed Hevy strength sessions to Health Connect (when enabled and not view-only).
      */
     override suspend fun writeWorkoutsToHealthConnect(workouts: List<Workout>): Int = withContext(dispatcherProvider.io) {
-        if (!userPreferencesManager.getHealthConnectEnabled()) return@withContext 0
-        if (!userPreferencesManager.getHealthConnectWriteEnabled()) return@withContext 0
-        if (userPreferencesManager.getViewOnlyMode()) return@withContext 0
+        if (!userPreferences.getHealthConnectEnabled()) return@withContext 0
+        if (!userPreferences.getHealthConnectWriteEnabled()) return@withContext 0
+        if (userPreferences.getViewOnlyMode()) return@withContext 0
 
         val client = getClientOrNull() ?: return@withContext 0
         if (!hasWritePermissions()) return@withContext 0

@@ -5,7 +5,6 @@ import com.jdluu.flexinsight.core.dispatchers.DefaultDispatcherProvider
 import com.jdluu.flexinsight.core.dispatchers.DispatcherProvider
 import com.jdluu.flexinsight.core.network.NetworkMonitor
 import com.jdluu.flexinsight.data.api.FlexApiClient
-import com.jdluu.flexinsight.data.cache.CacheCleaner
 import com.jdluu.flexinsight.data.cache.CacheManager
 import com.jdluu.flexinsight.data.cache.CacheStrategy
 import com.jdluu.flexinsight.data.cache.DefaultCacheCleaner
@@ -13,11 +12,11 @@ import com.jdluu.flexinsight.data.local.dao.ExerciseDao
 import com.jdluu.flexinsight.data.local.dao.SetDao
 import com.jdluu.flexinsight.data.local.dao.WorkoutDao
 import com.jdluu.flexinsight.data.preferences.ApiKeyManager
-import com.jdluu.flexinsight.data.preferences.ApiKeyStatusSource
 import com.jdluu.flexinsight.data.repository.*
 import com.jdluu.flexinsight.data.sync.HevySyncPipeline
-import com.jdluu.flexinsight.data.sync.HevySyncSource
 import com.jdluu.flexinsight.data.sync.SyncManager
+import com.jdluu.flexinsight.domain.cache.CacheCleaner
+import com.jdluu.flexinsight.domain.preferences.ApiKeyStatusSource
 import com.jdluu.flexinsight.domain.repository.ExerciseRepository
 import com.jdluu.flexinsight.domain.repository.ProfileRepository
 import com.jdluu.flexinsight.domain.repository.RoutineRepository
@@ -27,6 +26,7 @@ import com.jdluu.flexinsight.domain.repository.StatsRepository
 import com.jdluu.flexinsight.domain.repository.WorkoutMutationRepository
 import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
 import com.jdluu.flexinsight.domain.repository.WorkoutRepository
+import com.jdluu.flexinsight.domain.sync.HevySyncSource
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

@@ -23,7 +23,7 @@ class PromptBuilder @Inject constructor() {
     data class ProfileInput(
         val displayName: String,
         val weeklyGoalSessions: Int,
-        /** "Metric" or anything else for imperial; mirrors UserPreferencesManager values. */
+        /** "Metric" or anything else for imperial; mirrors UserPreferencesRepository.unitsFlow. */
         val units: String,
         val memberSinceMillis: Long?
     )

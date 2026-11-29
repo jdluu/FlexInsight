@@ -1,4 +1,4 @@
-package com.jdluu.flexinsight.data.sync
+package com.jdluu.flexinsight.ui.common
 
 import com.jdluu.flexinsight.core.errors.ApiError
 

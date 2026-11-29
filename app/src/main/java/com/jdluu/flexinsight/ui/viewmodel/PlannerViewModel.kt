@@ -9,6 +9,7 @@ import com.jdluu.flexinsight.domain.model.Routine
 import com.jdluu.flexinsight.domain.model.RoutineFolder
 import com.jdluu.flexinsight.domain.model.VolumeBalance
 import com.jdluu.flexinsight.domain.model.WeeklyGoalProgress
+import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import com.jdluu.flexinsight.domain.repository.ExerciseRepository
 import com.jdluu.flexinsight.domain.repository.RoutineRepository
 import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
@@ -25,7 +26,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.jdluu.flexinsight.ui.utils.safeLaunch
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
 import com.jdluu.flexinsight.core.errors.Result
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -80,7 +80,7 @@ class PlannerViewModel @Inject constructor(
     private val routineRepository: RoutineRepository,
     private val exerciseRepository: ExerciseRepository,
     private val aiClient: FlexAIClient,
-    private val userPreferencesManager: UserPreferencesManager
+    private val userPreferences: UserPreferencesRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlannerUiState(loadingState = LoadingState.Loading))
@@ -93,7 +93,7 @@ class PlannerViewModel @Inject constructor(
             _uiState.update { it.copy(isAiAvailable = available) }
         }
         viewModelScope.launch {
-            userPreferencesManager.viewOnlyModeFlow.collect { viewOnly ->
+            userPreferences.viewOnlyModeFlow.collect { viewOnly ->
                 _uiState.update { it.copy(viewOnlyMode = viewOnly) }
             }
         }

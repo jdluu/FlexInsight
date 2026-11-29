@@ -3,11 +3,11 @@ package com.jdluu.flexinsight.ui.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
 import com.jdluu.flexinsight.domain.calc.PlateCalculator
 import com.jdluu.flexinsight.domain.calc.PlateLoadout
 import com.jdluu.flexinsight.domain.calc.WarmupSet
 import com.jdluu.flexinsight.domain.calc.WeightUnit
+import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import com.jdluu.flexinsight.ui.timer.RestTimerController
 import com.jdluu.flexinsight.ui.timer.RestTimerState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -38,7 +38,7 @@ data class PlateRackUiState(
 
 @HiltViewModel
 class PlateRackViewModel @Inject constructor(
-    private val userPreferencesManager: UserPreferencesManager,
+    private val userPreferences: UserPreferencesRepository,
     private val restTimerController: RestTimerController,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -62,7 +62,7 @@ class PlateRackViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            userPreferencesManager.unitsFlow.collect { unitsPref ->
+            userPreferences.unitsFlow.collect { unitsPref ->
                 if (!hasManualUnitOrWeightEdit) {
                     val preferredUnit = if (unitsPref == "Metric") WeightUnit.KG else WeightUnit.LB
                     if (_uiState.value.unit != preferredUnit) {

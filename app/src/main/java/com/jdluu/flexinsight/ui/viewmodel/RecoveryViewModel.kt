@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
 import kotlinx.coroutines.flow.first
 import androidx.lifecycle.ViewModel
@@ -7,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.core.dispatchers.DispatcherProvider
 import com.jdluu.flexinsight.core.errors.ErrorHandler
 import com.jdluu.flexinsight.core.errors.Result
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
 import com.jdluu.flexinsight.domain.calc.RecoveryScoreCalculator
 import com.jdluu.flexinsight.domain.health.HealthConnectDataSource
@@ -59,7 +59,7 @@ class RecoveryViewModel @Inject constructor(
     private val calculateTrainingLoadUseCase: CalculateTrainingLoadUseCase,
     private val detectDeloadUseCase: DetectDeloadUseCase,
     private val healthConnectRepository: HealthConnectDataSource,
-    private val userPreferencesManager: UserPreferencesManager,
+    private val userPreferences: UserPreferencesRepository,
     private val aiClient: FlexAIClient,
     private val dispatcherProvider: DispatcherProvider
 ) : ViewModel() {
@@ -77,21 +77,21 @@ class RecoveryViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            userPreferencesManager.recoveryMoodFlow.collect { mood ->
+            userPreferences.recoveryMoodFlow.collect { mood ->
                 if (!moodEditedLocally) {
                     _uiState.update { it.copy(moodRating = mood) }
                 }
             }
         }
         viewModelScope.launch {
-            userPreferencesManager.recoveryNotesFlow.collect { notes ->
+            userPreferences.recoveryNotesFlow.collect { notes ->
                 if (!notesEditedLocally) {
                     _uiState.update { it.copy(sorenessNotes = notes) }
                 }
             }
         }
         viewModelScope.launch {
-            userPreferencesManager.healthConnectEnabledFlow.collect { enabled ->
+            userPreferences.healthConnectEnabledFlow.collect { enabled ->
                 _uiState.update { it.copy(healthConnectEnabled = enabled) }
             }
         }
@@ -163,7 +163,7 @@ class RecoveryViewModel @Inject constructor(
         val coerced = rating.coerceIn(0f, 10f)
         _uiState.update { it.copy(moodRating = coerced) }
         prefsWriteChannel.trySend {
-            userPreferencesManager.setRecoveryMood(coerced)
+            userPreferences.setRecoveryMood(coerced)
         }
     }
 
@@ -171,7 +171,7 @@ class RecoveryViewModel @Inject constructor(
         notesEditedLocally = true
         _uiState.update { it.copy(sorenessNotes = notes) }
         prefsWriteChannel.trySend {
-            userPreferencesManager.setRecoveryNotes(notes)
+            userPreferences.setRecoveryNotes(notes)
         }
     }
 

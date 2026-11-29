@@ -1,13 +1,10 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.TurbineTestContext
 import app.cash.turbine.test
 import com.jdluu.flexinsight.TestApplication
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
+import com.jdluu.flexinsight.fakes.FakeUserPreferencesRepository
 import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
-import com.jdluu.flexinsight.fakes.resetForTests
 import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
@@ -35,7 +32,7 @@ class PRListViewModelTest {
     val mainDispatcher = MainDispatcherRule()
 
     private lateinit var repository: ScriptableStatsRepository
-    private lateinit var userPreferences: UserPreferencesManager
+    private lateinit var userPreferences: FakeUserPreferencesRepository
 
     @Before
     fun setUp() {
@@ -45,8 +42,7 @@ class PRListViewModelTest {
             com.jdluu.flexinsight.domain.model.PRDetails("Bench Press", 1000L, "Chest", 100.0, "w1", "s1"),
             com.jdluu.flexinsight.domain.model.PRDetails("Squat", 2000L, "Legs", 140.0, "w2", "s2")
         )
-        userPreferences = UserPreferencesManager(ApplicationProvider.getApplicationContext<Context>())
-        kotlinx.coroutines.runBlocking { userPreferences.resetForTests() }
+        userPreferences = FakeUserPreferencesRepository()
     }
 
     @After

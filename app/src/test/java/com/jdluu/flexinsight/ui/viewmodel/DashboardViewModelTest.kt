@@ -1,7 +1,5 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.TurbineTestContext
 import app.cash.turbine.test
 import com.jdluu.flexinsight.TestApplication
@@ -13,16 +11,15 @@ import com.jdluu.flexinsight.domain.model.MuscleGroup
 import com.jdluu.flexinsight.domain.model.PlannedWorkout
 import com.jdluu.flexinsight.domain.model.ProfileInfo
 import com.jdluu.flexinsight.domain.model.WeeklyProgress
-import com.jdluu.flexinsight.data.preferences.SyncPreferencesManager
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
-import com.jdluu.flexinsight.data.sync.SyncCoordinator
 import com.jdluu.flexinsight.domain.usecase.CalculateTrainingLoadUseCase
 import com.jdluu.flexinsight.domain.usecase.DetectDeloadUseCase
 import com.jdluu.flexinsight.domain.usecase.GetMuscleRecoveryUseCase
 import com.jdluu.flexinsight.domain.usecase.GetWeeklyProgressUseCase
 import com.jdluu.flexinsight.domain.usecase.GetWorkoutStatsUseCase
-import com.jdluu.flexinsight.fakes.FakeWorkoutRepository
+import com.jdluu.flexinsight.fakes.FakeSyncStatusRepository
+import com.jdluu.flexinsight.fakes.FakeUserPreferencesRepository
 import com.jdluu.flexinsight.fakes.OneShotFakeAiClient
+import com.jdluu.flexinsight.fakes.RecordingSyncCompleteListener
 import com.jdluu.flexinsight.fakes.ScriptableHevySyncSource
 import com.jdluu.flexinsight.fakes.ScriptableProfileRepository
 import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
@@ -30,7 +27,6 @@ import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
 import com.jdluu.flexinsight.fakes.TestDefaults
 import com.jdluu.flexinsight.fakes.healthConnectRepositoryStub
 import com.jdluu.flexinsight.fakes.networkMonitorStub
-import com.jdluu.flexinsight.fakes.resetForTests
 import com.jdluu.flexinsight.fakes.widgetUpdaterStub
 import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
@@ -43,7 +39,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.After
@@ -72,8 +67,9 @@ class DashboardViewModelTest {
     private lateinit var statsRepository: ScriptableStatsRepository
     private lateinit var profileRepository: ScriptableProfileRepository
     private lateinit var hevySyncSource: ScriptableHevySyncSource
-    private lateinit var userPreferences: UserPreferencesManager
-    private lateinit var syncPreferences: SyncPreferencesManager
+    private lateinit var userPreferences: FakeUserPreferencesRepository
+    private lateinit var syncStatus: FakeSyncStatusRepository
+    private lateinit var syncListener: RecordingSyncCompleteListener
     private lateinit var aiClient: OneShotFakeAiClient
     private lateinit var networkMonitor: NetworkMonitor
     private lateinit var networkFlow: MutableStateFlow<NetworkState>
@@ -102,13 +98,9 @@ class DashboardViewModelTest {
         )
         hevySyncSource = ScriptableHevySyncSource()
 
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        userPreferences = UserPreferencesManager(context)
-        syncPreferences = SyncPreferencesManager(context)
-        kotlinx.coroutines.runBlocking {
-            userPreferences.resetForTests()
-            syncPreferences.clearAllForTests()
-        }
+        userPreferences = FakeUserPreferencesRepository()
+        syncStatus = FakeSyncStatusRepository()
+        syncListener = RecordingSyncCompleteListener(syncStatus)
 
         aiClient = OneShotFakeAiClient(available = false)
         val (monitor, flow) = networkMonitorStub(NetworkState.Unknown)
@@ -129,15 +121,15 @@ class DashboardViewModelTest {
             profileRepository = profileRepository,
             hevySyncSource = hevySyncSource,
             networkMonitor = networkMonitor,
-            userPreferencesManager = userPreferences,
+            userPreferences = userPreferences,
             aiClient = aiClient,
             getWorkoutStatsUseCase = GetWorkoutStatsUseCase(statsRepository),
             getWeeklyProgressUseCase = GetWeeklyProgressUseCase(statsRepository),
             getMuscleRecoveryUseCase = GetMuscleRecoveryUseCase(statsRepository),
             calculateTrainingLoadUseCase = CalculateTrainingLoadUseCase(statsRepository, healthConnectRepositoryStub()),
             detectDeloadUseCase = DetectDeloadUseCase(statsRepository, healthConnectRepositoryStub()),
-            syncPreferencesManager = syncPreferences,
-            syncCoordinator = SyncCoordinator(FakeWorkoutRepository(), syncPreferences, healthConnectRepositoryStub()),
+            syncStatusRepository = syncStatus,
+            syncCompleteListener = syncListener,
             widgetUpdater = widgetUpdater
         )
     )
@@ -260,7 +252,7 @@ class DashboardViewModelTest {
         }
 
         assertEquals(1, hevySyncSource.syncCalls)
-        awaitUntil { syncPreferences.lastSyncAtFlow.firstOrNull() != null }
+        assertEquals(1, syncListener.calls)
     }
 
     @Test
@@ -283,7 +275,7 @@ class DashboardViewModelTest {
         assertEquals(1, hevySyncSource.syncCalls)
 
         withContext(Dispatchers.IO) { delay(100) }
-        assertNull(syncPreferences.getLastSyncAt())
+        assertEquals(0, syncListener.calls)
     }
 
     // endregion

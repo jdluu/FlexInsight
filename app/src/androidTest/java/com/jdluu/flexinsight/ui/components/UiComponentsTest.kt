@@ -11,7 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.network.NetworkState
-import com.jdluu.flexinsight.data.sync.SyncState
+import com.jdluu.flexinsight.ui.common.SyncState
 import com.jdluu.flexinsight.ui.common.UiError
 import com.jdluu.flexinsight.ui.theme.FlexInsightTheme
 import org.junit.Assert.assertEquals

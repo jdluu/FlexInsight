@@ -1,17 +1,17 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.preferences.ApiKeyStatusSource
 import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.core.logger.AppLogger
-import com.jdluu.flexinsight.data.preferences.ApiKeyStatusSource
-import com.jdluu.flexinsight.data.sync.HevySyncSource
-import com.jdluu.flexinsight.data.sync.ManualSyncScheduler
-import com.jdluu.flexinsight.data.sync.SyncCompleteListener
 import com.jdluu.flexinsight.domain.ai.AiContextSnapshot
 import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
+import com.jdluu.flexinsight.domain.sync.HevySyncSource
+import com.jdluu.flexinsight.domain.sync.SyncCompleteListener
+import com.jdluu.flexinsight.domain.sync.SyncScheduler
 import com.jdluu.flexinsight.domain.usecase.BuildAiContextUseCase
 import com.jdluu.flexinsight.ui.screens.aitrainer.parts.ChatMessage
 import kotlinx.coroutines.async
@@ -43,8 +43,8 @@ class AITrainerViewModel @Inject constructor(
     private val buildAiContextUseCase: BuildAiContextUseCase,
     private val hevySyncSource: HevySyncSource,
     private val apiKeyManager: ApiKeyStatusSource,
-    private val syncManager: ManualSyncScheduler,
-    private val syncCoordinator: SyncCompleteListener,
+    private val syncScheduler: SyncScheduler,
+    private val syncCompleteListener: SyncCompleteListener,
     private val workoutQueryRepository: WorkoutQueryRepository
 ) : ViewModel() {
 
@@ -140,7 +140,7 @@ class AITrainerViewModel @Inject constructor(
                 }
                 val syncJob = async {
                     when (val result = hevySyncSource.syncAll()) {
-                        is Result.Success -> syncCoordinator.onSyncComplete()
+                        is Result.Success -> syncCompleteListener.onSyncComplete()
                         is Result.Error ->
                             AppLogger.w(
                                 "Hevy sync before AI chat failed: ${result.error.message}",
@@ -282,9 +282,9 @@ class AITrainerViewModel @Inject constructor(
         viewModelScope.launch {
             if (!apiKeyManager.hasApiKey()) return@launch
             _uiState.update { it.copy(isSyncingHevyData = true) }
-            syncManager.syncNow()
+            syncScheduler.syncNow()
             when (val result = hevySyncSource.syncAll()) {
-                is Result.Success -> syncCoordinator.onSyncComplete()
+                is Result.Success -> syncCompleteListener.onSyncComplete()
                 is Result.Error ->
                     AppLogger.e(
                         "Manual Hevy sync failed: ${result.error.message}",

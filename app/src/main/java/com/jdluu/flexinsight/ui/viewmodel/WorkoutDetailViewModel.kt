@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
+import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import com.jdluu.flexinsight.domain.usecase.ExplainWorkoutUseCase
 import com.jdluu.flexinsight.core.errors.ErrorHandler
 import com.jdluu.flexinsight.domain.model.Exercise
@@ -12,7 +13,6 @@ import com.jdluu.flexinsight.domain.model.SingleWorkoutStats
 import com.jdluu.flexinsight.domain.model.Workout
 import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
 import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
-import com.jdluu.flexinsight.data.preferences.UserPreferencesManager
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -50,7 +50,7 @@ data class WorkoutDetailUiState(
 class WorkoutDetailViewModel @Inject constructor(
     private val workoutQueryRepository: WorkoutQueryRepository,
     private val statsQueryRepository: StatsQueryRepository,
-    private val userPreferencesManager: UserPreferencesManager,
+    private val userPreferences: UserPreferencesRepository,
     private val aiClient: FlexAIClient,
     private val explainWorkoutUseCase: ExplainWorkoutUseCase,
     savedStateHandle: SavedStateHandle
@@ -63,7 +63,7 @@ class WorkoutDetailViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            userPreferencesManager.unitsFlow.collect { units ->
+            userPreferences.unitsFlow.collect { units ->
                 _uiState.update { it.copy(units = units) }
             }
         }
