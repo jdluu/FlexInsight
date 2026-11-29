@@ -29,12 +29,15 @@ class SyncPreferencesManagerTest {
     }
 
     @Test
-    fun recordSyncSuccess_incrementsPendingNewWorkouts() = runTest {
+    fun recordSyncSuccess_announcesOnlyWorkoutsAddedAfterTheFirstSync() = runTest {
         manager.recordSyncSuccess(workoutCount = 5)
-        assertEquals(5, manager.pendingNewWorkoutsFlow.first())
+        assertEquals(0, manager.pendingNewWorkoutsFlow.first())
 
         manager.recordSyncSuccess(workoutCount = 8)
-        assertEquals(8, manager.pendingNewWorkoutsFlow.first())
+        assertEquals(3, manager.pendingNewWorkoutsFlow.first())
+
+        manager.recordSyncSuccess(workoutCount = 10)
+        assertEquals(5, manager.pendingNewWorkoutsFlow.first())
     }
 
     @Test
@@ -48,7 +51,9 @@ class SyncPreferencesManagerTest {
     @Test
     fun clearPendingCounters_resetsFlows() = runTest {
         manager.recordSyncSuccess(workoutCount = 3)
+        manager.recordSyncSuccess(workoutCount = 5)
         manager.recordDeletedWorkout()
+        assertEquals(2, manager.pendingNewWorkoutsFlow.first())
         manager.clearPendingNewWorkouts()
         manager.clearPendingDeletedWorkouts()
 
