@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.ui.screens.history.parts
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material.icons.outlined.Insights
 import java.time.format.TextStyle
 import androidx.compose.ui.platform.LocalLocale
@@ -198,7 +199,8 @@ fun ConsistencyHeatmap(data: List<DayInfo>) {
 
     val locale = LocalLocale.current.platformLocale
     val gap = 4.dp
-    val dayLabelWidth = 30.dp
+    // Grows with the font scale so "Mon" never wraps; cells shrink to make room.
+    val dayLabelWidth = 30.dp * LocalDensity.current.fontScale
     val weeks = grid.columns.size
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -234,17 +236,23 @@ fun ConsistencyHeatmap(data: List<DayInfo>) {
                 Text(
                     stringResource(id = R.string.day_mon),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false
                 )
                 Text(
                     stringResource(id = R.string.day_thu),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false
                 )
                 Text(
                     stringResource(id = R.string.day_sun),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
 
