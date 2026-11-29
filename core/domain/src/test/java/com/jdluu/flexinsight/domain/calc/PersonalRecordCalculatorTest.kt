@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.domain.calc
 
+import com.jdluu.flexinsight.domain.model.PRDetails
 import com.jdluu.flexinsight.domain.model.Set
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -79,5 +80,17 @@ class PersonalRecordCalculatorTest {
     @Test
     fun hasPersonalRecord_falseForEmptyInput() {
         assertFalse(PersonalRecordCalculator.hasPersonalRecord(emptyList()))
+    }
+
+    @Test
+    fun `the newest record of each exercise is the one marked new`() {
+        fun pr(exercise: String, date: Long, setId: String) =
+            PRDetails(exercise, date, "Legs", 100.0, "w-$setId", setId)
+
+        val newest = PersonalRecordCalculator.newestRecordSetIds(
+            listOf(pr("Squat", 1, "s1"), pr("Squat", 3, "s3"), pr("Bench", 2, "b2"))
+        )
+
+        assertEquals(setOf("s3", "b2"), newest)
     }
 }

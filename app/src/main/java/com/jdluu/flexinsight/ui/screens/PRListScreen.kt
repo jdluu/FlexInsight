@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jdluu.flexinsight.R
+import com.jdluu.flexinsight.domain.calc.PersonalRecordCalculator
 import com.jdluu.flexinsight.ui.screens.history.parts.EmptyStateMessage
 import com.jdluu.flexinsight.ui.screens.history.parts.PRCard
 import com.jdluu.flexinsight.ui.screens.history.parts.formatDateShort
@@ -81,10 +82,7 @@ fun PRListScreen(
             }
         } else {
             val sortedPrs = remember(uiState.prs) { uiState.prs.sortedByDescending { it.date } }
-            val exercisePRs = remember(sortedPrs) { sortedPrs.groupBy { it.exerciseName } }
-            val newestPRPerExercise = remember(exercisePRs) {
-                exercisePRs.mapValues { (_, prs) -> prs.maxByOrNull { it.date } }
-            }
+            val newestRecordIds = remember(sortedPrs) { PersonalRecordCalculator.newestRecordSetIds(sortedPrs) }
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -95,7 +93,7 @@ fun PRListScreen(
                     items = sortedPrs,
                     key = { prDetails -> prDetails.setId }
                 ) { prDetails ->
-                    val isNewPR = newestPRPerExercise[prDetails.exerciseName]?.setId == prDetails.setId
+                    val isNewPR = prDetails.setId in newestRecordIds
                     val convertedWeight = UnitConverter.convertWeight(prDetails.weight, useMetric)
                     PRCard(
                         exercise = prDetails.exerciseName,

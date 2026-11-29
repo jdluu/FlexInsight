@@ -16,9 +16,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jdluu.flexinsight.R
+import com.jdluu.flexinsight.domain.calc.DayPeriod
+import com.jdluu.flexinsight.ui.common.elapsedLabel
 import com.jdluu.flexinsight.ui.theme.FlexTheme
 import com.jdluu.flexinsight.ui.theme.MonoMetricSmall
-import java.util.Calendar
+import java.time.LocalTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,27 +33,17 @@ fun DashboardHeader(
     modifier: Modifier = Modifier,
     onOpenPlateRack: () -> Unit = {}
 ) {
-    val calendar = Calendar.getInstance()
-    val hour = calendar.get(Calendar.HOUR_OF_DAY)
-    val greeting = when {
-        hour < 12 -> stringResource(id = R.string.dashboard_greeting_morning)
-        hour < 18 -> stringResource(id = R.string.dashboard_greeting_afternoon)
-        else -> stringResource(id = R.string.dashboard_greeting_evening)
+    val greeting = when (DayPeriod.ofHour(LocalTime.now().hour)) {
+        DayPeriod.MORNING -> stringResource(id = R.string.dashboard_greeting_morning)
+        DayPeriod.AFTERNOON -> stringResource(id = R.string.dashboard_greeting_afternoon)
+        DayPeriod.EVENING -> stringResource(id = R.string.dashboard_greeting_evening)
     }
     val athleteName = userName?.takeIf { it.isNotBlank() }
         ?: stringResource(id = R.string.dashboard_welcome_guest)
 
     val syncLabel = when {
         isSyncing -> stringResource(id = R.string.sync_status_syncing)
-        lastSyncAt != null -> {
-            val diff = System.currentTimeMillis() - lastSyncAt
-            when {
-                diff < 60_000 -> stringResource(id = R.string.sync_status_just_now)
-                diff < 3600_000 -> stringResource(id = R.string.sync_status_mins_ago, diff / 60_000)
-                diff < 86400_000 -> stringResource(id = R.string.sync_status_hours_ago, diff / 3600_000)
-                else -> stringResource(id = R.string.sync_status_synced)
-            }
-        }
+        lastSyncAt != null -> elapsedLabel(lastSyncAt) { stringResource(id = R.string.sync_status_synced) }
         else -> stringResource(id = R.string.dashboard_tap_sync)
     }
 

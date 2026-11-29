@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jdluu.flexinsight.R
 import com.jdluu.flexinsight.ui.common.SyncState
+import com.jdluu.flexinsight.ui.common.elapsedLabel
 import com.jdluu.flexinsight.ui.theme.FlexTheme
 import com.jdluu.flexinsight.ui.theme.MonoMetricSmall
 import java.time.Instant
@@ -100,20 +101,10 @@ fun SyncStatusIndicator(
 }
 
 @Composable
-private fun formatTimeAgo(timestamp: Long): String? {
-    val now = System.currentTimeMillis()
-    val diff = now - timestamp
-
-    return when {
-        diff < 60_000 -> stringResource(id = R.string.sync_status_just_now)
-        diff < 3600_000 -> stringResource(id = R.string.sync_status_mins_ago, diff / 60_000)
-        diff < 86400_000 -> stringResource(id = R.string.sync_status_hours_ago, diff / 3600_000)
-        else -> {
-            val formatter = remember {
-                DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())
-                    .withZone(ZoneId.systemDefault())
-            }
-            formatter.format(Instant.ofEpochMilli(timestamp))
-        }
+private fun formatTimeAgo(timestamp: Long): String = elapsedLabel(timestamp) {
+    val formatter = remember {
+        DateTimeFormatter.ofPattern("MMM d", Locale.getDefault())
+            .withZone(ZoneId.systemDefault())
     }
+    formatter.format(Instant.ofEpochMilli(timestamp))
 }

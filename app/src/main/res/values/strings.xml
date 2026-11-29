@@ -377,6 +377,7 @@
     <string name="dashboard_last_sets">Sets</string>
     <string name="dashboard_last_duration">Duration</string>
     <string name="history_no_prs_title">No PRs Yet</string>
+    <string name="history_no_prs_desc">Complete workouts with tracked sets to surface your best lifts here.</string>
     <string name="label_pr">PR</string>
     <string name="settings_edit_profile_desc">Edit profile</string>
     <string name="settings_profile_workouts">Workouts</string>
