@@ -39,9 +39,10 @@ sealed interface SaveToHevyStatus {
     data class Success(
         val routineId: String,
         val matchedCount: Int,
-        val unmatchedNames: List<String>,
-        val usedPlaceholder: Boolean
+        val unmatchedNames: List<String>
     ) : SaveToHevyStatus
+    /** No exercise in the plan matched a Hevy template, so nothing was sent to Hevy. */
+    data class NothingMatched(val unmatchedNames: List<String>) : SaveToHevyStatus
     data class Error(val message: String) : SaveToHevyStatus
 }
 
@@ -320,7 +321,15 @@ class PlannerViewModel @Inject constructor(
                 templateIdResolver = resolver
             )
 
-            val result = routineRepository.createRoutine(parseResult.draft)
+            val draft = parseResult.draft
+            if (draft == null) {
+                _uiState.update {
+                    it.copy(saveToHevyStatus = SaveToHevyStatus.NothingMatched(parseResult.unmatchedExercises))
+                }
+                return@launch
+            }
+
+            val result = routineRepository.createRoutine(draft)
 
             _uiState.update { state ->
                 when (result) {
@@ -328,8 +337,7 @@ class PlannerViewModel @Inject constructor(
                         saveToHevyStatus = SaveToHevyStatus.Success(
                             routineId = result.data,
                             matchedCount = parseResult.matchedExercises.size,
-                            unmatchedNames = parseResult.unmatchedExercises,
-                            usedPlaceholder = parseResult.usedPlaceholder
+                            unmatchedNames = parseResult.unmatchedExercises
                         )
                     )
                     is Result.Error -> state.copy(

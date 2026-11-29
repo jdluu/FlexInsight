@@ -5,15 +5,15 @@ import com.jdluu.flexinsight.domain.model.CreateRoutineExerciseDraft
 import com.jdluu.flexinsight.domain.model.CreateRoutineSetDraft
 
 data class RoutineParseResult(
-    val draft: CreateRoutineDraft,
+    /** Null when no exercise in the plan matched a Hevy template: there is nothing to save. */
+    val draft: CreateRoutineDraft?,
     val matchedExercises: List<String>,
-    val unmatchedExercises: List<String>,
-    val usedPlaceholder: Boolean
+    val unmatchedExercises: List<String>
 )
 
 /**
  * Parses AI-generated workout plan text into a domain routine draft.
- * Falls back to a title-only routine with one placeholder set when parsing fails.
+ * Returns no draft when no line matches a Hevy exercise template.
  */
 object AiRoutineParser {
 
@@ -49,26 +49,12 @@ object AiRoutineParser {
             )
         }
 
-        val usedPlaceholder = exercises.isEmpty()
-        val bodyExercises = if (usedPlaceholder) {
-            listOf(
-                CreateRoutineExerciseDraft(
-                    exerciseTemplateId = "0",
-                    sets = listOf(CreateRoutineSetDraft(type = "normal", reps = 1))
-                )
-            )
-        } else {
-            exercises
-        }
-
+        // Never invent an exercise to make the request valid: a routine built on a fake template
+        // id would land in the user's Hevy account as junk, or be rejected.
         return RoutineParseResult(
-            draft = CreateRoutineDraft(
-                title = title,
-                exercises = bodyExercises
-            ),
+            draft = exercises.takeIf { it.isNotEmpty() }?.let { CreateRoutineDraft(title = title, exercises = it) },
             matchedExercises = matched,
-            unmatchedExercises = unmatched.distinct(),
-            usedPlaceholder = usedPlaceholder
+            unmatchedExercises = unmatched.distinct()
         )
     }
 }
