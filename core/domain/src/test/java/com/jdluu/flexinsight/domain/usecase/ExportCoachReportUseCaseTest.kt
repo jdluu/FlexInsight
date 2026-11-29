@@ -84,7 +84,7 @@ class ExportCoachReportUseCaseTest {
                 "- Current streak: 5 days\n" +
                 "\n" +
                 "## Training load\n" +
-                "- Overall: 45/100 (Recovery focus)\n" + // 60*0.5 + 0*0.2 + 50*0.3
+                "- Overall: 60/100 (Moderate load)\n" + // volume only: no Health Connect data to blend in
                 "- Hevy volume 60/100\n" +
                 "\n" +
                 "## Recent PRs\n" +

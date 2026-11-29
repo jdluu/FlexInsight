@@ -52,6 +52,9 @@
     <string name="ai_status_downloading">Gemini Nano is downloading. The coach will be ready when it finishes.</string>
     <string name="ai_status_unavailable">This phone doesn\'t support Gemini Nano, so the coach is unavailable. Everything else works.</string>
     <string name="ai_status_debug_stubs">Debug AI stubs are on. Replies are placeholders, not Gemini Nano.</string>
+    <string name="training_load_strength">Strength %1$s</string>
+    <string name="training_load_cardio">Cardio %1$s</string>
+    <string name="training_load_sleep">Sleep %1$s</string>
     <string name="recovery_status_fatigued">Fatigued</string>
     <string name="recovery_status_moderate">Moderate</string>
     <string name="recovery_status_ready">Ready</string>

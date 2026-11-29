@@ -6,9 +6,10 @@ package com.jdluu.flexinsight.domain.calc
  */
 object TrainingLoadCalculator {
 
-    private const val VOLUME_WEIGHT = 0.5f
-    private const val CARDIO_WEIGHT = 0.2f
-    private const val SLEEP_WEIGHT = 0.3f
+    // Percent weights, kept integral so rescaling over missing components is exact.
+    private const val VOLUME_WEIGHT = 50
+    private const val CARDIO_WEIGHT = 20
+    private const val SLEEP_WEIGHT = 30
 
     private const val FALLBACK_SCORE_WITH_WORKOUTS = 65
     private const val FALLBACK_SCORE_NO_DATA = 30
@@ -28,20 +29,30 @@ object TrainingLoadCalculator {
     fun cardioScore(cardioSessionsThisWeek: Int): Int =
         (cardioSessionsThisWeek * 15).coerceIn(0, 100)
 
-    /** Sleep score banding; missing data scores a neutral 50. */
-    fun sleepScore(sleepHoursLastNight: Double?): Int = when (sleepHoursLastNight) {
-        null -> 50
+    /** Sleep score banding; null when there is no sleep reading, never a made-up neutral value. */
+    fun sleepScore(sleepHoursLastNight: Double?): Int? = when (sleepHoursLastNight) {
+        null -> null
         in 7.0..Double.MAX_VALUE -> 90
         in 6.0..7.0 -> 70
         in 5.0..6.0 -> 50
         else -> 25
     }
 
-    /** Weighted blend of volume (50%), cardio (20%), and sleep (30%), clamped to 0-100. */
-    fun overall(volumeScore: Int, cardioScore: Int, sleepScore: Int): Int =
-        ((volumeScore * VOLUME_WEIGHT) + (cardioScore * CARDIO_WEIGHT) + (sleepScore * SLEEP_WEIGHT))
-            .toInt()
-            .coerceIn(0, 100)
+    /**
+     * Weighted blend of volume (50%), cardio (20%) and sleep (30%), clamped to 0-100.
+     * A component without data (null) is left out and the remaining weights are rescaled,
+     * so missing Health Connect data neither drags the score down nor props it up.
+     */
+    fun overall(volumeScore: Int, cardioScore: Int?, sleepScore: Int?): Int {
+        val parts = listOfNotNull(
+            volumeScore to VOLUME_WEIGHT,
+            cardioScore?.let { it to CARDIO_WEIGHT },
+            sleepScore?.let { it to SLEEP_WEIGHT }
+        )
+        val weighted = parts.sumOf { (score, weight) -> score * weight }
+        val totalWeight = parts.sumOf { (_, weight) -> weight }
+        return (weighted / totalWeight).coerceIn(0, 100)
+    }
 
     /** Label bucket for an overall score. */
     fun label(overall: Int): String = when {

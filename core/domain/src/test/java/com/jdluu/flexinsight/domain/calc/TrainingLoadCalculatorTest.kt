@@ -2,6 +2,7 @@ package com.jdluu.flexinsight.domain.calc
 
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import java.util.Locale
@@ -77,7 +78,7 @@ class TrainingLoadCalculatorTest {
 
     @Test
     fun sleepScore_missingDataIsNeutral50() {
-        assertEquals(50, TrainingLoadCalculator.sleepScore(null))
+        assertNull(TrainingLoadCalculator.sleepScore(null))
     }
 
     @Test
@@ -113,6 +114,16 @@ class TrainingLoadCalculatorTest {
         assertEquals(56, TrainingLoadCalculator.overall(volumeScore = 65, cardioScore = 15, sleepScore = 70))
         // 30*0.5 + 0*0.2 + 50*0.3 = 30
         assertEquals(30, TrainingLoadCalculator.overall(volumeScore = 30, cardioScore = 0, sleepScore = 50))
+    }
+
+    @Test
+    fun overall_leavesOutComponentsWithoutData() {
+        // Volume only: 30 stays 30 instead of being blended with a made-up sleep score.
+        assertEquals(30, TrainingLoadCalculator.overall(volumeScore = 30, cardioScore = null, sleepScore = null))
+        // Volume + cardio, no sleep: (30*0.5 + 100*0.2) / 0.7 = 50
+        assertEquals(50, TrainingLoadCalculator.overall(volumeScore = 30, cardioScore = 100, sleepScore = null))
+        // Volume + sleep, no cardio: (80*0.5 + 90*0.3) / 0.8 = 83.75 -> 83
+        assertEquals(83, TrainingLoadCalculator.overall(volumeScore = 80, cardioScore = null, sleepScore = 90))
     }
 
     @Test
