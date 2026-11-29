@@ -143,6 +143,7 @@
     </plurals>
     <string name="planner_list_empty_title">No workouts planned</string>
     <string name="planner_list_empty_desc">No routine scheduled for this day. Generate an AI plan or create routines in Hevy.</string>
+    <string name="planner_list_empty_desc_no_ai">No routine scheduled for this day. Plan your sessions as routines in Hevy.</string>
     <string name="action_ai_generate_plan">AI Generate Plan</string>
     <string name="planner_list_medium_intensity">Medium Intensity</string>
     <string name="planner_save_to_hevy">Save to Hevy</string>

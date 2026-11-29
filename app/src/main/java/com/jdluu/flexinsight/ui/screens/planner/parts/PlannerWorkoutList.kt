@@ -69,7 +69,13 @@ fun WorkoutListSection(
             EmptyStateIllustration(
                 icon = Icons.Default.EventAvailable,
                 title = stringResource(id = R.string.planner_list_empty_title),
-                description = stringResource(id = R.string.planner_list_empty_desc),
+                description = stringResource(
+                    id = if (isAiAvailable) {
+                        R.string.planner_list_empty_desc
+                    } else {
+                        R.string.planner_list_empty_desc_no_ai
+                    }
+                ),
                 action = if (isAiAvailable) {
                     {
                         Button(
