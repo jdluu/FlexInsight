@@ -1,0 +1,5 @@
+# Windows batch scripts need CRLF; tell git (and diff --check) that is intended.
+*.bat text eol=crlf whitespace=cr-at-eol
+# Unix scripts must keep LF to run.
+*.sh text eol=lf
+gradlew text eol=lf

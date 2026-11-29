@@ -18,8 +18,8 @@ branch protection in the same change.
 
 ## Commands
 
-Toolchain: JDK 21, Gradle wrapper 9.9.2, AGP 9.5.2 (built-in Kotlin), Kotlin 2.4.21, KSP 2.3.14,
-compile/target SDK 36, min SDK 26. The SDK resolves from `ANDROID_HOME` or the gitignored
+Toolchain: JDK 21, Gradle wrapper 9.9.3, AGP 9.5.3 (built-in Kotlin), Kotlin 2.4.21, KSP 2.3.14,
+compile SDK 37.1 (Compose 1.13 and Navigation 2.10 require it), target SDK 36, min SDK 26. The SDK resolves from `ANDROID_HOME` or the gitignored
 `local.properties`.
 
 ```bash
