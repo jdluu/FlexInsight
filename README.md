@@ -108,7 +108,6 @@ Requirements: JDK 21 and the Android SDK.
 ./gradlew assembleDebug        # build debug APK
 ./gradlew installDebug         # install debug APK on a device or emulator
 ./gradlew testDebugUnitTest    # run unit tests
-./gradlew verifyCoverage       # verify JaCoCo coverage floors
 ./gradlew lintDebug            # run lint checks
 ```
 

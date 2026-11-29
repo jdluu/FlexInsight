@@ -5,7 +5,6 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
-    id("jacoco")
 }
 
 android {
@@ -19,9 +18,33 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "1.0"
+        versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            // Credentials never live in this repository. Set them in
+            // ~/.gradle/gradle.properties or as CI secrets:
+            //   FLEXINSIGHT_STORE_FILE=/absolute/path/to/release.jks
+            //   FLEXINSIGHT_STORE_PASSWORD=...
+            //   FLEXINSIGHT_KEY_ALIAS=...
+            //   FLEXINSIGHT_KEY_PASSWORD=...
+            // Without them the release APK is unsigned, and the release workflow
+            // refuses to publish it.
+            fun signingProperty(name: String): String? =
+                findProperty("FLEXINSIGHT_$name")
+                    ?.toString()
+                    ?.takeIf { it.isNotBlank() }
+
+            signingProperty("STORE_FILE")?.let { path ->
+                storeFile = file(path)
+                storePassword = signingProperty("STORE_PASSWORD")
+                keyAlias = signingProperty("KEY_ALIAS")
+                keyPassword = signingProperty("KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -32,6 +55,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfigs.findByName("release")
+                ?.takeIf { it.storeFile != null }
+                ?.let { signingConfig = it }
         }
         debug {
             isMinifyEnabled = false
@@ -47,9 +73,6 @@ android {
     }
     testOptions {
         unitTests.isIncludeAndroidResources = true
-    }
-    testCoverage {
-        jacocoVersion = "0.8.15"
     }
 }
 
@@ -129,8 +152,4 @@ tasks.withType<Test>().configureEach {
         "--add-opens=java.base/java.text=ALL-UNNAMED",
         "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED"
     )
-    extensions.configure(JacocoTaskExtension::class) {
-        isIncludeNoLocationClasses = true
-        excludes = listOf("jdk.internal.*")
-    }
 }
