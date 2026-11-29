@@ -19,7 +19,6 @@ import com.jdluu.flexinsight.data.mapper.WorkoutMapper
 import com.jdluu.flexinsight.data.model.WorkoutResponse
 import com.jdluu.flexinsight.data.preferences.ApiKeyManager
 import com.jdluu.flexinsight.data.preferences.SyncPreferencesManager
-import com.jdluu.flexinsight.data.sync.SyncManager
 import com.jdluu.flexinsight.domain.model.Exercise
 import com.jdluu.flexinsight.domain.model.Set
 import com.jdluu.flexinsight.domain.model.Workout
@@ -41,7 +40,6 @@ class WorkoutMutationRepositoryImpl(
     private val networkMonitor: NetworkMonitor,
     private val apiClient: FlexApiClient,
     private val cacheManager: CacheManager,
-    private val syncManager: SyncManager,
     private val syncPreferencesManager: SyncPreferencesManager
 ) : WorkoutMutationRepository {
     private var apiService: FlexApiService? = null
@@ -254,34 +252,6 @@ class WorkoutMutationRepositoryImpl(
             invalidateApiService()
         }
         return error
-    }
-
-    override suspend fun updateWorkoutStatus(workoutId: String, isCompleted: Boolean, endTime: Long?): Result<Unit> {
-        val workout = workoutDao.getWorkoutById(workoutId) ?: return Result.error(ApiError.Unknown("Workout not found"))
-
-        val updatedWorkout = workout.copy(
-            endTime = if (isCompleted) (endTime ?: System.currentTimeMillis()) else null,
-            needsSync = true
-        )
-
-        workoutDao.updateWorkout(updatedWorkout)
-        syncManager.syncNow()
-
-        return Result.success(Unit)
-    }
-
-    override suspend fun rescheduleWorkout(workoutId: String, newStartTime: Long): Result<Unit> {
-        val workout = workoutDao.getWorkoutById(workoutId) ?: return Result.error(ApiError.Unknown("Workout not found"))
-
-        val updatedWorkout = workout.copy(
-            startTime = newStartTime,
-            needsSync = true
-        )
-
-        workoutDao.updateWorkout(updatedWorkout)
-        syncManager.syncNow()
-
-        return Result.success(Unit)
     }
 
     private suspend fun fetchAndSaveWorkoutDetails(

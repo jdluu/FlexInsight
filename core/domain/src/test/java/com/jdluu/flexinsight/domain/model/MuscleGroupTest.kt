@@ -43,16 +43,9 @@ class MuscleGroupTest {
             workoutId = "w-1"
         )
         val weekly = WeeklyVolumeData(weekLabel = "Nov 4", volume = 12_500.0)
-        val prefs = UserPreferences(
-            weeklyGoal = 4,
-            theme = "Dark",
-            units = "Metric",
-            viewOnlyMode = false
-        )
 
         assertEquals("Squat", pr.exerciseName)
         assertEquals("w-1", pr.workoutId)
         assertEquals(12_500.0, weekly.volume, 0.0)
-        assertEquals(4, prefs.weeklyGoal)
     }
 }

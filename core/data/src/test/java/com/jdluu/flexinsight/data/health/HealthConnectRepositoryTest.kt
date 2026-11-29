@@ -44,7 +44,6 @@ class HealthConnectRepositoryTest {
 
         coEvery { prefs.getHealthConnectEnabled() } returns true
         coEvery { prefs.getHealthConnectWriteEnabled() } returns true
-        coEvery { prefs.getViewOnlyMode() } returns false
 
         repository = spyk(
             HealthConnectRepository(

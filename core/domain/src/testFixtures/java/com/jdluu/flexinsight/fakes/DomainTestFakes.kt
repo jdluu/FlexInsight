@@ -7,15 +7,12 @@ import com.jdluu.flexinsight.domain.ai.FlexAIClient
 import com.jdluu.flexinsight.domain.model.DailyDurationData
 import com.jdluu.flexinsight.domain.model.DayInfo
 import com.jdluu.flexinsight.domain.model.Exercise
-import com.jdluu.flexinsight.domain.model.ExerciseHistory
 import com.jdluu.flexinsight.domain.model.MuscleGroup
 import com.jdluu.flexinsight.domain.model.MuscleGroupProgress
 import com.jdluu.flexinsight.domain.model.PRDetails
 import com.jdluu.flexinsight.domain.model.PeriodComparison
 import com.jdluu.flexinsight.domain.model.PlannedWorkout
 import com.jdluu.flexinsight.domain.model.ProfileInfo
-import com.jdluu.flexinsight.domain.model.Routine
-import com.jdluu.flexinsight.domain.model.RoutineFolder
 import com.jdluu.flexinsight.domain.model.Set
 import com.jdluu.flexinsight.domain.model.SingleWorkoutStats
 import com.jdluu.flexinsight.domain.model.VolumeBalance
@@ -121,10 +118,6 @@ class FakeWorkoutRepository : WorkoutRepository {
     override suspend fun syncWorkouts(): Result<Unit> = Result.Success(Unit)
     override suspend fun saveWorkout(workout: Workout, exercises: List<Exercise>, sets: List<Set>) {}
     override suspend fun getMostRecentSyncedTimestamp(): Long? = null
-    override suspend fun updateWorkoutStatus(workoutId: String, isCompleted: Boolean, endTime: Long?): Result<Unit> =
-        Result.Success(Unit)
-    override suspend fun rescheduleWorkout(workoutId: String, newStartTime: Long): Result<Unit> =
-        Result.Success(Unit)
 }
 
 class FakeStatsRepository : StatsRepository {

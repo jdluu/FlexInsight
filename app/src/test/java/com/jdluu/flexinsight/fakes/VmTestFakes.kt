@@ -69,16 +69,6 @@ class ScriptableWorkoutRepository : WorkoutRepository {
     var exercisesError: Exception? = null
     var setsByExerciseId: Map<String, List<Set>> = emptyMap()
 
-    var updateStatusResult: Result<Unit> = Result.Success(Unit)
-
-    /** When set, updateWorkoutStatus suspends until completed; the value is then returned. */
-    var updateStatusGate: CompletableDeferred<Result<Unit>>? = null
-
-    var rescheduleResult: Result<Unit> = Result.Success(Unit)
-
-    val statusUpdates = mutableListOf<Triple<String, Boolean, Long?>>()
-    val reschedules = mutableListOf<Pair<String, Long>>()
-
     override fun invalidateApiService() {}
 
     override fun getWorkouts(): Flow<List<Workout>> {
@@ -116,21 +106,6 @@ class ScriptableWorkoutRepository : WorkoutRepository {
     override suspend fun saveWorkout(workout: Workout, exercises: List<Exercise>, sets: List<Set>) {}
 
     override suspend fun syncWorkouts(): Result<Unit> = Result.Success(Unit)
-
-    override suspend fun updateWorkoutStatus(
-        workoutId: String,
-        isCompleted: Boolean,
-        endTime: Long?
-    ): Result<Unit> {
-        statusUpdates += Triple(workoutId, isCompleted, endTime)
-        updateStatusGate?.let { return it.await() }
-        return updateStatusResult
-    }
-
-    override suspend fun rescheduleWorkout(workoutId: String, newStartTime: Long): Result<Unit> {
-        reschedules += workoutId to newStartTime
-        return rescheduleResult
-    }
 }
 
 /**

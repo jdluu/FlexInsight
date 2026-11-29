@@ -245,15 +245,6 @@ fun SettingsScreen(
                             viewModel.updateNotificationsEnabled(isEnabled)
                         }
                     )
-                    ToggleItem(
-                        title = stringResource(id = R.string.settings_item_view_only),
-                        icon = Icons.Default.Visibility,
-                        checked = uiState.viewOnlyMode,
-                        onToggleChange = { viewOnly ->
-                            viewModel.updateViewOnlyMode(viewOnly)
-                        },
-                        subtitle = stringResource(id = R.string.settings_item_view_only_desc)
-                    )
                 }
 
                 item {

@@ -43,8 +43,6 @@ data class SettingsUiState(
     val networkState: NetworkState = NetworkState.Unknown,
     val forceAiEnable: Boolean = false,
     val notificationsEnabled: Boolean = true,
-    /** When true, Hevy write actions (complete, reschedule, save routine) are disabled. */
-    val viewOnlyMode: Boolean = true,
     val healthConnectEnabled: Boolean = false,
     val healthConnectWriteEnabled: Boolean = false,
     val healthConnectAvailable: Boolean = false,
@@ -96,12 +94,6 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferences.forceAiEnableFlow.collect { enabled ->
                 _uiState.update { it.copy(forceAiEnable = enabled) }
-            }
-        }
-
-        viewModelScope.launch {
-            userPreferences.viewOnlyModeFlow.collect { enabled ->
-                _uiState.update { it.copy(viewOnlyMode = enabled) }
             }
         }
 
@@ -163,13 +155,6 @@ class SettingsViewModel @Inject constructor(
                     true
                 }
 
-                val viewOnlyMode = try {
-                    userPreferences.getViewOnlyMode()
-                } catch (e: Exception) {
-                    AppLogger.e("Failed to load view-only preference", e, TAG)
-                    true
-                }
-
                 val healthEnabled = userPreferences.getHealthConnectEnabled()
                 val healthWrite = userPreferences.getHealthConnectWriteEnabled()
 
@@ -196,7 +181,6 @@ class SettingsViewModel @Inject constructor(
                         units = units,
                         forceAiEnable = forceAi,
                         notificationsEnabled = notifications,
-                        viewOnlyMode = viewOnlyMode,
                         healthConnectEnabled = healthEnabled,
                         healthConnectWriteEnabled = healthWrite,
                         healthConnectAvailable = healthConnectRepository.isSdkAvailable(),
@@ -307,18 +291,6 @@ class SettingsViewModel @Inject constructor(
         }) {
             userPreferences.setNotificationsEnabled(enabled)
             _uiState.update { it.copy(notificationsEnabled = enabled) }
-        }
-    }
-
-    /**
-     * @param viewOnly When true, disables Hevy write operations in FlexInsight (recommended).
-     */
-    fun updateViewOnlyMode(viewOnly: Boolean) {
-        safeLaunch(onError = { apiError ->
-            _uiState.update { it.copy(error = UiError.fromApiError(apiError)) }
-        }) {
-            userPreferences.setViewOnlyMode(viewOnly)
-            _uiState.update { it.copy(viewOnlyMode = viewOnly) }
         }
     }
 

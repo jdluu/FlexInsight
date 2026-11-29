@@ -33,7 +33,6 @@ class WorkoutMapperTest {
         assertEquals(1705318200000L, workout.endTime) // 2024-01-15T11:30:00Z
         assertEquals("Felt strong", workout.notes)
         assertEquals("r1", workout.routineId)
-        assertFalse(workout.needsSync)
         assertFalse(workout.isDeleted)
         assertTrue(workout.lastSynced > 0)
     }
@@ -136,7 +135,6 @@ class WorkoutMapperTest {
         assertEquals("Bench Press", exercise.name)
         assertEquals("pause at bottom", exercise.notes)
         assertEquals(90, exercise.restDuration)
-        assertFalse(exercise.needsSync)
         assertTrue(exercise.lastSynced > 0)
     }
 
@@ -189,7 +187,6 @@ class WorkoutMapperTest {
         assertNull(set.restDuration) // Not provided by API
         assertEquals("warmup", set.notes) // Set type stored as notes
         assertTrue(set.isPersonalRecord)
-        assertFalse(set.needsSync)
         assertTrue(set.lastSynced > 0)
     }
 

@@ -8,23 +8,19 @@ import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.domain.model.DayInfo
 import com.jdluu.flexinsight.domain.model.PlannedWorkout
 import com.jdluu.flexinsight.domain.model.VolumeBalance
-import com.jdluu.flexinsight.fakes.FakeUserPreferencesRepository
 import com.jdluu.flexinsight.fakes.OneShotFakeAiClient
 import com.jdluu.flexinsight.fakes.ScriptableExerciseRepository
 import com.jdluu.flexinsight.fakes.ScriptableRoutineRepository
 import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
-import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
 import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
 import io.mockk.unmockkAll
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -45,10 +41,8 @@ class PlannerViewModelTest {
     val mainDispatcher = MainDispatcherRule()
 
     private lateinit var statsRepository: ScriptableStatsRepository
-    private lateinit var workoutRepository: ScriptableWorkoutRepository
     private lateinit var routineRepository: ScriptableRoutineRepository
     private lateinit var exerciseRepository: ScriptableExerciseRepository
-    private lateinit var userPreferences: FakeUserPreferencesRepository
     private lateinit var aiClient: OneShotFakeAiClient
 
     /** Backing store behind statsRepository.plannedForDay so reloads observe mutations. */
@@ -61,11 +55,9 @@ class PlannerViewModelTest {
     @Before
     fun setUp() {
         statsRepository = ScriptableStatsRepository()
-        workoutRepository = ScriptableWorkoutRepository()
         routineRepository = ScriptableRoutineRepository()
         exerciseRepository = ScriptableExerciseRepository()
         aiClient = OneShotFakeAiClient(available = false)
-        userPreferences = FakeUserPreferencesRepository()
 
         statsRepository.weekCalendar = listOf(
             DayInfo("Mon", 1, todayStart - dayMs, hasWorkout = true, isCompleted = true, workoutCount = 1),
@@ -87,11 +79,9 @@ class PlannerViewModelTest {
     private fun buildViewModel(): PlannerViewModel = mainDispatcher.track(
         PlannerViewModel(
             statsQueryRepository = statsRepository,
-            workoutMutationRepository = workoutRepository,
             routineRepository = routineRepository,
             exerciseRepository = exerciseRepository,
-            aiClient = aiClient,
-            userPreferences = userPreferences
+            aiClient = aiClient
         )
     )
 
@@ -100,7 +90,7 @@ class PlannerViewModelTest {
     @Test
     fun `init loads planner data and selects today`() = runTest {
         val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = true)
+        awaitReady(testScheduler, viewModel)
 
         viewModel.uiState.test {
             val state = nextMatching { it.loadingState == LoadingState.Success }
@@ -108,10 +98,7 @@ class PlannerViewModelTest {
             assertEquals(1, state.selectedDayIndex)
             assertEquals(listOf("pw-today"), state.selectedDayWorkouts.map { it.id })
             assertEquals(VolumeBalance(0.5f, 0.25f, 0.25f, 0f), state.volumeBalance)
-            assertTrue(state.viewOnlyMode)
-            assertFalse(state.hevyEditingEnabled)
             assertNull(state.error)
-            assertNull(state.editBlockedMessage)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -120,7 +107,7 @@ class PlannerViewModelTest {
     fun `init tolerates failures in per-day planning data`() = runTest {
         statsRepository.plannedForDay = { throw java.io.IOException("planner boom") }
         val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = true)
+        awaitReady(testScheduler, viewModel)
 
         viewModel.uiState.test {
             val state = nextMatching { it.loadingState == LoadingState.Success }
@@ -137,7 +124,7 @@ class PlannerViewModelTest {
     @Test
     fun `selectDay loads workouts for the chosen day`() = runTest {
         val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = true)
+        awaitReady(testScheduler, viewModel)
 
         viewModel.selectDay(0)
 
@@ -151,7 +138,7 @@ class PlannerViewModelTest {
     @Test
     fun `selectDay ignores out of range indexes`() = runTest {
         val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = true)
+        awaitReady(testScheduler, viewModel)
 
         viewModel.selectDay(42)
 
@@ -162,121 +149,9 @@ class PlannerViewModelTest {
 
     // region Workout completion (view-only gating)
 
-    @Test
-    fun `markWorkoutAsComplete is blocked in view-only mode with a message`() = runTest {
-        val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = true)
-
-        viewModel.markWorkoutAsComplete("pw-today", true)
-
-        viewModel.uiState.test {
-            val state = nextMatching { it.editBlockedMessage != null }
-            assertTrue(state.editBlockedMessage!!.contains("Edits are disabled"))
-            cancelAndIgnoreRemainingEvents()
-        }
-        assertTrue(workoutRepository.statusUpdates.isEmpty())
-        assertFalse(viewModel.uiState.value.selectedDayWorkouts.first().isCompleted)
-
-        viewModel.clearEditBlockedMessage()
-        assertNull(viewModel.uiState.value.editBlockedMessage)
-    }
-
-    @Test
-    fun `markWorkoutAsComplete optimistically flips state then reloads on success`() = runTest {
-        enableEditing()
-        val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = false)
-        val gate = CompletableDeferred<Result<Unit>>()
-        workoutRepository.updateStatusGate = gate
-
-        viewModel.markWorkoutAsComplete("pw-today", true)
-
-        viewModel.uiState.test {
-            nextMatching {
-                it.selectedDayWorkouts.firstOrNull()?.id == "pw-today" &&
-                    it.selectedDayWorkouts.first().isCompleted
-            }
-
-            gate.complete(Result.Success(Unit))
-
-            nextMatching {
-                !it.isLoading &&
-                    it.selectedDayWorkouts.firstOrNull()?.id == "pw-today" &&
-                    !it.selectedDayWorkouts.first().isCompleted
-            }
-            cancelAndIgnoreRemainingEvents()
-        }
-        val update = workoutRepository.statusUpdates.single()
-        assertEquals("pw-today", update.first)
-        assertTrue(update.second)
-        assertNotNull(update.third)
-    }
-
-    @Test
-    fun `markWorkoutAsComplete reverts optimistic update and reports error on failure`() = runTest {
-        enableEditing()
-        val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = false)
-        val gate = CompletableDeferred<Result<Unit>>()
-        workoutRepository.updateStatusGate = gate
-
-        viewModel.markWorkoutAsComplete("pw-today", true)
-
-        viewModel.uiState.test {
-            nextMatching { it.selectedDayWorkouts.first().isCompleted }
-
-            gate.complete(Result.Error(ApiError.ClientError.BadRequest))
-
-            val reverted = nextMatching {
-                !it.selectedDayWorkouts.first().isCompleted && it.error != null
-            }
-            assertNotNull(reverted.error)
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
     // endregion
 
     // region Rescheduling
-
-    @Test
-    fun `rescheduleWorkout persists and reloads on success`() = runTest {
-        enableEditing()
-        val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = false)
-
-        viewModel.rescheduleWorkout("pw-today", todayStart + dayMs)
-
-        assertEquals("pw-today" to todayStart + dayMs, workoutRepository.reschedules.single())
-        awaitReady(testScheduler, viewModel, expectedViewOnly = false) // reload settled back at Success
-    }
-
-    @Test
-    fun `rescheduleWorkout reports error on failure`() = runTest {
-        enableEditing()
-        val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = false)
-        workoutRepository.rescheduleResult = Result.Error(ApiError.ClientError.BadRequest)
-
-        viewModel.rescheduleWorkout("pw-today", todayStart + dayMs)
-
-        viewModel.uiState.test {
-            assertNotNull(nextMatching { it.error != null }.error)
-            cancelAndIgnoreRemainingEvents()
-        }
-        assertEquals(1, workoutRepository.reschedules.size)
-    }
-
-    @Test
-    fun `rescheduleWorkout is blocked in view-only mode`() = runTest {
-        val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = true)
-
-        viewModel.rescheduleWorkout("pw-today", todayStart + dayMs)
-
-        assertTrue(workoutRepository.reschedules.isEmpty())
-        assertNotNull(viewModel.uiState.value.editBlockedMessage)
-    }
 
     // endregion
 
@@ -285,7 +160,7 @@ class PlannerViewModelTest {
     @Test
     fun `generateAIWorkout explains unavailable ai without calling model`() = runTest {
         val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = true)
+        awaitReady(testScheduler, viewModel)
 
         viewModel.generateAIWorkout()
 
@@ -301,7 +176,7 @@ class PlannerViewModelTest {
     @Test
     fun `generateAIWorkout includes volume balance focus in prompt and shows plan`() = runTest {
         val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = true)
+        awaitReady(testScheduler, viewModel)
         aiClient.available = true
         aiClient.response = Result.Success("Push plan: Bench Press - 3x8")
 
@@ -318,9 +193,8 @@ class PlannerViewModelTest {
 
     @Test
     fun `pushRoutineToHevy does nothing without an ai plan`() = runTest {
-        enableEditing()
         val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = false)
+        awaitReady(testScheduler, viewModel)
 
         viewModel.pushRoutineToHevy("My Plan")
 
@@ -329,22 +203,9 @@ class PlannerViewModelTest {
     }
 
     @Test
-    fun `pushRoutineToHevy is blocked in view-only mode even with a plan`() = runTest {
-        val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = true)
-        generatePlan(viewModel)
-
-        viewModel.pushRoutineToHevy("My Plan")
-
-        assertTrue(routineRepository.createdDrafts.isEmpty())
-        assertNotNull(viewModel.uiState.value.editBlockedMessage)
-    }
-
-    @Test
     fun `pushRoutineToHevy sends nothing when no exercise matches a Hevy template`() = runTest {
-        enableEditing()
         val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = false)
+        awaitReady(testScheduler, viewModel)
         aiClient.response = Result.Success("Plan:\nMystery Machine - 2x10")
         exerciseRepository.templateNameMapping = Result.Success(mapOf("tpl-bench" to "Bench Press"))
         generatePlan(viewModel)
@@ -361,9 +222,8 @@ class PlannerViewModelTest {
 
     @Test
     fun `pushRoutineToHevy parses matched exercises and saves routine`() = runTest {
-        enableEditing()
         val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = false)
+        awaitReady(testScheduler, viewModel)
         aiClient.response = Result.Success("Push plan:\nBench Press - 3x8\nMystery Machine - 2x10")
         exerciseRepository.templateNameMapping =
             Result.Success(mapOf("tpl-bench" to "Bench Press"))
@@ -388,9 +248,8 @@ class PlannerViewModelTest {
 
     @Test
     fun `pushRoutineToHevy surfaces save error and clearSaveStatus resets it`() = runTest {
-        enableEditing()
         val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = false)
+        awaitReady(testScheduler, viewModel)
         aiClient.response = Result.Success("Bench Press - 3x8")
         exerciseRepository.templateNameMapping =
             Result.Success(mapOf("tpl-bench" to "Bench Press"))
@@ -411,9 +270,8 @@ class PlannerViewModelTest {
 
     @Test
     fun `clearAIPlan resets plan and save status`() = runTest {
-        enableEditing()
         val viewModel = buildViewModel()
-        awaitReady(testScheduler, viewModel, expectedViewOnly = false)
+        awaitReady(testScheduler, viewModel)
         generatePlan(viewModel)
 
         viewModel.clearAIPlan()
@@ -434,25 +292,14 @@ class PlannerViewModelTest {
         exerciseCount = 4
     )
 
-    /** Persists view-only off before the VM collects the preference flow. */
-    private suspend fun enableEditing() {
-        userPreferences.setViewOnlyMode(false)
-    }
-
-    /**
-     * Resolves the init delay(100), then polls until the load reached Success and the
-     * view-only preference has propagated (DataStore emits via real IO threads).
-     */
+    /** Resolves the init delay(100), then polls until the load reached Success. */
     private suspend fun awaitReady(
         scheduler: kotlinx.coroutines.test.TestCoroutineScheduler,
-        viewModel: PlannerViewModel,
-        expectedViewOnly: Boolean
+        viewModel: PlannerViewModel
     ) {
         scheduler.advanceUntilIdle()
         val start = System.currentTimeMillis()
-        while (!(viewModel.uiState.value.loadingState == LoadingState.Success &&
-                viewModel.uiState.value.viewOnlyMode == expectedViewOnly)
-        ) {
+        while (viewModel.uiState.value.loadingState != LoadingState.Success) {
             if (System.currentTimeMillis() - start > 10_000) {
                 throw AssertionError("Planner never became ready")
             }

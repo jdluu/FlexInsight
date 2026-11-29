@@ -21,7 +21,8 @@ AI coach that runs on the device on supported phones. It is independent and unof
   session-to-session comparison and a 13-week consistency grid.
 - **Recovery:** a recovery estimate per muscle group from recent volume, with a soreness and
   mood check-in, plus Health Connect sleep and heart rate when you allow it.
-- **Planner:** a weekly goal and day plan. With view-only mode off, save a drafted routine to Hevy.
+- **Planner:** a weekly goal and day plan, and on supported phones a coach-drafted routine you
+  can preview and save to Hevy.
 - **Plate rack and rest timer:** kg or lb plate loading for any bar and plate set, a warm-up
   ramp, and a rest timer that stays visible while you move around the app.
 - **On-device coach:** chat grounded in your Hevy data through Gemini Nano. Runs only on phones
@@ -29,7 +30,7 @@ AI coach that runs on the device on supported phones. It is independent and unof
 - **Home-screen widget** and System, Light and Dark themes.
 
 FlexInsight never writes your workouts. The only thing it can send to Hevy is a routine the
-coach drafted, after you preview it and turn off **Settings → View-only mode**.
+coach drafted, after you preview it and tap **Save to Hevy**.
 
 Setup uses a Hevy developer API key because Hevy has no sign-in for third-party apps, which is
 why FlexInsight is distributed through GitHub rather than the Play Store.

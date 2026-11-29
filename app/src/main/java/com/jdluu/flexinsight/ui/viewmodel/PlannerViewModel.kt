@@ -9,11 +9,9 @@ import com.jdluu.flexinsight.domain.model.Routine
 import com.jdluu.flexinsight.domain.model.RoutineFolder
 import com.jdluu.flexinsight.domain.model.VolumeBalance
 import com.jdluu.flexinsight.domain.model.WeeklyGoalProgress
-import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import com.jdluu.flexinsight.domain.repository.ExerciseRepository
 import com.jdluu.flexinsight.domain.repository.RoutineRepository
 import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
-import com.jdluu.flexinsight.domain.repository.WorkoutMutationRepository
 import com.jdluu.flexinsight.domain.ai.AiRoutineParser
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
 import com.jdluu.flexinsight.domain.util.ExerciseTemplateMatcher
@@ -60,27 +58,20 @@ data class PlannerUiState(
     val aiPlan: String? = null,
     val isGeneratingPlan: Boolean = false,
     val saveToHevyStatus: SaveToHevyStatus = SaveToHevyStatus.Idle,
-    val viewOnlyMode: Boolean = true,
-    val editBlockedMessage: String? = null,
     /** Whether this phone can run Gemini Nano; AI plan generation is only offered when true. */
     val isAiAvailable: Boolean = false
 ) {
     val isLoading: Boolean
         get() = loadingState.isLoading
-
-    val hevyEditingEnabled: Boolean
-        get() = !viewOnlyMode
 }
 
 
 @HiltViewModel
 class PlannerViewModel @Inject constructor(
     private val statsQueryRepository: StatsQueryRepository,
-    private val workoutMutationRepository: WorkoutMutationRepository,
     private val routineRepository: RoutineRepository,
     private val exerciseRepository: ExerciseRepository,
-    private val aiClient: FlexAIClient,
-    private val userPreferences: UserPreferencesRepository
+    private val aiClient: FlexAIClient
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlannerUiState(loadingState = LoadingState.Loading))
@@ -92,25 +83,6 @@ class PlannerViewModel @Inject constructor(
             val available = runCatching { aiClient.isAvailable() }.getOrDefault(false)
             _uiState.update { it.copy(isAiAvailable = available) }
         }
-        viewModelScope.launch {
-            userPreferences.viewOnlyModeFlow.collect { viewOnly ->
-                _uiState.update { it.copy(viewOnlyMode = viewOnly) }
-            }
-        }
-    }
-
-    private fun blockHevyEdit(): Boolean {
-        if (!_uiState.value.viewOnlyMode) return false
-        _uiState.update {
-            it.copy(
-                editBlockedMessage = "Edits are disabled. Enable Hevy edits in Settings, or update workouts in the Hevy app."
-            )
-        }
-        return true
-    }
-
-    fun clearEditBlockedMessage() {
-        _uiState.update { it.copy(editBlockedMessage = null) }
     }
 
     fun loadPlannerData() {
@@ -203,55 +175,6 @@ class PlannerViewModel @Inject constructor(
         loadPlannerData()
     }
 
-    fun markWorkoutAsComplete(workoutId: String, isCompleted: Boolean) {
-        if (blockHevyEdit()) return
-        safeLaunch(onError = { apiError ->
-            _uiState.update { it.copy(error = UiError.fromApiError(apiError)) }
-        }) {
-            _uiState.update { state ->
-                val updatedWorkouts = state.selectedDayWorkouts.map {
-                    if (it.id == workoutId) it.copy(isCompleted = isCompleted) else it
-                }
-                state.copy(selectedDayWorkouts = updatedWorkouts)
-            }
-
-            val endTime = if (isCompleted) System.currentTimeMillis() else null
-            val result = workoutMutationRepository.updateWorkoutStatus(workoutId, isCompleted, endTime)
-
-            if (result is Result.Error) {
-                _uiState.update { state ->
-                    val revertedWorkouts = state.selectedDayWorkouts.map {
-                        if (it.id == workoutId) it.copy(isCompleted = !isCompleted) else it
-                    }
-                    state.copy(
-                        selectedDayWorkouts = revertedWorkouts,
-                        error = UiError.fromApiError(result.error)
-                    )
-                }
-            } else {
-                loadPlannerData()
-            }
-        }
-    }
-
-    fun rescheduleWorkout(workoutId: String, newDate: Long) {
-        if (blockHevyEdit()) return
-        safeLaunch(onError = { apiError ->
-            _uiState.update { it.copy(error = UiError.fromApiError(apiError)) }
-        }) {
-            val result = workoutMutationRepository.rescheduleWorkout(workoutId, newDate)
-            if (result is Result.Success) {
-                loadPlannerData()
-            } else if (result is Result.Error) {
-                _uiState.update {
-                    it.copy(
-                        error = UiError.fromApiError(result.error)
-                    )
-                }
-            }
-        }
-    }
-
     /**
      * Generates an AI workout plan based on the user's current volume balance.
      */
@@ -298,16 +221,13 @@ class PlannerViewModel @Inject constructor(
     }
 
     /**
-     * Pushes the current AI-generated plan to Hevy as a new routine.
-     * Creates a placeholder routine with the given title. The Hevy API requires
-     * at least one exercise; a placeholder entry is used since structured parsing
-     * of free-text AI output is unreliable without a dedicated schema.
+     * Saves the AI plan the user is previewing to Hevy as a new routine: FlexInsight's only write
+     * to Hevy. Only exercises that match a Hevy template are sent; when none match, nothing is.
      *
-     * @param title The user-provided title for the routine.
+     * @param title The routine title shown in Hevy.
      */
     fun pushRoutineToHevy(title: String) {
         val planText = _uiState.value.aiPlan ?: return
-        if (blockHevyEdit()) return
 
         viewModelScope.launch {
             _uiState.update {

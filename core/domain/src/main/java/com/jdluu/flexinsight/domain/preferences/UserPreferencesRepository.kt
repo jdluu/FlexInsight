@@ -18,11 +18,6 @@ interface UserPreferencesRepository {
     suspend fun getUnits(): String
     suspend fun setUnits(units: String)
 
-    /** When true, FlexInsight writes nothing to Hevy. */
-    val viewOnlyModeFlow: Flow<Boolean>
-    suspend fun getViewOnlyMode(): Boolean
-    suspend fun setViewOnlyMode(enabled: Boolean)
-
     val displayNameFlow: Flow<String?>
     suspend fun getDisplayName(): String?
     suspend fun setDisplayName(name: String)
@@ -57,7 +52,6 @@ interface UserPreferencesRepository {
         const val WEEKLY_GOAL = 5
         const val THEME = "System"
         const val UNITS = "Imperial"
-        const val VIEW_ONLY_MODE = true
         const val NOTIFICATIONS_ENABLED = true
         const val RECOVERY_MOOD = 7.5f
         const val MAX_RECOVERY_MOOD = 10f

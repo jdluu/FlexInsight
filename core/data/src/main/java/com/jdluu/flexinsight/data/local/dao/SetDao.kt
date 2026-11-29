@@ -18,9 +18,6 @@ interface SetDao {
     @Query("SELECT * FROM sets WHERE isPersonalRecord = 1 ORDER BY id DESC LIMIT :limit")
     fun getRecentPRsFlow(limit: Int): Flow<List<SetEntity>>
 
-    @Query("SELECT * FROM sets WHERE needsSync = 1")
-    suspend fun getSetsNeedingSync(): List<SetEntity>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSet(set: SetEntity)
 
@@ -36,6 +33,4 @@ interface SetDao {
     @Query("DELETE FROM sets WHERE exerciseId = :exerciseId")
     suspend fun deleteSetsByExerciseId(exerciseId: String)
 
-    @Query("UPDATE sets SET lastSynced = :timestamp, needsSync = 0 WHERE id = :setId")
-    suspend fun markSetSynced(setId: String, timestamp: Long = System.currentTimeMillis())
 }

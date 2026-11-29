@@ -20,7 +20,6 @@ object EntityMapper {
         notes = entity.notes,
         routineId = entity.routineId,
         lastSynced = entity.lastSynced,
-        needsSync = entity.needsSync,
         isDeleted = entity.isDeleted
     )
 
@@ -32,7 +31,6 @@ object EntityMapper {
         notes = domain.notes,
         routineId = domain.routineId,
         lastSynced = domain.lastSynced,
-        needsSync = domain.needsSync,
         isDeleted = domain.isDeleted
     )
 
@@ -43,8 +41,7 @@ object EntityMapper {
         name = entity.name,
         notes = entity.notes,
         restDuration = entity.restDuration,
-        lastSynced = entity.lastSynced,
-        needsSync = entity.needsSync
+        lastSynced = entity.lastSynced
     )
 
     fun toEntity(domain: Exercise): ExerciseEntity = ExerciseEntity(
@@ -54,8 +51,7 @@ object EntityMapper {
         name = domain.name,
         notes = domain.notes,
         restDuration = domain.restDuration,
-        lastSynced = domain.lastSynced,
-        needsSync = domain.needsSync
+        lastSynced = domain.lastSynced
     )
 
     fun toDomain(entity: SetEntity): Set = Set(
@@ -70,8 +66,7 @@ object EntityMapper {
         restDuration = entity.restDuration,
         notes = entity.notes,
         isPersonalRecord = entity.isPersonalRecord,
-        lastSynced = entity.lastSynced,
-        needsSync = entity.needsSync
+        lastSynced = entity.lastSynced
     )
 
     fun toEntity(domain: Set): SetEntity = SetEntity(
@@ -86,7 +81,6 @@ object EntityMapper {
         restDuration = domain.restDuration,
         notes = domain.notes,
         isPersonalRecord = domain.isPersonalRecord,
-        lastSynced = domain.lastSynced,
-        needsSync = domain.needsSync
+        lastSynced = domain.lastSynced
     )
 }
