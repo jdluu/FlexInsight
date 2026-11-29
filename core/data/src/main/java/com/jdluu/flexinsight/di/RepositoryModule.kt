@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.di
 
+import com.jdluu.flexinsight.data.local.FlexDatabase
 import android.content.Context
 import com.jdluu.flexinsight.core.dispatchers.DefaultDispatcherProvider
 import com.jdluu.flexinsight.core.dispatchers.DispatcherProvider
@@ -132,8 +133,11 @@ object RepositoryModule {
 
     @Provides
     @Singleton
-    fun provideStatsMutationRepository(cacheManager: CacheManager): StatsMutationRepository {
-        return StatsMutationRepositoryImpl(cacheManager = cacheManager)
+    fun provideStatsMutationRepository(
+        database: FlexDatabase,
+        cacheManager: CacheManager
+    ): StatsMutationRepository {
+        return StatsMutationRepositoryImpl(database = database, cacheManager = cacheManager)
     }
 
     @Provides

@@ -122,7 +122,8 @@ binds 10 endpoints, all GET except `POST /v1/routines`: `workouts`, `workouts/co
 responses already carry full workouts, so sync never needs `workouts/{id}` per item.
 Shapes that differ from intuition: templates carry `primary_muscle_group` (mapped in
 `HevyMuscleGroups`), folders arrive under `routine_folders`, `exercise_history` is one row per set
-newest first, and `routines/{id}` wraps its body in `routine`. Check a new DTO against a live GET.
+newest first, `routines/{id}` wraps its body in `routine`, and sets carry no PR flag (records are
+derived after each sync by `PersonalRecordCalculator.recordSetIds`). Check a new DTO against a live GET.
 
 ## Code style
 

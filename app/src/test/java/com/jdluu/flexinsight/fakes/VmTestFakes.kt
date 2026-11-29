@@ -185,6 +185,7 @@ class ScriptableStatsRepository : StatsQueryRepository, StatsMutationRepository 
     override suspend fun getMuscleRecoveryStatus(): Map<MuscleGroup, Float> = muscleRecovery
 
     override fun invalidateStatsCache() {}
+    override suspend fun recomputePersonalRecords() {}
 }
 
 /**
