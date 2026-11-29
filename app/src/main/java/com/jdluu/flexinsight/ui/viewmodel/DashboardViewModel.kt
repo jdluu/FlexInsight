@@ -212,8 +212,9 @@ class DashboardViewModel @Inject constructor(
 
                         val todayPlannedDeferred = async {
                             runCatching {
+                                // A finished session is history, not the next one to do.
                                 statsQueryRepository.getPlannedWorkoutsForDay(System.currentTimeMillis())
-                                    .firstOrNull()
+                                    .firstOrNull { !it.isCompleted }
                             }.getOrNull()
                         }
 

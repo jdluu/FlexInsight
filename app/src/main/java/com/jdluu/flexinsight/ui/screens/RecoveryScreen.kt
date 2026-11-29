@@ -1,5 +1,7 @@
 package com.jdluu.flexinsight.ui.screens
 
+import com.jdluu.flexinsight.ui.components.recoveryLabelFor
+import com.jdluu.flexinsight.ui.components.EmptyStateIllustration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -120,14 +122,20 @@ fun RecoveryScreen(
             return@Column
         }
 
+        if (!uiState.hasTrainingHistory) {
+            EmptyStateIllustration(
+                icon = Icons.Outlined.Bedtime,
+                title = stringResource(id = R.string.recovery_no_history_value),
+                description = stringResource(id = R.string.recovery_no_history_hint),
+                modifier = Modifier.fillMaxSize().padding(16.dp)
+            )
+            return@Column
+        }
+
         val fraction = (uiState.overallRecoveryScore / 100f).coerceIn(0f, 1f)
         val statusColor = recoveryColorFor(fraction)
         val (pillBg, pillFg) = recoveryContainerFor(fraction)
-        val statusLabel = when {
-            fraction < 0.35f -> "Fatigued"
-            fraction < 0.70f -> "Moderate"
-            else -> "Ready"
-        }
+        val statusLabel = recoveryLabelFor(fraction)
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),

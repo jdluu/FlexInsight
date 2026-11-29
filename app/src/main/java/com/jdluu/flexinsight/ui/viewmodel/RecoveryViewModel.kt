@@ -1,5 +1,7 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
+import kotlinx.coroutines.flow.first
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.core.dispatchers.DefaultDispatcherProvider
@@ -35,6 +37,8 @@ data class RecoveryUiState(
     val error: UiError? = null,
     val muscleRecovery: Map<MuscleGroup, Float> = emptyMap(),
     val overallRecoveryScore: Int = 0,
+    /** False until any workout has synced; readiness is then unknown, not "fully recovered". */
+    val hasTrainingHistory: Boolean = true,
     val selectedMuscle: MuscleGroup? = null,
     val trainingLoad: TrainingLoadScore? = null,
     val deloadAlert: DeloadAlert? = null,
@@ -52,6 +56,7 @@ data class RecoveryUiState(
 @HiltViewModel
 class RecoveryViewModel @Inject constructor(
     private val getMuscleRecoveryUseCase: GetMuscleRecoveryUseCase,
+    private val workoutQueryRepository: WorkoutQueryRepository,
     private val calculateTrainingLoadUseCase: CalculateTrainingLoadUseCase,
     private val detectDeloadUseCase: DetectDeloadUseCase,
     private val healthConnectRepository: HealthConnectDataSource,
@@ -111,11 +116,15 @@ class RecoveryViewModel @Inject constructor(
                     val healthDeferred = async {
                         runCatching { healthConnectRepository.readSnapshot() }.getOrNull()
                     }
+                    val historyDeferred = async {
+                        runCatching { workoutQueryRepository.getWorkoutCount().first() > 0 }.getOrDefault(true)
+                    }
 
                     val recovery = recoveryDeferred.await()
                     val load = loadDeferred.await()
                     val deload = deloadDeferred.await()
                     val health = healthDeferred.await()
+                    val hasHistory = historyDeferred.await()
                     val score = RecoveryScoreCalculator.overallRecoveryScore(recovery)
 
                     _uiState.update {
@@ -123,6 +132,7 @@ class RecoveryViewModel @Inject constructor(
                             loadingState = LoadingState.Success,
                             muscleRecovery = recovery,
                             overallRecoveryScore = score,
+                            hasTrainingHistory = hasHistory,
                             trainingLoad = load,
                             deloadAlert = deload,
                             healthSnapshot = health,

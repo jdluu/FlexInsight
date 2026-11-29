@@ -1,5 +1,7 @@
 package com.jdluu.flexinsight.ui.components
 
+import com.jdluu.flexinsight.domain.calc.RecoveryScoreCalculator
+import com.jdluu.flexinsight.domain.calc.ReadinessBand
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -95,11 +97,11 @@ fun MuscleHeatmap(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                LegendSwatch(color = recoveredColor, label = "Ready 70%+")
+                LegendSwatch(color = recoveredColor, label = stringResource(R.string.recovery_legend_ready))
                 Spacer(modifier = Modifier.width(16.dp))
-                LegendSwatch(color = moderateColor, label = "Moderate")
+                LegendSwatch(color = moderateColor, label = stringResource(R.string.recovery_status_moderate))
                 Spacer(modifier = Modifier.width(16.dp))
-                LegendSwatch(color = strainedColor, label = "Fatigued")
+                LegendSwatch(color = strainedColor, label = stringResource(R.string.recovery_status_fatigued))
             }
         }
     }
@@ -187,10 +189,10 @@ private fun SilhouetteView(
 
             fun colorFor(group: MuscleGroup): Color {
                 val fraction = recoveryMap[group] ?: 1.0f
-                return when {
-                    fraction < 0.35f -> strainedColor
-                    fraction < 0.70f -> moderateColor
-                    else -> recoveredColor
+                return when (RecoveryScoreCalculator.readinessBand(fraction)) {
+                    ReadinessBand.FATIGUED -> strainedColor
+                    ReadinessBand.MODERATE -> moderateColor
+                    ReadinessBand.READY -> recoveredColor
                 }
             }
 

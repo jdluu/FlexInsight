@@ -35,4 +35,19 @@ object RecoveryScoreCalculator {
      */
     fun overallRecoveryScore(recovery: Map<MuscleGroup, Float>): Int =
         (recovery.values.average() * 100).toInt().coerceIn(0, 100)
+
+    /** Recovery fraction below which a muscle group or overall readiness reads as fatigued. */
+    const val FATIGUED_BELOW = 0.35f
+
+    /** Recovery fraction below which readiness reads as moderate rather than ready. */
+    const val MODERATE_BELOW = 0.70f
+
+    /** Band for a recovery fraction in 0..1, shared by the dashboard, Recovery and heatmap. */
+    fun readinessBand(fraction: Float): ReadinessBand = when {
+        fraction < FATIGUED_BELOW -> ReadinessBand.FATIGUED
+        fraction < MODERATE_BELOW -> ReadinessBand.MODERATE
+        else -> ReadinessBand.READY
+    }
 }
+
+enum class ReadinessBand { FATIGUED, MODERATE, READY }

@@ -1,5 +1,7 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
+import com.jdluu.flexinsight.fakes.FakeAiClient
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.TurbineTestContext
@@ -87,6 +89,8 @@ class SettingsViewModelTest {
         unmockkAll()
     }
 
+    private val aiClient = FakeAiClient()
+
     private fun buildViewModel(): SettingsViewModel = SettingsViewModel(
         profileRepository = profileRepository,
         hevySyncSource = hevySyncSource,
@@ -104,8 +108,26 @@ class SettingsViewModelTest {
                 statsRepository,
                 healthConnectRepositoryStub()
             )
-        )
+        ),
+        aiClient = aiClient
     )
+
+    // region AI check
+
+    @Test
+    fun `checkAiStatus reports what the device says, not an assumed ready state`() = runVmTest {
+        aiClient.featureStatus = AiFeatureStatus.Unavailable
+        val viewModel = buildViewModel()
+        testScheduler.advanceUntilIdle()
+
+        viewModel.checkAiStatus()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(AiFeatureStatus.Unavailable, viewModel.uiState.value.aiStatus)
+        assertFalse(viewModel.uiState.value.isCheckingAi)
+    }
+
+    // endregion
 
     // region Initialization
 

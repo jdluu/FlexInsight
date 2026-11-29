@@ -47,6 +47,17 @@
     <string name="recovery_rhr_label">Resting HR</string>
     <string name="recovery_steps_label">Steps</string>
     <string name="recovery_open_details">Inspect recovery</string>
+    <string name="ai_status_ready">Gemini Nano is ready on this phone. Coaching runs on the device.</string>
+    <string name="ai_status_downloadable">This phone supports Gemini Nano. The model downloads the first time you open the coach.</string>
+    <string name="ai_status_downloading">Gemini Nano is downloading. The coach will be ready when it finishes.</string>
+    <string name="ai_status_unavailable">This phone doesn\'t support Gemini Nano, so the coach is unavailable. Everything else works.</string>
+    <string name="ai_status_debug_stubs">Debug AI stubs are on. Replies are placeholders, not Gemini Nano.</string>
+    <string name="recovery_status_fatigued">Fatigued</string>
+    <string name="recovery_status_moderate">Moderate</string>
+    <string name="recovery_status_ready">Ready</string>
+    <string name="recovery_legend_ready">Ready 70%+</string>
+    <string name="recovery_no_history_value">No data</string>
+    <string name="recovery_no_history_hint">Readiness appears after your first Hevy workout syncs.</string>
 
     <!-- Global Actions -->
     <string name="action_close">Close</string>
@@ -118,6 +129,7 @@
     <string name="day_sun">Sun</string>
     
     <string name="ai_insights_title">AI Insights</string>
+    <string name="planner_suggestions_title">Suggestions</string>
     <string name="history_ai_insights_desc">Complete 10+ workouts to unlock AI-powered insights about your training patterns, muscle balance, and recovery recommendations.</string>
     <string name="action_view_analysis">View Analysis</string>
 

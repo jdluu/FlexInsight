@@ -1,5 +1,7 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.ai.FlexAIClient
+import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.core.errors.ErrorHandler
@@ -44,7 +46,10 @@ data class SettingsUiState(
     val viewOnlyMode: Boolean = true,
     val healthConnectEnabled: Boolean = false,
     val healthConnectWriteEnabled: Boolean = false,
-    val healthConnectAvailable: Boolean = false
+    val healthConnectAvailable: Boolean = false,
+    /** Result of the last on-device AI check; null until checked. */
+    val aiStatus: AiFeatureStatus? = null,
+    val isCheckingAi: Boolean = false
 ) {
     // Backward compatibility helpers
     val isLoading: Boolean
@@ -64,7 +69,8 @@ class SettingsViewModel @Inject constructor(
     private val networkMonitor: NetworkMonitor,
     private val healthConnectRepository: HealthConnectDataSource,
     private val syncCoordinator: SyncCoordinator,
-    private val exportCoachReportUseCase: ExportCoachReportUseCase
+    private val exportCoachReportUseCase: ExportCoachReportUseCase,
+    private val aiClient: FlexAIClient
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState(loadingState = LoadingState.Loading))
@@ -205,6 +211,16 @@ class SettingsViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    /** Asks the device whether Gemini Nano is usable, rather than assuming it is. */
+    fun checkAiStatus() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCheckingAi = true) }
+            val status = runCatching { aiClient.getFeatureStatus() }
+                .getOrDefault(AiFeatureStatus.Unavailable)
+            _uiState.update { it.copy(aiStatus = status, isCheckingAi = false) }
         }
     }
 
