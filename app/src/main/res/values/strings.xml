@@ -279,7 +279,11 @@
         <item quantity="one">Hevy: %1$d workout loaded</item>
         <item quantity="other">Hevy: %1$d workouts loaded</item>
     </plurals>
-    <string name="ai_trainer_hevy_no_data">Hevy: connect API key or sync data</string>
+    <plurals name="ai_trainer_model_and_workouts">
+        <item quantity="one">%1$s · %2$d Hevy workout</item>
+        <item quantity="other">%1$s · %2$d Hevy workouts</item>
+    </plurals>
+    <string name="ai_trainer_hevy_no_data">No Hevy workouts synced yet</string>
     <string name="ai_trainer_refresh_hevy">Refresh Hevy data</string>
     <string name="ai_trainer_offline_badge">On-device AI</string>
     <string name="ai_trainer_live_history">Using live Hevy exercise history</string>
@@ -373,6 +377,22 @@
     <string name="coach_chat_history_desc">Coach Chat History</string>
     <string name="coach_typing_desc">Coach is typing</string>
     <string name="coach_send_desc">Send</string>
+    <string name="coach_input_hint">Ask your on-device coach…</string>
+    <string name="coach_input_disabled">On-device AI unavailable</string>
+    <string name="coach_prompt_recovery">How\'s my recovery?</string>
+    <string name="coach_prompt_last_session">Analyze my last session</string>
+    <string name="coach_prompt_next_workout">Next workout ideas</string>
+    <string name="coach_preparing">Loading Gemini Nano…</string>
+    <string name="coach_downloading">Downloading Gemini Nano. This happens once and can take a few minutes.</string>
+    <string name="coach_downloading_percent">Downloading Gemini Nano: %1$d%%. This happens once and can take a few minutes.</string>
+    <string name="coach_unavailable">This phone can\'t run Gemini Nano, so the coach is off. It needs a supported phone, such as a Pixel 9 or later.</string>
+    <string name="coach_error_storage">Gemini Nano needs more free storage to download.</string>
+    <string name="coach_error_system_update">Update Android and Google system services to use Gemini Nano.</string>
+    <string name="coach_error_busy">On-device AI is busy with another request. Try again in a moment.</string>
+    <string name="coach_error_quota">On-device AI has reached its battery limit for now. Try again later.</string>
+    <string name="coach_error_background">Keep FlexInsight open while the coach replies.</string>
+    <string name="coach_error_too_long">That is too long for on-device AI. Try a shorter question.</string>
+    <string name="coach_error_failed">The coach couldn\'t answer that. Try again.</string>
     <string name="dashboard_last_volume">Volume (%1$s)</string>
     <string name="dashboard_last_sets">Sets</string>
     <string name="dashboard_last_duration">Duration</string>

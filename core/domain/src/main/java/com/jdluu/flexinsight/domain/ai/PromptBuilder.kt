@@ -128,7 +128,10 @@ class PromptBuilder @Inject constructor() {
     )
 
     data class TrainingContextOutput(
+        /** The user's training data. Stable between questions so the model can cache it. */
         val text: String,
+        /** Live Hevy exercise history for the current question only, or null. */
+        val questionContext: String?,
         /** True when the user query triggered live Hevy exercise-history injection. */
         val usesLiveExerciseHistory: Boolean
     )
@@ -136,43 +139,39 @@ class PromptBuilder @Inject constructor() {
     // endregion
 
     fun noApiKeyContext(): String = """
-        System Context - Hevy Data:
-        - API key: Not configured. The user must add a Hevy API key in Settings to sync workout history.
-        - Instruction: Explain that personalized coaching requires connecting Hevy, then offer general fitness guidance only.
+        - Hevy: not connected. No workout history is available.
+        - Personal coaching needs a Hevy API key, added in Settings. Until then, only general guidance is possible.
     """.trimIndent()
 
     fun zeroWorkoutContext(): String = """
-        System Context - Hevy Data:
-        - API key: Connected.
-        - Workouts synced: 0. Data may still be downloading — suggest the user pull to refresh or open Settings to sync.
-        - Instruction: Offer general coaching; mention that insights will improve once Hevy workouts sync.
+        - Hevy: connected, 0 workouts synced so far.
+        - Syncing from Settings brings in workout history for personal coaching.
     """.trimIndent()
 
     /**
-     * Matches user query tokens against known exercise templates.
-     * Tokens shorter than 4 characters are ignored; results are deduplicated by
-     * template id and capped at two exercises.
+     * Matches user query words against known exercise templates. A query word must equal a whole
+     * word of the exercise name, ignoring a plural "s", so "should" never matches "Shoulder Press".
+     * Words shorter than 4 characters are ignored; results are deduplicated by template id and
+     * capped at two exercises.
      */
     fun matchExerciseTemplates(
         query: String,
         candidates: List<ExerciseCandidate>
     ): List<ExerciseCandidate> {
-        val queryLower = query.lowercase(Locale.getDefault())
-        val tokens = queryLower.split(Regex("\\W+")).filter { it.length >= 4 }.toSet()
+        val tokens = words(query).filter { it.length >= 4 }.map { it.removeSuffix("s") }.toSet()
 
         return candidates
-            .filter { candidate ->
-                tokens.any { token -> candidate.name.lowercase(Locale.getDefault()).contains(token) }
-            }
+            .filter { candidate -> words(candidate.name).any { it.removeSuffix("s") in tokens } }
             .distinctBy { it.templateId }
             .take(2)
     }
 
+    private fun words(text: String): List<String> =
+        text.lowercase(Locale.ROOT).split(Regex("\\W+")).filter { it.isNotEmpty() }
+
     fun buildTrainingContext(input: TrainingContextInput): TrainingContextOutput {
         val weightUnit = if (input.profile.units == "Metric") "kg" else "lbs"
         val sb = StringBuilder()
-        sb.appendLine("System Context - Hevy Training Data (synced from Hevy API):")
-        sb.appendLine("- Data source: Local cache of Hevy workouts; refreshed on app sync.")
         sb.appendLine("- Total logged workouts: ${input.workoutCount}")
 
         appendProfile(sb, input.profile)
@@ -184,23 +183,15 @@ class PromptBuilder @Inject constructor() {
         appendMuscleRecovery(sb, input.recoveringMuscles)
         appendVolumeBalance(sb, input.volumeBalance)
         appendRoutinesAndPlanned(sb, input.routines, input.plannedToday)
-        appendProgressiveOverloadNote(sb, input.latestSession)
-
-        val usesLiveApi = appendQuerySpecificHistory(sb, input.exerciseHistoryLookups, weightUnit)
-
+        appendLatestSession(sb, input.latestSession)
         appendHealthConnect(sb, input.healthConnect)
 
-        sb.appendLine()
-        sb.appendLine(
-            "Instruction: You are an expert strength coach. Reference the user's actual Hevy numbers, " +
-                "routines, PRs, and recovery state. Be specific — use exercise names, weights, and dates from above. " +
-                "If asked about data not listed, say what you do have and suggest they log it in Hevy."
-        )
-
-        val text = trimToTokenBudget(sb.toString(), maxChars = 12_000)
+        val question = StringBuilder()
+        val usesLiveApi = appendQuerySpecificHistory(question, input.exerciseHistoryLookups, weightUnit)
 
         return TrainingContextOutput(
-            text = text,
+            text = sb.toString().trim(),
+            questionContext = question.toString().trim().takeIf { usesLiveApi },
             usesLiveExerciseHistory = usesLiveApi
         )
     }
@@ -316,14 +307,12 @@ class PromptBuilder @Inject constructor() {
         }
     }
 
-    private fun appendProgressiveOverloadNote(sb: StringBuilder, latest: LatestSession?) {
+    private fun appendLatestSession(sb: StringBuilder, latest: LatestSession?) {
         latest ?: return
 
-        val fmt = DateTimeFormatter.ofPattern("MMM dd", Locale.getDefault())
+        val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.getDefault())
             .withZone(ZoneId.systemDefault())
-        sb.appendLine()
-        sb.appendLine("Latest session (${fmt.format(Instant.ofEpochMilli(latest.startTimeMillis))} — ${latest.name}):")
-        sb.appendLine("- Coach note: suggest +2.5% weight or +1 rep on main lifts vs that session when programming progress.")
+        sb.appendLine("- Latest session: ${fmt.format(Instant.ofEpochMilli(latest.startTimeMillis))}, ${latest.name}")
     }
 
     /** Returns true when any lookup was rendered (mirrors the live-API flag). */
@@ -334,8 +323,7 @@ class PromptBuilder @Inject constructor() {
     ): Boolean {
         if (lookups.isEmpty()) return false
 
-        sb.appendLine()
-        sb.appendLine("Exercise history for this question (from Hevy API):")
+        sb.appendLine("Recent history for the lifts in this question:")
 
         for (lookup in lookups) {
             when (val outcome = lookup.outcome) {
@@ -414,10 +402,5 @@ class PromptBuilder @Inject constructor() {
                 }
             }
         }
-    }
-
-    private fun trimToTokenBudget(text: String, maxChars: Int): String {
-        if (text.length <= maxChars) return text
-        return text.take(maxChars) + "\n…[context truncated for on-device token limit]"
     }
 }

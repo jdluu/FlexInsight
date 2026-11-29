@@ -1,9 +1,13 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.ai.AiPrompt
+import com.jdluu.flexinsight.domain.ai.FlexAIClient
+import com.jdluu.flexinsight.ui.screens.aitrainer.parts.ChatMessage
+import com.jdluu.flexinsight.ui.common.UiText
+import com.jdluu.flexinsight.R
 import com.jdluu.flexinsight.domain.preferences.ApiKeyStatusSource
 import com.jdluu.flexinsight.domain.sync.HevySyncSource
 import com.jdluu.flexinsight.domain.sync.SyncCompleteListener
-import com.jdluu.flexinsight.domain.sync.SyncScheduler
 import com.jdluu.flexinsight.fakes.TestDefaults
 import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
 import app.cash.turbine.test
@@ -21,10 +25,8 @@ import com.jdluu.flexinsight.TestApplication
 import com.jdluu.flexinsight.testing.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
-import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
@@ -49,13 +51,12 @@ class AITrainerViewModelTest {
     val mainDispatcher = MainDispatcherRule()
 
     private val systemContextText =
-        "System Context - Hevy Training Data (synced from Hevy API):\n- Total logged workouts: 7"
+        "- Total logged workouts: 7"
 
     private lateinit var aiClient: FakeAiClient
     private lateinit var contextProvider: FakeContextProvider
     private lateinit var hevySyncSource: HevySyncSource
     private lateinit var apiKeySource: FakeApiKeySource
-    private lateinit var syncScheduler: SyncScheduler
     private lateinit var syncListener: SyncCompleteListener
 
     @Before
@@ -65,8 +66,6 @@ class AITrainerViewModelTest {
         apiKeySource = FakeApiKeySource(hasKey = false)
         hevySyncSource = mockk(relaxed = true)
         coEvery { hevySyncSource.syncAll() } returns Result.Error(ApiError.Unknown("offline"))
-        syncScheduler = mockk()
-        every { syncScheduler.syncNow() } returns Unit
         syncListener = mockk()
         coEvery { syncListener.onSyncComplete() } returns Unit
     }
@@ -79,9 +78,7 @@ class AITrainerViewModelTest {
     // region Initialization / readiness
 
     @Test
-    fun `ready status prepares model and greets without syncing when api key missing`() = runTest {
-        // Snapshot must mirror the no-key state so the greeting prompt takes the
-        // "not connected" branch; the shared default fixture has a connected key.
+    fun `ready model greets without syncing when the api key is missing`() = runTest {
         contextProvider.queued += defaultSnapshot().copy(hasWorkoutData = false, hasApiKey = false, workoutCount = 0)
         val viewModel = buildViewModel()
 
@@ -89,10 +86,8 @@ class AITrainerViewModelTest {
         assertTrue(state.isAiAvailable)
         assertFalse(state.isPreparingModel)
         assertFalse(state.isSyncingHevyData)
-        assertEquals(1, state.messages.size)
-        val greeting = state.messages.single()
-        assertEquals("ai", greeting.sender)
-        assertEquals("Hello!", greeting.text)
+        assertNull(state.notice)
+        assertEquals(listOf(ChatMessage(ChatMessage.SENDER_AI, "Hello!", state.messages.single().id)), state.messages)
 
         val prompt = aiClient.prompts.single()
         assertEquals(AiTask.CHAT, prompt.task)
@@ -103,22 +98,23 @@ class AITrainerViewModelTest {
     }
 
     @Test
-    fun `ready status syncs hevy data before greeting when api key present`() = runTest {
+    fun `ready model syncs hevy before greeting when an api key is present`() = runTest {
         apiKeySource.hasKey = true
+        aiClient.modelName = "nano-v3"
         val viewModel = buildViewModel()
 
         val state = viewModel.uiState.value
         assertTrue(state.hasHevyData)
         assertEquals(7, state.hevyWorkoutCount)
         assertFalse(state.isSyncingHevyData)
+        assertEquals("nano-v3", state.modelName)
         assertEquals(1, state.messages.size)
-
-        val prompt = aiClient.prompts.single()
-        assertTrue(prompt.text.contains("one specific thing from their recent training"))
+        coVerify(exactly = 1) { hevySyncSource.syncAll() }
+        assertTrue(aiClient.prompts.single().text.contains("name their latest session"))
     }
 
     @Test
-    fun `prepare failure surfaces error bubble and disables availability`() = runTest {
+    fun `failed preparation explains why and adds no chat message`() = runTest {
         aiClient.featureStatus = AiFeatureStatus.Downloadable
         aiClient.preparation = listOf(
             AiPreparation.Downloading(0, 100),
@@ -129,9 +125,9 @@ class AITrainerViewModelTest {
         val state = viewModel.uiState.value
         assertFalse(state.isAiAvailable)
         assertFalse(state.isPreparingModel)
-        assertEquals("Gemini Nano needs more free storage to download.", state.aiStatusMessage)
-        assertEquals("ai", state.messages.single().sender)
-        assertEquals(state.aiStatusMessage, state.messages.single().text)
+        assertNull(state.downloadProgress)
+        assertEquals(UiText.Resource(R.string.coach_error_storage), state.notice)
+        assertTrue(state.messages.isEmpty())
         assertTrue(aiClient.prompts.isEmpty())
     }
 
@@ -144,36 +140,72 @@ class AITrainerViewModelTest {
         val state = downloading.uiState.value
         assertFalse(state.isAiAvailable)
         assertTrue(state.isPreparingModel)
-        assertEquals(
-            "Downloading Gemini Nano 50%. This happens once and can take a few minutes.",
-            state.aiStatusMessage
-        )
+        assertEquals(0.5f, state.downloadProgress)
+        assertEquals(UiText.Resource(R.string.coach_downloading_percent, listOf(50)), state.notice)
         assertTrue(state.messages.isEmpty())
 
         aiClient.preparation = listOf(AiPreparation.Downloading(1024, 1024), AiPreparation.Ready)
         val ready = buildViewModel()
         assertTrue(ready.uiState.value.isAiAvailable)
-        assertNull(ready.uiState.value.aiStatusMessage)
+        assertNull(ready.uiState.value.notice)
+        assertNull(ready.uiState.value.downloadProgress)
         assertEquals("Hello!", ready.uiState.value.messages.single().text)
     }
 
     @Test
-    fun `unavailable status disables chat and blocks sending`() = runTest {
+    fun `download of unknown size shows a notice without a percentage`() = runTest {
+        aiClient.featureStatus = AiFeatureStatus.Downloadable
+        aiClient.preparation = listOf(AiPreparation.Downloading(10, null))
+        val state = buildViewModel().uiState.value
+
+        assertNull(state.downloadProgress)
+        assertEquals(UiText.Resource(R.string.coach_downloading), state.notice)
+    }
+
+    @Test
+    fun `unsupported phone disables chat and blocks sending`() = runTest {
         aiClient.featureStatus = AiFeatureStatus.Unavailable
         val viewModel = buildViewModel()
 
-        val initialState = viewModel.uiState.value
-        assertFalse(initialState.isAiAvailable)
-        assertFalse(initialState.isPreparingModel)
-        assertTrue(
-            initialState.aiStatusMessage!!.startsWith("On-device AI isn't available on this device.")
-        )
-        assertEquals(initialState.aiStatusMessage, initialState.messages.single().text)
+        val state = viewModel.uiState.value
+        assertFalse(state.isAiAvailable)
+        assertFalse(state.isPreparingModel)
+        assertEquals(UiText.Resource(R.string.coach_unavailable), state.notice)
+        assertTrue(state.messages.isEmpty())
+        assertEquals(0, aiClient.prepareCalls)
 
         viewModel.sendMessage("hi")
 
-        assertEquals(1, viewModel.uiState.value.messages.size)
+        assertTrue(viewModel.uiState.value.messages.isEmpty())
         assertTrue(aiClient.streamPrompts.isEmpty())
+    }
+
+    @Test
+    fun `a failed greeting shows an error instead of a canned message`() = runTest {
+        aiClient.generateResponseResult = Result.Error(ApiError.OnDeviceAi(ApiError.OnDeviceAi.Reason.QUOTA_EXCEEDED))
+        val state = buildViewModel().uiState.value
+
+        assertTrue(state.messages.isEmpty())
+        assertEquals(UiText.Resource(R.string.coach_error_quota), state.error)
+        assertFalse(state.isTyping)
+    }
+
+    @Test
+    fun `the greeting opens the chat even when a question was sent while it was written`() = runTest {
+        val greeting = CompletableDeferred<Result<String>>()
+        val gatedClient = object : FlexAIClient by aiClient {
+            override suspend fun generate(prompt: AiPrompt): Result<String> = greeting.await()
+        }
+        val viewModel = buildViewModel(client = gatedClient)
+        aiClient.streamChunks = listOf("Five.")
+
+        viewModel.sendMessage("How many sessions this week?")
+        greeting.complete(Result.Success("Hi Athlete."))
+
+        assertEquals(
+            listOf("Hi Athlete.", "How many sessions this week?", "Five."),
+            viewModel.uiState.value.messages.map { it.text }
+        )
     }
 
     // endregion
@@ -181,7 +213,7 @@ class AITrainerViewModelTest {
     // region sendMessage streaming
 
     @Test
-    fun `sendMessage streams chunks into assistant reply with system context history`() = runTest {
+    fun `sendMessage streams chunks into the reply with training data as context`() = runTest {
         val viewModel = buildViewModel()
         aiClient.streamChunks = listOf("Bench ", "progress ", "looks great")
         contextProvider.usesLiveForQueries = true
@@ -189,22 +221,30 @@ class AITrainerViewModelTest {
         viewModel.sendMessage("How's my bench?")
 
         val state = viewModel.uiState.value
-        assertEquals(3, state.messages.size)
-        assertEquals("user", state.messages[1].sender)
-        assertEquals("How's my bench?", state.messages[1].text)
-        assertEquals("ai", state.messages[2].sender)
-        assertEquals("Bench progress looks great", state.messages[2].text)
+        assertEquals(listOf("Hello!", "How's my bench?", "Bench progress looks great"), state.messages.map { it.text })
+        assertTrue(state.messages[1].isUser)
         assertFalse(state.isTyping)
         assertNull(state.error)
         assertTrue(state.usesLiveExerciseHistory)
         assertEquals("How's my bench?", contextProvider.queries.last())
 
         val sent = aiClient.streamPrompts.single()
-        assertEquals("How's my bench?", sent.text)
         assertEquals(AiTask.CHAT, sent.task)
         assertEquals(systemContextText, sent.context)
         // Earlier messages only: the question itself is the prompt, not a repeated turn.
         assertEquals(listOf(AiTurn(AiTurn.Role.MODEL, "Hello!")), sent.history)
+    }
+
+    @Test
+    fun `live history for the question goes with the question, not the cached context`() = runTest {
+        val viewModel = buildViewModel()
+        contextProvider.queued += defaultSnapshot().copy(questionContext = "Bench Press: 2026-11-20 best set 100 kg x 5")
+
+        viewModel.sendMessage("How's my bench?")
+
+        val sent = aiClient.streamPrompts.single()
+        assertEquals(systemContextText, sent.context)
+        assertEquals("How's my bench?\n\nBench Press: 2026-11-20 best set 100 kg x 5", sent.text)
     }
 
     @Test
@@ -226,7 +266,7 @@ class AITrainerViewModelTest {
     }
 
     @Test
-    fun `stream failure sets error state without adding reply`() = runTest {
+    fun `stream failure sets error state without adding a reply`() = runTest {
         val viewModel = buildViewModel()
         aiClient.streamChunks = emptyList()
         aiClient.streamFailure = ApiError.OnDeviceAi(ApiError.OnDeviceAi.Reason.BUSY)
@@ -234,22 +274,34 @@ class AITrainerViewModelTest {
         viewModel.sendMessage("hello?")
 
         val state = viewModel.uiState.value
-        assertEquals("On-device AI is busy with another request. Try again in a moment.", state.error)
+        assertEquals(UiText.Resource(R.string.coach_error_busy), state.error)
         assertFalse(state.isTyping)
         assertEquals(2, state.messages.size) // greeting + user message only
     }
 
     @Test
-    fun `stream exception surfaces fallback assistant message`() = runTest {
+    fun `unexpected stream exception shows the generic error`() = runTest {
         val viewModel = buildViewModel()
         aiClient.streamError = IllegalStateException("boom")
 
         viewModel.sendMessage("hello?")
 
         val state = viewModel.uiState.value
-        assertEquals(3, state.messages.size)
-        assertEquals("I'm having trouble thinking right now. Please try again.", state.messages[2].text)
+        assertEquals(2, state.messages.size)
+        assertEquals(UiText.Resource(R.string.coach_error_failed), state.error)
         assertFalse(state.isTyping)
+    }
+
+    @Test
+    fun `sending again clears the previous error`() = runTest {
+        val viewModel = buildViewModel()
+        aiClient.streamError = IllegalStateException("boom")
+        viewModel.sendMessage("hello?")
+        aiClient.streamError = null
+
+        viewModel.sendMessage("again")
+
+        assertNull(viewModel.uiState.value.error)
     }
 
     @Test
@@ -288,7 +340,7 @@ class AITrainerViewModelTest {
             assertTrue(settled.hasHevyData)
         }
 
-        verify(exactly = 1) { syncScheduler.syncNow() }
+        coVerify(exactly = 1) { hevySyncSource.syncAll() }
         coVerify(exactly = 1) { syncListener.onSyncComplete() }
         assertNull(contextProvider.queries.last()) // manual refresh rebuilds context without a query
     }
@@ -299,7 +351,6 @@ class AITrainerViewModelTest {
 
         viewModel.refreshHevySync()
 
-        verify(exactly = 0) { syncScheduler.syncNow() }
         coVerify(exactly = 0) { hevySyncSource.syncAll() }
     }
 
@@ -317,13 +368,12 @@ class AITrainerViewModelTest {
 
     private val workoutRepository = ScriptableWorkoutRepository()
 
-    private fun buildViewModel(): AITrainerViewModel = mainDispatcher.track(
+    private fun buildViewModel(client: FlexAIClient = aiClient): AITrainerViewModel = mainDispatcher.track(
         AITrainerViewModel(
-            aiClient = aiClient,
+            aiClient = client,
             buildAiContextUseCase = BuildAiContextUseCase(contextProvider),
             hevySyncSource = hevySyncSource,
             apiKeyManager = apiKeySource,
-            syncScheduler = syncScheduler,
             syncCompleteListener = syncListener,
             workoutQueryRepository = workoutRepository
         )
