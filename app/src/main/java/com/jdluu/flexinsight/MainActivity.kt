@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight
 
+import androidx.compose.material3.SnackbarDuration
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -147,14 +148,15 @@ fun MainScreen(
 
     LaunchedEffect(newWorkoutsMessage) {
         newWorkoutsMessage?.let { message ->
-            snackbarHostState.showSnackbar(message = message, actionLabel = doneLabel)
+            // With an action, a snackbar is Indefinite by default and stayed up across every screen.
+            snackbarHostState.showSnackbar(message = message, actionLabel = doneLabel, duration = SnackbarDuration.Long)
             onNewWorkoutsAnnounced()
         }
     }
 
     LaunchedEffect(deletedWorkoutsMessage) {
         deletedWorkoutsMessage?.let { message ->
-            snackbarHostState.showSnackbar(message = message, actionLabel = doneLabel)
+            snackbarHostState.showSnackbar(message = message, actionLabel = doneLabel, duration = SnackbarDuration.Long)
             onDeletedWorkoutsAnnounced()
         }
     }
