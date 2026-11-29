@@ -25,6 +25,7 @@ import com.jdluu.flexinsight.BuildConfig
 import com.jdluu.flexinsight.R
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.LocalSnackbarHostState
+import com.jdluu.flexinsight.ui.common.asString
 import com.jdluu.flexinsight.ui.components.ErrorBanner
 import com.jdluu.flexinsight.ui.components.NetworkStatusIndicator
 import com.jdluu.flexinsight.ui.screens.settings.parts.*
@@ -368,7 +369,7 @@ fun SettingsScreen(
                     showApiKeyDialog = false
                 }
             },
-            error = uiState.apiKeyError
+            error = uiState.apiKeyError?.asString()
         )
     }
 

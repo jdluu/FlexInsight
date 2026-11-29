@@ -1,7 +1,6 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
-import com.jdluu.flexinsight.domain.ai.FlexAIClient
-import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
+import com.jdluu.flexinsight.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.core.errors.ErrorHandler
@@ -22,9 +21,9 @@ import com.jdluu.flexinsight.ui.common.UiError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.jdluu.flexinsight.ui.common.UiText
 import com.jdluu.flexinsight.ui.utils.safeLaunch
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -33,7 +32,7 @@ data class SettingsUiState(
     val loadingState: LoadingState = LoadingState.Idle,
     val error: UiError? = null,
     val apiKey: String? = null,
-    val apiKeyError: String? = null,
+    val apiKeyError: UiText? = null,
     val profileInfo: ProfileInfo? = null,
     val weeklyGoal: Int = 5,
     val theme: String = "System",
@@ -45,10 +44,7 @@ data class SettingsUiState(
     val notificationsEnabled: Boolean = true,
     val healthConnectEnabled: Boolean = false,
     val healthConnectWriteEnabled: Boolean = false,
-    val healthConnectAvailable: Boolean = false,
-    /** Result of the last on-device AI check; null until checked. */
-    val aiStatus: AiFeatureStatus? = null,
-    val isCheckingAi: Boolean = false
+    val healthConnectAvailable: Boolean = false
 ) {
     // Backward compatibility helpers
     val isLoading: Boolean
@@ -68,8 +64,7 @@ class SettingsViewModel @Inject constructor(
     private val networkMonitor: NetworkMonitor,
     private val healthConnectRepository: HealthConnectDataSource,
     private val syncCompleteListener: SyncCompleteListener,
-    private val exportCoachReportUseCase: ExportCoachReportUseCase,
-    private val aiClient: FlexAIClient
+    private val exportCoachReportUseCase: ExportCoachReportUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState(loadingState = LoadingState.Loading))
@@ -200,15 +195,6 @@ class SettingsViewModel @Inject constructor(
     }
 
     /** Asks the device whether Gemini Nano is usable, rather than assuming it is. */
-    fun checkAiStatus() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isCheckingAi = true) }
-            val status = runCatching { aiClient.getFeatureStatus() }
-                .getOrDefault(AiFeatureStatus.Unavailable)
-            _uiState.update { it.copy(aiStatus = status, isCheckingAi = false) }
-        }
-    }
-
     fun syncData() {
         viewModelScope.launch {
             try {
@@ -342,7 +328,7 @@ class SettingsViewModel @Inject constructor(
                 }
             }
         } else {
-            _uiState.update { it.copy(apiKeyError = "API key must be at least 10 characters") }
+            _uiState.update { it.copy(apiKeyError = UiText.Resource(R.string.api_key_error_length)) }
         }
     }
 
@@ -369,22 +355,6 @@ class SettingsViewModel @Inject constructor(
     fun getHealthConnectReadPermissions(): Set<String> = healthConnectRepository.readPermissions
 
     suspend fun exportCoachReport(): String = exportCoachReportUseCase()
-
-    fun completeOnboarding() {
-        viewModelScope.launch {
-            userPreferences.setOnboardingComplete(true)
-            userPreferences.setOnboardingStep(4)
-        }
-    }
-
-    fun setOnboardingStep(step: Int) {
-        viewModelScope.launch { userPreferences.setOnboardingStep(step) }
-    }
-
-    suspend fun getOnboardingStep(): Int = userPreferences.getOnboardingStep()
-
-    suspend fun isOnboardingComplete(): Boolean =
-        userPreferences.onboardingCompleteFlow.first()
 
     companion object {
         private const val TAG = "SettingsViewModel"

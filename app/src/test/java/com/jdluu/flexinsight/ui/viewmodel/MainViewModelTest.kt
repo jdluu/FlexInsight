@@ -1,6 +1,7 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
 import app.cash.turbine.test
+import com.jdluu.flexinsight.fakes.FakeApiKeyRepository
 import com.jdluu.flexinsight.fakes.FakeSyncStatusRepository
 import com.jdluu.flexinsight.fakes.FakeUserPreferencesRepository
 import com.jdluu.flexinsight.testing.MainDispatcherRule
@@ -16,8 +17,9 @@ class MainViewModelTest {
 
     private val userPreferences = FakeUserPreferencesRepository()
     private val syncStatus = FakeSyncStatusRepository()
+    private val apiKeys = FakeApiKeyRepository()
 
-    private fun buildViewModel() = mainDispatcher.track(MainViewModel(userPreferences, syncStatus))
+    private fun buildViewModel() = mainDispatcher.track(MainViewModel(userPreferences, apiKeys, syncStatus))
 
     @Test
     fun `theme and pending sync counts come from storage`() = runTest {
@@ -26,7 +28,10 @@ class MainViewModelTest {
         syncStatus.pendingDeletedWorkoutsFlow.value = 1
 
         buildViewModel().uiState.test {
-            assertEquals(MainUiState(theme = "Dark", pendingNewWorkouts = 3, pendingDeletedWorkouts = 1), awaitItem())
+            val state = awaitItem()
+            assertEquals("Dark", state.theme)
+            assertEquals(3, state.pendingNewWorkouts)
+            assertEquals(1, state.pendingDeletedWorkouts)
         }
     }
 
@@ -46,6 +51,24 @@ class MainViewModelTest {
 
             viewModel.onDeletedWorkoutsAnnounced()
             assertEquals(0, awaitItem().pendingDeletedWorkouts)
+        }
+    }
+
+    @Test
+    fun `setup is needed until it is finished and while a key is saved`() = runTest {
+        val viewModel = buildViewModel()
+
+        viewModel.uiState.test {
+            assertEquals(true, awaitItem().needsOnboarding)
+
+            apiKeys.saveApiKey("hevy-valid-key") // a key alone does not finish setup
+            expectNoEvents()
+
+            userPreferences.setOnboardingComplete(true)
+            assertEquals(false, awaitItem().needsOnboarding)
+
+            apiKeys.clearApiKey()
+            assertEquals(true, awaitItem().needsOnboarding)
         }
     }
 }

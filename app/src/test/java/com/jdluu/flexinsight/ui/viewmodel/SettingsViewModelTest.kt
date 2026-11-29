@@ -1,7 +1,6 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
-import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
-import com.jdluu.flexinsight.fakes.FakeAiClient
+import com.jdluu.flexinsight.R
 import android.content.Context
 import app.cash.turbine.TurbineTestContext
 import app.cash.turbine.test
@@ -28,6 +27,7 @@ import com.jdluu.flexinsight.fakes.networkMonitorStub
 import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
+import com.jdluu.flexinsight.ui.common.UiText
 import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -85,7 +85,6 @@ class SettingsViewModelTest {
         unmockkAll()
     }
 
-    private val aiClient = FakeAiClient()
 
     private fun buildViewModel(): SettingsViewModel = mainDispatcher.track(
         SettingsViewModel(
@@ -105,27 +104,9 @@ class SettingsViewModelTest {
                     statsRepository,
                     healthConnectRepositoryStub()
                 )
-            ),
-            aiClient = aiClient
+            )
         )
     )
-
-    // region AI check
-
-    @Test
-    fun `checkAiStatus reports what the device says, not an assumed ready state`() = runTest {
-        aiClient.featureStatus = AiFeatureStatus.Unavailable
-        val viewModel = buildViewModel()
-        testScheduler.advanceUntilIdle()
-
-        viewModel.checkAiStatus()
-        testScheduler.advanceUntilIdle()
-
-        assertEquals(AiFeatureStatus.Unavailable, viewModel.uiState.value.aiStatus)
-        assertFalse(viewModel.uiState.value.isCheckingAi)
-    }
-
-    // endregion
 
     // region Initialization
 
@@ -238,7 +219,7 @@ class SettingsViewModelTest {
 
         viewModel.uiState.test {
             val state = nextMatching { it.apiKeyError != null }
-            assertEquals("API key must be at least 10 characters", state.apiKeyError)
+            assertEquals(UiText.Resource(R.string.api_key_error_length), state.apiKeyError)
             cancelAndIgnoreRemainingEvents()
         }
         assertTrue(apiKeys.savedKeys.isEmpty())
