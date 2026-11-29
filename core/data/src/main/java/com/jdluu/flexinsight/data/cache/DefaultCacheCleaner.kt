@@ -1,17 +1,13 @@
 package com.jdluu.flexinsight.data.cache
 
 import com.jdluu.flexinsight.domain.cache.CacheCleaner
-import com.jdluu.flexinsight.domain.repository.StatsMutationRepository
 import javax.inject.Inject
 
+/** Settings → Clear Cache: drops every in-memory cache, so the next screen reloads from Room and Hevy. */
 class DefaultCacheCleaner @Inject constructor(
-    private val cacheManager: CacheManager,
-    private val statsMutationRepository: StatsMutationRepository
+    private val cacheManager: CacheManager
 ) : CacheCleaner {
     override fun clearAll() {
-        cacheManager.invalidate(CacheKeys.EXERCISE_TEMPLATES)
-        cacheManager.invalidate(CacheKeys.EXERCISE_TEMPLATE_NAMES)
-        cacheManager.invalidate(CacheKeys.ROUTINES)
-        statsMutationRepository.invalidateStatsCache()
+        cacheManager.clear()
     }
 }

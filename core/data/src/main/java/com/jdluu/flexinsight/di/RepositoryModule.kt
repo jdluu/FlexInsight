@@ -170,14 +170,8 @@ object RepositoryModule {
 
     @Provides
     @Singleton
-    fun provideCacheCleaner(
-        cacheManager: CacheManager,
-        statsMutationRepository: StatsMutationRepository
-    ): CacheCleaner {
-        return DefaultCacheCleaner(
-            cacheManager = cacheManager,
-            statsMutationRepository = statsMutationRepository
-        )
+    fun provideCacheCleaner(cacheManager: CacheManager): CacheCleaner {
+        return DefaultCacheCleaner(cacheManager = cacheManager)
     }
 
     @Provides
