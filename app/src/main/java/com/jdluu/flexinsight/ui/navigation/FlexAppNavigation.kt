@@ -5,11 +5,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.navArgument
 import com.jdluu.flexinsight.ui.screens.AITrainerScreen
 import com.jdluu.flexinsight.ui.screens.DashboardScreen
 import com.jdluu.flexinsight.ui.screens.HistoryAnalysisScreen
@@ -38,76 +37,76 @@ fun FlexAppNavigation(
 ) {
     // The key can be removed later from Settings; send the user back through setup when it is.
     LaunchedEffect(needsOnboarding) {
-        val current = navController.currentDestination?.route
-        if (needsOnboarding && current != null && current != Screen.Onboarding.route) {
-            navController.navigate(Screen.Onboarding.route) {
+        val current = navController.currentDestination
+        if (needsOnboarding && current != null && !current.hasRoute<Route.Onboarding>()) {
+            navController.navigate(Route.Onboarding) {
                 popUpTo(navController.graph.id) { inclusive = true }
             }
         }
     }
 
     // Chosen once: later changes are handled by the effect above, not by rebuilding the graph.
-    val startRoute = remember { if (needsOnboarding) Screen.Onboarding.route else Screen.Dashboard.route }
+    val startRoute: Route = remember { if (needsOnboarding) Route.Onboarding else Route.Dashboard }
 
     NavHost(
         navController = navController,
         startDestination = startRoute,
         modifier = modifier
     ) {
-        composable(Screen.Dashboard.route) {
+        composable<Route.Dashboard> {
             val viewModel = hiltViewModel<DashboardViewModel>()
             DashboardScreen(
                 viewModel = viewModel,
                 onNavigateToWorkoutDetail = { workoutId ->
-                    navController.navigate(Screen.WorkoutDetail.createRoute(workoutId))
+                    navController.navigate(Route.WorkoutDetail(workoutId))
                 },
                 onNavigateToRecovery = {
-                    navController.navigate(Screen.Recovery.route)
+                    navController.navigate(Route.Recovery)
                 },
                 onNavigateToHistory = {
-                    navController.navigate(Screen.History.route)
+                    navController.navigate(Route.History)
                 },
                 onNavigateToAITrainer = {
-                    navController.navigate(Screen.AITrainer.route)
+                    navController.navigate(Route.AITrainer)
                 },
                 onNavigateToPlanner = {
-                    navController.navigate(Screen.Planner.route)
+                    navController.navigate(Route.Planner)
                 },
                 onNavigateToSettings = {
-                    navController.navigate(Screen.Settings.route)
+                    navController.navigate(Route.Settings)
                 },
                 onNavigateToPlateRack = {
-                    navController.navigate(Screen.PlateRack.createRoute())
+                    navController.navigate(Route.PlateRack())
                 }
             )
         }
-        composable(Screen.Recovery.route) {
+        composable<Route.Recovery> {
             val viewModel = hiltViewModel<RecoveryViewModel>()
             RecoveryScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
-                onNavigateToPlanner = { navController.navigate(Screen.Planner.route) },
-                onNavigateToSettings = { navController.navigate(Screen.Settings.route) }
+                onNavigateToPlanner = { navController.navigate(Route.Planner) },
+                onNavigateToSettings = { navController.navigate(Route.Settings) }
             )
         }
-        composable(Screen.History.route) {
+        composable<Route.History> {
             val viewModel = hiltViewModel<HistoryViewModel>()
             HistoryScreen(
                 viewModel = viewModel,
                 onNavigateToWorkoutDetail = { workoutId ->
-                    navController.navigate(Screen.WorkoutDetail.createRoute(workoutId))
+                    navController.navigate(Route.WorkoutDetail(workoutId))
                 },
                 onNavigateToAnalysis = {
-                    navController.navigate(Screen.HistoryAnalysis.route)
+                    navController.navigate(Route.HistoryAnalysis)
                 },
                 onNavigateToPRList = {
-                    navController.navigate(Screen.PRList.route)
+                    navController.navigate(Route.PRList)
                 }
             )
         }
-        composable(Screen.HistoryAnalysis.route) { backStackEntry ->
+        composable<Route.HistoryAnalysis> { backStackEntry ->
             val parentEntry = remember(backStackEntry) {
-                runCatching { navController.getBackStackEntry(Screen.History.route) }
+                runCatching { navController.getBackStackEntry<Route.History>() }
                     .getOrDefault(backStackEntry)
             }
             val viewModel = hiltViewModel<HistoryViewModel>(parentEntry)
@@ -116,72 +115,58 @@ fun FlexAppNavigation(
                 onNavigateBack = { navController.popBackStack() }
             )
         }
-        composable(Screen.AITrainer.route) {
+        composable<Route.AITrainer> {
             val viewModel = hiltViewModel<AITrainerViewModel>()
             AITrainerScreen(
                 viewModel = viewModel,
-                onNavigateToSettings = { navController.navigate(Screen.Settings.route) }
+                onNavigateToSettings = { navController.navigate(Route.Settings) }
             )
         }
-        composable(Screen.Planner.route) {
+        composable<Route.Planner> {
             val viewModel = hiltViewModel<PlannerViewModel>()
             PlannerScreen(
                 viewModel = viewModel,
                 onNavigateToPlateRack = {
-                    navController.navigate(Screen.PlateRack.createRoute())
+                    navController.navigate(Route.PlateRack())
                 }
             )
         }
-        composable(Screen.Settings.route) {
+        composable<Route.Settings> {
             SettingsScreen(
                 onNavigateBack = { navController.popBackStack() }
             )
         }
-        composable(Screen.PRList.route) {
+        composable<Route.PRList> {
             val viewModel = hiltViewModel<PRListViewModel>()
             PRListScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToWorkoutDetail = { workoutId ->
-                    navController.navigate(Screen.WorkoutDetail.createRoute(workoutId))
+                    navController.navigate(Route.WorkoutDetail(workoutId))
                 }
             )
         }
-        composable(Screen.WorkoutDetail.route) {
+        composable<Route.WorkoutDetail> {
             val viewModel = hiltViewModel<WorkoutDetailViewModel>()
             WorkoutDetailScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToPlateRack = { weight, unit ->
-                    navController.navigate(Screen.PlateRack.createRoute(weight, unit.name))
+                    navController.navigate(Route.PlateRack.prefilled(weight, unit.name))
                 }
             )
         }
-        composable(
-            route = Screen.PlateRack.route,
-            arguments = listOf(
-                navArgument("weight") {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                },
-                navArgument("unit") {
-                    type = NavType.StringType
-                    nullable = true
-                    defaultValue = null
-                }
-            )
-        ) {
+        composable<Route.PlateRack> {
             val viewModel = hiltViewModel<PlateRackViewModel>()
             PlateRackScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
-        composable(Screen.Onboarding.route) {
+        composable<Route.Onboarding> {
             OnboardingScreen(onComplete = {
-                navController.navigate(Screen.Dashboard.route) {
-                    popUpTo(Screen.Onboarding.route) { inclusive = true }
+                navController.navigate(Route.Dashboard) {
+                    popUpTo<Route.Onboarding> { inclusive = true }
                 }
             })
         }
