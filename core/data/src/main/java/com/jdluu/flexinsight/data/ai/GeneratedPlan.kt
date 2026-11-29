@@ -16,16 +16,22 @@ data class GeneratedPlan(
 
 @Generable("One exercise in the workout")
 data class GeneratedExercise(
-    @Guide(description = "Exercise name, written exactly as in the list of the user's exercises")
-    val name: String,
+    // A number, not a name: given names, the model sometimes answered with headings such as
+    // "Push" or "Legs". A number in range always maps back to one of the user's exercises.
+    @Guide(
+        description = "The exercise's number in the numbered list of the user's exercises",
+        minimum = 1.0,
+        maximum = AiWorkoutPlan.MAX_CHOICES.toDouble()
+    )
+    val exerciseNumber: Int,
     @Guide(description = "Number of working sets", minimum = 1.0, maximum = AiWorkoutPlan.MAX_SETS.toDouble())
     val sets: Int,
     @Guide(description = "Repetitions per set", minimum = 1.0, maximum = AiWorkoutPlan.MAX_REPS.toDouble())
     val reps: Int
 )
 
+/** Exercise names are the chosen list numbers; `PlanRequest.validate` turns them into names. */
 internal fun GeneratedPlan.toDomain(): AiWorkoutPlan = AiWorkoutPlan(
-    exercises.map { AiWorkoutPlan.PlannedExercise(it.name.trim(), it.sets, it.reps) }
-        .filter { it.name.isNotEmpty() }
+    exercises.map { AiWorkoutPlan.PlannedExercise(it.exerciseNumber.toString(), it.sets, it.reps) }
         .take(AiWorkoutPlan.MAX_EXERCISES)
 )

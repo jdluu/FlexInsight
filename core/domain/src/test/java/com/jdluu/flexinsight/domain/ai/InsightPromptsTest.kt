@@ -109,9 +109,11 @@ class InsightPromptsTest {
             pullShare = 19,
             legsShare = 52
         )
-        assertTrue(prompt.contains("Use only exercise names from the list below"))
-        assertTrue(prompt.contains("- Push 27%, Pull 19%, Legs 52%"))
-        assertTrue(prompt.contains("## Still recovering\n- Legs 34%"))
-        assertTrue(prompt.endsWith("## The user's exercises\n- Lat Pulldown (Cable)\n- Bench Press (Barbell)"))
+        assertTrue(prompt.contains("Choose only from the numbered list"))
+        assertTrue(prompt.contains("## The user's exercises\n1. Lat Pulldown (Cable)\n2. Bench Press (Barbell)\n"))
+        assertTrue(prompt.contains("- Share of sets, last 4 weeks: pressing 27%, pulling 19%, legs 52%"))
+        assertTrue(prompt.endsWith("- Still recovering: Legs 34%"))
+        // Bare area names read like answers; the model once returned "Push, Pull, Legs" as exercises.
+        assertTrue(!prompt.contains("Push") && !prompt.contains("Pull "))
     }
 }

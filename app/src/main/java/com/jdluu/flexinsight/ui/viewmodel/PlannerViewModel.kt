@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.core.logger.AppLogger
 import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.domain.usecase.BuildWorkoutPlanPromptUseCase
@@ -208,7 +209,12 @@ class PlannerViewModel @Inject constructor(
             val request = buildWorkoutPlanPrompt()
             // Anything the model named that is not one of the user's exercises cannot be saved.
             val result = when (val generated = aiClient.generatePlan(request.prompt)) {
-                is Result.Success -> request.validate(generated.data).let { plan ->
+                is Result.Success -> request.validate(generated.data).also { plan ->
+                    val dropped = generated.data.exercises.size - plan.exercises.size
+                    if (dropped > 0) {
+                        AppLogger.d("Dropped $dropped planned exercises that were not in the user's list", TAG)
+                    }
+                }.let { plan ->
                     if (plan.exercises.isEmpty()) Result.Error(ApiError.OnDeviceAi(ApiError.OnDeviceAi.Reason.EMPTY_RESPONSE))
                     else Result.Success(plan)
                 }
@@ -295,5 +301,9 @@ class PlannerViewModel @Inject constructor(
         _uiState.update {
             it.copy(saveToHevyStatus = SaveToHevyStatus.Idle)
         }
+    }
+
+    private companion object {
+        const val TAG = "PlannerViewModel"
     }
 }

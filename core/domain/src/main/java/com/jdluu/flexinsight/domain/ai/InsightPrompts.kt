@@ -120,20 +120,16 @@ object InsightPrompts {
             "Plan today's strength workout of 4 to ${AiWorkoutPlan.MAX_EXERCISES} exercises. " +
                 "Favor the area with the smallest share of recent volume and avoid muscles still recovering."
         )
-        appendLine("Use only exercise names from the list below, written exactly as listed.")
-        appendLine()
-        appendLine("## Recent volume split, last 4 weeks")
-        if (pushShare != null && pullShare != null && legsShare != null) {
-            appendLine("- Push $pushShare%, Pull $pullShare%, Legs $legsShare%")
-        } else {
-            appendLine("- unknown")
-        }
-        appendLine()
-        appendLine("## Still recovering")
-        appendLine("- ${readinessList(recovering)}")
+        appendLine("Choose only from the numbered list of the user's exercises.")
         appendLine()
         appendLine("## The user's exercises")
-        append(knownExercises.joinToString("\n") { "- $it" })
+        knownExercises.forEachIndexed { i, name -> appendLine("${i + 1}. $name") }
+        appendLine()
+        appendLine("## Recent training")
+        if (pushShare != null && pullShare != null && legsShare != null) {
+            appendLine("- Share of sets, last 4 weeks: pressing $pushShare%, pulling $pullShare%, legs $legsShare%")
+        }
+        append("- Still recovering: ${readinessList(recovering)}")
     }
 
     private fun readinessList(muscles: List<MuscleReadiness>): String =
