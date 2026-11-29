@@ -151,7 +151,7 @@
         <item quantity="other">Saved to Hevy with %1$d matched exercises.</item>
     </plurals>
     <string name="planner_save_success_unmatched">Could not match: %1$s</string>
-    <string name="planner_save_success_placeholder">Saved with a placeholder exercise — edit the routine in Hevy to add exercises.</string>
+    <string name="planner_save_nothing_matched">Not saved: none of the plan\'s exercises matched an exercise in Hevy.</string>
     <plurals name="planner_save_success_matched_and_unmatched">
         <item quantity="one">Saved %1$d exercise. Unmatched: %2$s</item>
         <item quantity="other">Saved %1$d exercises. Unmatched: %2$s</item>

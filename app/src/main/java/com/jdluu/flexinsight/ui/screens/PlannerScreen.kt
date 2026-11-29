@@ -169,9 +169,8 @@ fun PlannerScreen(
     }
 
     val saveSuccessMessage: String? = when (val status = uiState.saveToHevyStatus) {
+        is SaveToHevyStatus.NothingMatched -> stringResource(R.string.planner_save_nothing_matched)
         is SaveToHevyStatus.Success -> when {
-            status.usedPlaceholder ->
-                stringResource(R.string.planner_save_success_placeholder)
             status.unmatchedNames.isEmpty() ->
                 pluralStringResource(
                     R.plurals.planner_save_success_matched,
@@ -204,6 +203,10 @@ fun PlannerScreen(
             }
             is SaveToHevyStatus.Error -> {
                 snackbarHostState.showSnackbar(status.message)
+                viewModel.clearSaveStatus()
+            }
+            is SaveToHevyStatus.NothingMatched -> {
+                saveSuccessMessage?.let { message -> snackbarHostState.showSnackbar(message) }
                 viewModel.clearSaveStatus()
             }
             else -> {}

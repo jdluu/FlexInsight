@@ -341,6 +341,25 @@ class PlannerViewModelTest {
     }
 
     @Test
+    fun `pushRoutineToHevy sends nothing when no exercise matches a Hevy template`() = runVmTest {
+        enableEditing()
+        val viewModel = buildViewModel()
+        awaitReady(testScheduler, viewModel, expectedViewOnly = false)
+        aiClient.response = Result.Success("Plan:\nMystery Machine - 2x10")
+        exerciseRepository.templateNameMapping = Result.Success(mapOf("tpl-bench" to "Bench Press"))
+        generatePlan(viewModel)
+
+        viewModel.pushRoutineToHevy("My Plan")
+        testScheduler.advanceUntilIdle()
+
+        assertTrue(routineRepository.createdDrafts.isEmpty())
+        assertEquals(
+            SaveToHevyStatus.NothingMatched(listOf("Mystery Machine")),
+            viewModel.uiState.value.saveToHevyStatus
+        )
+    }
+
+    @Test
     fun `pushRoutineToHevy parses matched exercises and saves routine`() = runVmTest {
         enableEditing()
         val viewModel = buildViewModel()
@@ -359,7 +378,6 @@ class PlannerViewModelTest {
             assertEquals("routine-9", status.routineId)
             assertEquals(1, status.matchedCount)
             assertEquals(listOf("Mystery Machine"), status.unmatchedNames)
-            assertFalse(status.usedPlaceholder)
             cancelAndIgnoreRemainingEvents()
         }
         val draft = routineRepository.createdDrafts.single()
