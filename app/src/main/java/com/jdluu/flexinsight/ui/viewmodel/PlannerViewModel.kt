@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
 import com.jdluu.flexinsight.domain.ai.AiTask
 import com.jdluu.flexinsight.domain.ai.AiPrompt
 import androidx.lifecycle.ViewModel
@@ -85,9 +86,11 @@ class PlannerViewModel @Inject constructor(
 
     init {
         loadPlannerData()
+        // Follows readiness, so the AI plan appears once Gemini Nano finishes downloading.
         viewModelScope.launch {
-            val available = runCatching { aiClient.isAvailable() }.getOrDefault(false)
-            _uiState.update { it.copy(isAiAvailable = available) }
+            aiClient.status.collect { status ->
+                _uiState.update { it.copy(isAiAvailable = status == AiFeatureStatus.Ready) }
+            }
         }
     }
 

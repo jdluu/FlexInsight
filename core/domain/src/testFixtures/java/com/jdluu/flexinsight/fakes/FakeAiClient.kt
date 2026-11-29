@@ -38,6 +38,8 @@ class FakeAiClient : FlexAIClient {
 
     override suspend fun getFeatureStatus(): AiFeatureStatus = featureStatus
 
+    override val status: Flow<AiFeatureStatus> get() = flow { emit(featureStatus) }
+
     override suspend fun modelName(): String? = modelName
 
     override fun prepare(): Flow<AiPreparation> = flow {
