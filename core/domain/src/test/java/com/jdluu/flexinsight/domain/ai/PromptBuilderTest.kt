@@ -126,7 +126,7 @@ class PromptBuilderTest {
             workoutCount = 5,
             profile = profileInput(),
             trainingSummary = PromptBuilder.TrainingSummary(
-                base = PromptBuilder.BaseSummary(10.0, 5.0, 1, 2),
+                base = PromptBuilder.BaseSummary(10.0, 5.0),
                 fourWeekTrendPctChange = null,
                 weeklyGoal = null
             )
@@ -136,9 +136,7 @@ class PromptBuilderTest {
             text.contains(
                 "\nTraining summary:\n" +
                     "- Total volume (all time): 10 kg\n" +
-                    "- Average session volume: 5 kg\n" +
-                    "- Current streak: 1 days\n" +
-                    "- Longest streak: 2 days\n"
+                    "- Average session volume: 5 kg\n"
             )
         )
         assertFalse(text.contains("4-week volume trend"))
@@ -386,9 +384,7 @@ class PromptBuilderTest {
             trainingSummary = PromptBuilder.TrainingSummary(
                 base = PromptBuilder.BaseSummary(
                     totalVolumeKg = 123_456.7,
-                    averageSessionVolumeKg = 2_345.9,
-                    currentStreakDays = 3,
-                    longestStreakDays = 10
+                    averageSessionVolumeKg = 2_345.9
                 ),
                 fourWeekTrendPctChange = 12.34,
                 weeklyGoal = PromptBuilder.WeeklyGoalLine(completed = 2, target = 4, status = "On Track")
@@ -457,8 +453,6 @@ class PromptBuilderTest {
             "Training summary:",
             "- Total volume (all time): 123456 kg",
             "- Average session volume: 2345 kg",
-            "- Current streak: 3 days",
-            "- Longest streak: 10 days",
             "- 4-week volume trend: 12.3% vs prior period",
             "- This week: 2/4 workouts (On Track)",
             "",

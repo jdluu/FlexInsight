@@ -83,11 +83,7 @@ class DashboardViewModelTest {
             recentWorkouts = listOf(TestDefaults.workout("w1", startTime = 2000L))
         }
         statsRepository = ScriptableStatsRepository().apply {
-            workoutStats = TestDefaults.emptyStats.copy(
-                totalWorkouts = 7,
-                currentStreak = 3,
-                longestStreak = 5
-            )
+            workoutStats = TestDefaults.emptyStats.copy(totalWorkouts = 7)
             weeklyProgress = List(4) { week ->
                 WeeklyProgress(
                     weekStartDate = week.toLong(),
@@ -153,7 +149,6 @@ class DashboardViewModelTest {
             val state = nextMatching { it.loadingState == LoadingState.Success }
             assertEquals("w1", state.latestWorkout?.id)
             assertEquals("Jay", state.profileInfo?.displayName)
-            assertEquals(3, state.currentStreak)
             assertEquals(7, state.workoutStats?.totalWorkouts)
             assertEquals(4, state.weeklyProgress.size)
             assertEquals(0.8f, state.muscleRecovery[MuscleGroup.CHEST])
@@ -163,7 +158,7 @@ class DashboardViewModelTest {
         }
 
         coVerify(exactly = 1) {
-            widgetUpdater.updateFromDashboard(streak = 3, recoveryScore = 80, nextWorkoutLabel = "Push Day")
+            widgetUpdater.updateFromDashboard(weekSessions = 2, recoveryScore = 80, nextWorkoutLabel = "Push Day")
         }
     }
 
@@ -183,17 +178,18 @@ class DashboardViewModelTest {
     @Test
     fun `daily insight is generated when ai client is available`() = runVmTest {
         aiClient.available = true
-        aiClient.response = Result.Success("Keep the streak alive!")
+        aiClient.response = Result.Success("Add a back-off set after your top single.")
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
         viewModel.uiState.test {
             val state = nextMatching { it.dailyInsight != null }
-            assertEquals("Keep the streak alive!", state.dailyInsight)
+            assertEquals("Add a back-off set after your top single.", state.dailyInsight)
             assertFalse(state.isGeneratingInsight)
         }
         assertEquals(1, aiClient.prompts.size)
-        assertTrue(aiClient.prompts.single().contains("3 day streak"))
+        assertTrue(aiClient.prompts.single().contains("trained 2 times this week"))
+        assertFalse(aiClient.prompts.single().contains("streak", ignoreCase = true))
     }
 
     @Test

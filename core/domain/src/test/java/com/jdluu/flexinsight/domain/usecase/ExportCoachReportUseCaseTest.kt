@@ -63,7 +63,7 @@ class ExportCoachReportUseCaseTest {
         statsRepo.statsToReturn = WorkoutStats(
             totalWorkouts = 12, totalVolume = 1200.0, averageVolume = 100.0,
             totalSets = 120, totalDuration = 600L, averageDuration = 50L,
-            currentStreak = 5, longestStreak = 9, bestWeekVolume = 800.0, bestWeekDate = null
+            bestWeekVolume = 800.0, bestWeekDate = null
         )
         statsRepo.goalToReturn = WeeklyGoalProgress(completed = 3, target = 5, status = "Behind")
         statsRepo.prsToReturn = listOf(
@@ -81,7 +81,6 @@ class ExportCoachReportUseCaseTest {
                 "## Summary\n" +
                 "- Total workouts: 12\n" +
                 "- Total volume: 1200 kg\n" +
-                "- Current streak: 5 days\n" +
                 "\n" +
                 "## Training load\n" +
                 "- Overall: 45/100 (Recovery focus)\n" + // 60*0.5 + 0*0.2 + 50*0.3

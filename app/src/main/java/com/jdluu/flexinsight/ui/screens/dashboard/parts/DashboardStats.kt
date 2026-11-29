@@ -28,11 +28,11 @@ fun WeeklyVolumePlateCard(
     workoutStats: WorkoutStats?,
     weeklyProgress: List<WeeklyProgress>,
     weeklyGoalProgress: WeeklyGoalProgress?,
-    currentStreak: Int,
     useMetric: Boolean,
     modifier: Modifier = Modifier
 ) {
     val thisWeekVol = weeklyProgress.firstOrNull()?.totalVolume ?: 0.0
+    val thisWeekSessions = weeklyProgress.firstOrNull()?.workoutCount ?: 0
     val goalCompleted = weeklyGoalProgress?.completed ?: weeklyProgress.firstOrNull()?.workoutCount ?: 0
     val goalTarget = (weeklyGoalProgress?.target ?: 5).coerceAtLeast(1)
     val goalFraction = (goalCompleted.toFloat() / goalTarget.toFloat()).coerceIn(0f, 1f)
@@ -81,19 +81,19 @@ fun WeeklyVolumePlateCard(
             MetricColumn(
                 value = UnitConverter.formatVolume(thisWeekVol, useMetric),
                 unit = unitLabel,
-                label = "Week Vol",
+                label = stringResource(R.string.dashboard_metric_week_volume),
                 modifier = Modifier.weight(1f)
             )
             MetricColumn(
-                value = "$currentStreak",
-                unit = "d",
-                label = "Streak",
+                value = "$thisWeekSessions",
+                unit = "",
+                label = stringResource(R.string.dashboard_metric_week_sessions),
                 modifier = Modifier.weight(1f)
             )
             MetricColumn(
                 value = formatNumber(totalWorkouts),
                 unit = "",
-                label = "Workouts",
+                label = stringResource(R.string.dashboard_metric_all_time),
                 modifier = Modifier.weight(1f)
             )
         }

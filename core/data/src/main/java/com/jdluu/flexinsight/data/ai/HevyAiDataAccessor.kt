@@ -83,9 +83,7 @@ class HevyAiDataAccessor @Inject constructor(
             PromptBuilder.TrainingSummary(
                 base = PromptBuilder.BaseSummary(
                     totalVolumeKg = stats.totalVolume,
-                    averageSessionVolumeKg = stats.averageVolume,
-                    currentStreakDays = stats.currentStreak,
-                    longestStreakDays = stats.longestStreak
+                    averageSessionVolumeKg = stats.averageVolume
                 ),
                 fourWeekTrendPctChange = trend.percentageChange,
                 weeklyGoal = PromptBuilder.WeeklyGoalLine(

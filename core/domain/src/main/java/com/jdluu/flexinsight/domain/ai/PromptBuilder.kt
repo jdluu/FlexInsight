@@ -30,9 +30,7 @@ class PromptBuilder @Inject constructor() {
 
     data class BaseSummary(
         val totalVolumeKg: Double,
-        val averageSessionVolumeKg: Double,
-        val currentStreakDays: Int,
-        val longestStreakDays: Int
+        val averageSessionVolumeKg: Double
     )
 
     data class WeeklyGoalLine(
@@ -224,8 +222,6 @@ class PromptBuilder @Inject constructor() {
         sb.appendLine("Training summary:")
         sb.appendLine("- Total volume (all time): ${formatWeight(base.totalVolumeKg, weightUnit)}")
         sb.appendLine("- Average session volume: ${formatWeight(base.averageSessionVolumeKg, weightUnit)}")
-        sb.appendLine("- Current streak: ${base.currentStreakDays} days")
-        sb.appendLine("- Longest streak: ${base.longestStreakDays} days")
 
         summary.fourWeekTrendPctChange?.let { trend ->
             val change = "%.1f".format(trend)
