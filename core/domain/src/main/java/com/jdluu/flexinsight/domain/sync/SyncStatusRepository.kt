@@ -17,3 +17,7 @@ interface SyncStatusRepository {
 
     suspend fun clearPendingDeletedWorkouts()
 }
+
+/** Whether data synced at [lastSyncAt] is old enough to sync again before using it. */
+fun isSyncStale(lastSyncAt: Long?, now: Long, maxAgeMillis: Long): Boolean =
+    lastSyncAt == null || now - lastSyncAt > maxAgeMillis

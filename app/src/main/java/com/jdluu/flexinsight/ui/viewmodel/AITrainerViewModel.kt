@@ -1,5 +1,8 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import kotlinx.coroutines.flow.first
+import com.jdluu.flexinsight.domain.sync.isSyncStale
+import com.jdluu.flexinsight.domain.sync.SyncStatusRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.R
@@ -58,7 +61,8 @@ class AITrainerViewModel @Inject constructor(
     private val hevySyncSource: HevySyncSource,
     private val apiKeyManager: ApiKeyStatusSource,
     private val syncCompleteListener: SyncCompleteListener,
-    private val workoutQueryRepository: WorkoutQueryRepository
+    private val workoutQueryRepository: WorkoutQueryRepository,
+    private val syncStatusRepository: SyncStatusRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AITrainerUiState())
@@ -124,7 +128,14 @@ class AITrainerViewModel @Inject constructor(
     }
 
     private suspend fun syncThenGreet() {
-        if (apiKeyManager.hasApiKey()) {
+        // The app syncs on launch and in the background; only sync again when that is not recent,
+        // so the greeting does not wait on Hevy every time the tab opens.
+        val stale = isSyncStale(
+            lastSyncAt = syncStatusRepository.lastSyncAtFlow.first(),
+            now = System.currentTimeMillis(),
+            maxAgeMillis = FRESH_SYNC_MILLIS
+        )
+        if (stale && apiKeyManager.hasApiKey()) {
             _uiState.update { it.copy(isSyncingHevyData = true) }
             syncHevy()
             _uiState.update { it.copy(isSyncingHevyData = false) }
@@ -264,6 +275,7 @@ class AITrainerViewModel @Inject constructor(
 
     companion object {
         private const val TAG = "AITrainerViewModel"
+        private const val FRESH_SYNC_MILLIS = 10 * 60 * 1000L
     }
 }
 
