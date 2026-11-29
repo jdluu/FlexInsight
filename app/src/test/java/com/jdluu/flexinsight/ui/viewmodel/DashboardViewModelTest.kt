@@ -184,7 +184,7 @@ class DashboardViewModelTest {
             assertFalse(state.isGeneratingInsight)
         }
         assertEquals(1, aiClient.prompts.size)
-        assertTrue(aiClient.prompts.single().contains("Sessions this week: 2"))
+        assertTrue(aiClient.prompts.single().contains("- Workouts completed this week: 2"))
         assertFalse(aiClient.prompts.single().contains("streak", ignoreCase = true))
     }
 

@@ -8,7 +8,7 @@ object AiInstructions {
 
     private const val BASE = "You are FlexInsight's strength coach. Use only the numbers you are given. " +
         "Never invent workouts, weights or dates. No motivational slogans, guilt or pressure. " +
-        "Write plain text: no markdown, asterisks or headings."
+        "Address the user as \"you\". Write plain text: no markdown, asterisks or headings."
 
     fun forTask(task: AiTask): String = when (task) {
         AiTask.INSIGHT -> "$BASE Answer in at most 2 plain sentences."
@@ -17,6 +17,6 @@ object AiInstructions {
             "suggest logging it in Hevy. Keep replies under 150 words unless asked for more."
         AiTask.REPORT -> "$BASE Write at most 3 short paragraphs, in the structure the task asks for."
         AiTask.PLAN -> "$BASE List at most 6 exercises, one per line, as: Exercise name - sets x reps. " +
-            "Use common exercise names. No warm-up, notes or headings."
+            "Use only exercise names from the user's list. No warm-up, notes or headings."
     }
 }

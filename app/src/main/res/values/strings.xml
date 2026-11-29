@@ -134,9 +134,8 @@
     <string name="day_thu">Thu</string>
     <string name="day_sun">Sun</string>
     
-    <string name="ai_insights_title">AI Insights</string>
     <string name="planner_suggestions_title">Suggestions</string>
-    <string name="history_ai_insights_desc">Complete 10+ workouts to unlock AI-powered insights about your training patterns, muscle balance, and recovery recommendations.</string>
+    <string name="history_ai_insights_desc">See which muscle groups carry the most fatigue from your recent training.</string>
     <string name="action_view_analysis">View Analysis</string>
 
     <!-- Planner Additional Info -->
@@ -377,6 +376,8 @@
     <string name="coach_chat_history_desc">Coach Chat History</string>
     <string name="coach_typing_desc">Coach is typing</string>
     <string name="coach_send_desc">Send</string>
+    <string name="planner_ai_plan_line">%1$s: %2$d × %3$d</string>
+    <string name="planner_ai_routine_title">AI Workout</string>
     <string name="coach_input_hint">Ask your on-device coach…</string>
     <string name="coach_input_disabled">On-device AI unavailable</string>
     <string name="coach_prompt_recovery">How\'s my recovery?</string>

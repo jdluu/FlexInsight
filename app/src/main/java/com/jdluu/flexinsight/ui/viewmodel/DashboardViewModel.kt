@@ -1,5 +1,11 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import java.time.temporal.ChronoUnit
+import java.time.ZoneId
+import java.time.LocalDate
+import java.time.Instant
+import com.jdluu.flexinsight.ui.common.toReadiness
+import com.jdluu.flexinsight.domain.ai.InsightPrompts
 import com.jdluu.flexinsight.domain.ai.AiTask
 import com.jdluu.flexinsight.domain.ai.AiPrompt
 import androidx.lifecycle.ViewModel
@@ -262,7 +268,21 @@ class DashboardViewModel @Inject constructor(
                             nextWorkoutLabel = todayPlannedWorkout?.name
                         )
 
-                        generateDailyInsight(profileInfo?.displayName ?: "User", weeklyProgress.firstOrNull()?.workoutCount ?: 0)
+                        generateDailyInsight(
+                            InsightPrompts.today(
+                                sessionsThisWeek = weeklyProgress.firstOrNull()?.workoutCount ?: 0,
+                                weeklyGoal = weeklyGoalProgress?.target,
+                                latestSession = latestWorkout?.name,
+                                daysSinceLatest = latestWorkout?.let {
+                                    ChronoUnit.DAYS.between(
+                                        Instant.ofEpochMilli(it.startTime).atZone(ZoneId.systemDefault()).toLocalDate(),
+                                        LocalDate.now()
+                                    ).toInt()
+                                },
+                                recovering = muscleRecovery.toReadiness(),
+                                plannedToday = todayPlannedWorkout?.name
+                            )
+                        )
                     }
 
                 } catch (e: Exception) {
@@ -286,14 +306,12 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    private suspend fun generateDailyInsight(userName: String, sessionsThisWeek: Int) {
+    private suspend fun generateDailyInsight(prompt: String) {
         if (!aiClient.isAvailable()) return
         if (_uiState.value.dailyInsight != null) return
 
         _uiState.update { it.copy(isGeneratingInsight = true) }
 
-        val prompt = "## Task\nGive $userName one strength-training tip for today.\n\n" +
-            "## Data\nSessions this week: $sessionsThisWeek"
         val result = aiClient.generate(AiPrompt(prompt, AiTask.INSIGHT))
 
         _uiState.update { it.copy(isGeneratingInsight = false) }
