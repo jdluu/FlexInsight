@@ -17,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -30,39 +31,25 @@ import com.jdluu.flexinsight.ui.components.PlateStatusPill
 import com.jdluu.flexinsight.ui.screens.settings.parts.HealthConnectPermissionsDialog
 import com.jdluu.flexinsight.ui.theme.FlexTheme
 import com.jdluu.flexinsight.ui.theme.MonoMetricSmall
-import com.jdluu.flexinsight.ui.viewmodel.SettingsViewModel
-import kotlinx.coroutines.launch
+import com.jdluu.flexinsight.ui.viewmodel.OnboardingStep
+import com.jdluu.flexinsight.ui.viewmodel.OnboardingSyncResult
+import com.jdluu.flexinsight.ui.viewmodel.OnboardingViewModel
 
 @Composable
 fun OnboardingScreen(
     onComplete: () -> Unit,
-    viewModel: SettingsViewModel = hiltViewModel()
+    viewModel: OnboardingViewModel = hiltViewModel()
 ) {
-    var step by remember { mutableIntStateOf(0) }
-    var apiKey by remember { mutableStateOf("") }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    val isValid = apiKey.length >= 10
     var showHealthPermissionsExplain by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
-        contract = PermissionController.createRequestPermissionResultContract()
-    ) { granted ->
-        val readGranted = viewModel.getHealthConnectReadPermissions().all { it in granted }
-        viewModel.setHealthConnectEnabled(readGranted)
-        step = 3
-        scope.launch { viewModel.setOnboardingStep(3) }
-    }
+        contract = PermissionController.createRequestPermissionResultContract(),
+        onResult = viewModel::onHealthPermissionsResult
+    )
 
-    LaunchedEffect(Unit) {
-        step = viewModel.getOnboardingStep().coerceIn(0, 3)
-    }
-
-    LaunchedEffect(uiState.apiKey) {
-        if (!uiState.apiKey.isNullOrBlank() && step == 0) {
-            step = 1
-            viewModel.setOnboardingStep(1)
-        }
+    LaunchedEffect(uiState.isComplete) {
+        if (uiState.isComplete) onComplete()
     }
 
     Scaffold(
@@ -90,7 +77,7 @@ fun OnboardingScreen(
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 PlateStatusPill(
-                    label = "${step + 1} / 4",
+                    label = stringResource(R.string.onboarding_step_count, uiState.stepNumber, uiState.stepCount),
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     borderColor = FlexTheme.colors.hairline
@@ -100,60 +87,48 @@ fun OnboardingScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             CalibratedPlateBar(
-                progress = ((step + 1) / 4f).coerceIn(0f, 1f),
-                segments = 4,
+                progress = uiState.stepNumber / uiState.stepCount.toFloat(),
+                segments = uiState.stepCount,
                 activeColor = MaterialTheme.colorScheme.primary,
                 barHeight = 8.dp
             )
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            when (step) {
-                0 -> OnboardingStepApiKey(
-                    apiKey = apiKey,
-                    onApiKeyChange = {
-                        apiKey = it
-                        viewModel.clearApiKeyError()
-                    },
-                    apiKeyError = uiState.apiKeyError,
-                    isValid = isValid,
-                    onSave = { viewModel.validateAndSaveApiKey(apiKey) }
+            when (uiState.step) {
+                OnboardingStep.API_KEY -> OnboardingStepApiKey(
+                    apiKey = uiState.apiKeyInput,
+                    onApiKeyChange = viewModel::onApiKeyChange,
+                    apiKeyError = uiState.apiKeySaveError?.message,
+                    isValid = uiState.apiKeyLooksValid,
+                    onSave = viewModel::saveApiKey
                 )
-                1 -> OnboardingStepSync(
+                OnboardingStep.SYNC -> OnboardingStepSync(
                     isSyncing = uiState.isSyncing,
-                    onSync = { viewModel.syncData() },
-                    onNext = {
-                        step = 2
-                        scope.launch { viewModel.setOnboardingStep(2) }
-                    }
+                    result = uiState.syncResult,
+                    onSync = viewModel::sync,
+                    onNext = viewModel::continueFromSync
                 )
-                2 -> OnboardingStepHealth(
-                    onSkip = {
-                        step = 3
-                        scope.launch { viewModel.setOnboardingStep(3) }
-                    },
+                OnboardingStep.HEALTH -> OnboardingStepHealth(
+                    onSkip = viewModel::skipHealthConnect,
                     onEnable = {
                         if (uiState.healthConnectAvailable) {
                             showHealthPermissionsExplain = true
                         } else {
-                            step = 3
-                            scope.launch { viewModel.setOnboardingStep(3) }
+                            viewModel.skipHealthConnect()
                         }
                     }
                 )
-                else -> OnboardingStepAi(
+                OnboardingStep.AI -> OnboardingStepAi(
                     status = uiState.aiStatus?.let { status ->
-                        if (uiState.forceAiEnable) {
+                        if (uiState.usesAiStubs) {
                             stringResource(R.string.ai_status_debug_stubs)
                         } else {
                             stringResource(aiStatusMessageRes(status))
                         }
                     },
                     onCheck = viewModel::checkAiStatus,
-                    onFinish = {
-                        viewModel.completeOnboarding()
-                        onComplete()
-                    }
+                    onFinish = viewModel::finish
                 )
             }
         }
@@ -164,7 +139,7 @@ fun OnboardingScreen(
             onDismiss = { showHealthPermissionsExplain = false },
             onConfirm = {
                 showHealthPermissionsExplain = false
-                permissionLauncher.launch(viewModel.getHealthConnectPermissions())
+                permissionLauncher.launch(uiState.healthPermissions)
             }
         )
     }
@@ -214,6 +189,7 @@ private fun OnboardingStepApiKey(
 @Composable
 private fun OnboardingStepSync(
     isSyncing: Boolean,
+    result: OnboardingSyncResult?,
     onSync: () -> Unit,
     onNext: () -> Unit
 ) {
@@ -240,6 +216,23 @@ private fun OnboardingStepSync(
                 )
             }
         } else {
+            when (result) {
+                is OnboardingSyncResult.Synced -> Text(
+                    text = pluralStringResource(
+                        R.plurals.onboarding_sync_done,
+                        result.workoutCount,
+                        result.workoutCount
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                is OnboardingSyncResult.Failed -> Text(
+                    text = stringResource(R.string.onboarding_sync_failed, result.error.message),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+                null -> Unit
+            }
             Button(
                 onClick = onSync,
                 modifier = Modifier

@@ -297,6 +297,12 @@
     <string name="onboarding_sync_title">Sync your workouts</string>
     <string name="onboarding_sync_desc">Pull your Hevy history so dashboards and AI coaching use real data.</string>
     <string name="onboarding_sync_now">Sync now</string>
+    <plurals name="onboarding_sync_done">
+        <item quantity="one">%d workout synced from Hevy.</item>
+        <item quantity="other">%d workouts synced from Hevy.</item>
+    </plurals>
+    <string name="onboarding_sync_failed">Sync didn\'t finish: %1$s You can continue and sync later from Today.</string>
+    <string name="onboarding_step_count">%1$d / %2$d</string>
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_health_desc">Optional: connect sleep, steps, and heart rate for recovery-aware coaching.</string>
     <string name="onboarding_enable_health">Enable Health Connect</string>
