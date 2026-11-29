@@ -12,6 +12,9 @@ data class AiWorkoutPlan(val exercises: List<PlannedExercise>) {
         const val MAX_SETS = 6
         const val MAX_REPS = 30
 
+        /** How many of the user's exercises a plan may choose from, numbered 1 to this. */
+        const val MAX_CHOICES = 25
+
         /**
          * Reads a plan from plain text, one "Name - sets x reps" line per exercise, for phones
          * without structured output. Lines without numeric sets and reps are skipped.
