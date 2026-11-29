@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
-    id("jacoco")
 }
 
 android {
@@ -32,9 +31,6 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
-    testCoverage {
-        jacocoVersion = "0.8.15"
-    }
 
     sourceSets {
         getByName("androidTest").assets.directories.add("$projectDir/schemas")
@@ -62,10 +58,6 @@ tasks.withType<Test>().configureEach {
         "--add-opens=java.base/java.text=ALL-UNNAMED",
         "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED"
     )
-    extensions.configure(JacocoTaskExtension::class) {
-        isIncludeNoLocationClasses = true
-        excludes = listOf("jdk.internal.*")
-    }
 }
 
 dependencies {

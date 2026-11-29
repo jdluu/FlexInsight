@@ -2,7 +2,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.library)
-    id("jacoco")
 }
 
 android {
@@ -28,9 +27,6 @@ android {
         enable = true
     }
 
-    testCoverage {
-        jacocoVersion = "0.8.15"
-    }
 }
 
 kotlin {
@@ -50,10 +46,6 @@ tasks.withType<Test>().configureEach {
         "--add-opens=java.base/java.text=ALL-UNNAMED",
         "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED"
     )
-    extensions.configure(JacocoTaskExtension::class) {
-        isIncludeNoLocationClasses = true
-        excludes = listOf("jdk.internal.*")
-    }
 }
 
 dependencies {
