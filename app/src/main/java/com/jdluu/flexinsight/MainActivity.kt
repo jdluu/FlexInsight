@@ -47,13 +47,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.jdluu.flexinsight.ui.common.LocalSnackbarHostState
 import com.jdluu.flexinsight.ui.components.CalibratedPlateBar
 import com.jdluu.flexinsight.ui.components.FlexBottomNavigation
 import com.jdluu.flexinsight.ui.navigation.FlexAppNavigation
-import com.jdluu.flexinsight.ui.navigation.Screen
+import com.jdluu.flexinsight.ui.navigation.Route
+import com.jdluu.flexinsight.ui.navigation.TopLevelRoutes
 import com.jdluu.flexinsight.ui.theme.FlexInsightTheme
 import com.jdluu.flexinsight.ui.theme.FlexTheme
 import com.jdluu.flexinsight.ui.theme.MonoMetricLarge
@@ -124,20 +126,14 @@ fun MainScreen(
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route ?: Screen.Dashboard.route
-
-    val showBottomNav = currentRoute in listOf(
-        Screen.Dashboard.route,
-        Screen.History.route,
-        Screen.Planner.route,
-        Screen.AITrainer.route
-    )
+    val currentDestination = navBackStackEntry?.destination
+    val currentTab = TopLevelRoutes.firstOrNull { route -> currentDestination?.hasRoute(route::class) == true }
+    val showBottomNav = currentTab != null
 
     val timerState by restTimerController.state.collectAsStateWithLifecycle()
-    val isOnPlateRack = currentRoute.startsWith(Screen.PlateRack.BASE_ROUTE)
-    val showLiveTimerBanner = timerState.isVisibleInBanner &&
-        !isOnPlateRack &&
-        currentRoute != Screen.Onboarding.route
+    val isOnPlateRack = currentDestination?.hasRoute<Route.PlateRack>() == true
+    val isOnOnboarding = currentDestination?.hasRoute<Route.Onboarding>() == true
+    val showLiveTimerBanner = timerState.isVisibleInBanner && !isOnPlateRack && !isOnOnboarding
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -178,7 +174,7 @@ fun MainScreen(
                             LiveRestTimerStrip(
                                 state = timerState,
                                 onOpenPlateRack = {
-                                    navController.navigate(Screen.PlateRack.createRoute())
+                                    navController.navigate(Route.PlateRack())
                                 },
                                 onTogglePause = restTimerController::togglePause,
                                 onAdd15Seconds = { restTimerController.addSeconds(15) },
@@ -188,13 +184,11 @@ fun MainScreen(
                         }
                         if (showBottomNav) {
                             FlexBottomNavigation(
-                                currentRoute = currentRoute,
+                                currentTab = currentTab,
                                 onNavigate = { route ->
                                     navController.navigate(route) {
-                                        popUpTo(navController.graph.startDestinationId) {
-                                            saveState = false
-                                            inclusive = false
-                                        }
+                                        // Today is the root once setup is done, whatever the graph started on.
+                                        popUpTo<Route.Dashboard>()
                                         launchSingleTop = true
                                     }
                                 }

@@ -5,7 +5,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.jdluu.flexinsight.ui.navigation.Screen
+import com.jdluu.flexinsight.ui.navigation.Route
 import com.jdluu.flexinsight.ui.theme.FlexInsightTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -21,7 +21,7 @@ class FlexBottomNavigationTest {
         composeRule.setContent {
             FlexInsightTheme {
                 FlexBottomNavigation(
-                    currentRoute = Screen.History.route,
+                    currentTab = Route.History,
                     onNavigate = {}
                 )
             }
@@ -35,11 +35,11 @@ class FlexBottomNavigationTest {
 
     @Test
     fun clickingTabInvokesOnNavigateWithMatchingRoute() {
-        val navigatedRoutes = mutableListOf<String>()
+        val navigatedRoutes = mutableListOf<Route>()
         composeRule.setContent {
             FlexInsightTheme {
                 FlexBottomNavigation(
-                    currentRoute = Screen.Dashboard.route,
+                    currentTab = Route.Dashboard,
                     onNavigate = { navigatedRoutes += it }
                 )
             }
@@ -52,10 +52,10 @@ class FlexBottomNavigationTest {
 
         assertEquals(
             listOf(
-                Screen.History.route,
-                Screen.Planner.route,
-                Screen.AITrainer.route,
-                Screen.Dashboard.route
+                Route.History,
+                Route.Planner,
+                Route.AITrainer,
+                Route.Dashboard
             ),
             navigatedRoutes
         )
