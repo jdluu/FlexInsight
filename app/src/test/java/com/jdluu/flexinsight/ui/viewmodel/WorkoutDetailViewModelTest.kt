@@ -168,7 +168,7 @@ class WorkoutDetailViewModelTest {
             assertFalse(state.isGeneratingReflection)
             cancelAndIgnoreRemainingEvents()
         }
-        assertTrue(aiClient.prompts.single().contains("Bench Press (2 sets)"))
+        assertTrue(aiClient.prompts.single().contains("- Bench Press: 2 sets"))
     }
 
     @Test

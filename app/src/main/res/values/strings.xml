@@ -134,9 +134,8 @@
     <string name="day_thu">Thu</string>
     <string name="day_sun">Sun</string>
     
-    <string name="ai_insights_title">AI Insights</string>
     <string name="planner_suggestions_title">Suggestions</string>
-    <string name="history_ai_insights_desc">Complete 10+ workouts to unlock AI-powered insights about your training patterns, muscle balance, and recovery recommendations.</string>
+    <string name="history_ai_insights_desc">See which muscle groups carry the most fatigue from your recent training.</string>
     <string name="action_view_analysis">View Analysis</string>
 
     <!-- Planner Additional Info -->

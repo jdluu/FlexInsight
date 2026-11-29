@@ -173,7 +173,7 @@ fun HistoryScreen(
                     }
 
                     item {
-                        AIInsightsCard(
+                        AnalysisLinkCard(
                             volumeTrend = uiState.volumeTrend,
                             muscleGroupProgress = uiState.muscleGroupProgress,
                             useMetric = useMetric,

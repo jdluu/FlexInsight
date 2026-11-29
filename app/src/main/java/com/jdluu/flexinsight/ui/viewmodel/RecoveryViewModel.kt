@@ -1,5 +1,7 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.ui.common.toReadiness
+import com.jdluu.flexinsight.domain.ai.InsightPrompts
 import com.jdluu.flexinsight.domain.ai.AiTask
 import com.jdluu.flexinsight.domain.ai.AiPrompt
 import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
@@ -190,20 +192,14 @@ class RecoveryViewModel @Inject constructor(
         if (!aiClient.isAvailable() || _uiState.value.aiInsight != null) return
         _uiState.update { it.copy(isGeneratingInsight = true) }
 
-        val fatigued = recovery.filterValues { it < 0.70f }.keys.joinToString { it.displayName }
-        val sleepNote = health?.sleepHoursLastNight?.let { String.format(java.util.Locale.US, "%.1fh sleep", it) }
-        val mood = _uiState.value.moodRating
-        val prompt = buildString {
-            appendLine("## Task")
-            appendLine("Give one practical recovery recommendation for today's training.")
-            appendLine()
-            appendLine("## Data")
-            appendLine("- Overall readiness: $overallScore%")
-            if (fatigued.isNotBlank()) appendLine("- Fatigued muscle groups: $fatigued")
-            load?.let { appendLine("- Weekly training load: ${it.overall}/100 (${it.label})") }
-            sleepNote?.let { appendLine("- Last night: $it") }
-            append("- Self-rated readiness: ${mood.toInt()}/10")
-        }
+        val prompt = InsightPrompts.recovery(
+            overallPercent = overallScore,
+            recovering = recovery.toReadiness(),
+            loadScore = load?.overall,
+            loadLabel = load?.label,
+            sleepHoursLastNight = health?.sleepHoursLastNight,
+            selfRating = _uiState.value.moodRating.toInt()
+        )
 
         val result = aiClient.generate(AiPrompt(prompt, AiTask.INSIGHT))
         _uiState.update { it.copy(isGeneratingInsight = false) }
