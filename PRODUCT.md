@@ -90,8 +90,6 @@ Constraints that bind future work:
 
 Open, not yet decided or not yet working:
 
-- Health Connect permission requests currently fail on Android 14 and later because the app
-  declares no permissions-rationale screen.
 - ML Kit includes Google's usage-reporting component; whether and what it sends must be
   confirmed before the app claims that nothing leaves the device.
 
