@@ -20,6 +20,8 @@ import com.jdluu.flexinsight.domain.model.ExerciseHistory
 import com.jdluu.flexinsight.domain.repository.ExerciseRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Repository for exercise-related operations.
@@ -34,6 +36,7 @@ class ExerciseRepositoryImpl(
 ) : ExerciseRepository {
     private var apiService: FlexApiService? = null
     private var currentApiKey: String? = null
+    private val templateLoad = Mutex()
 
     private suspend fun getApiService(): Result<FlexApiService> {
         val apiKey = apiKeyManager.getApiKey() ?: return Result.error(
@@ -62,32 +65,64 @@ class ExerciseRepositoryImpl(
             CacheTTL.EXERCISE_TEMPLATES_FROM_EVENTS
         ) ?: emptyMap()
 
-        val cached = cacheManager.get<Map<String, String>>(
-            CacheKeys.EXERCISE_TEMPLATE_NAMES,
-            CacheTTL.EXERCISE_TEMPLATE_NAMES
-        )
-        if (cached != null) {
-            return Result.success(fromEvents + cached)
+        return when (val templates = loadTemplates()) {
+            is Result.Success -> Result.success(fromEvents + templates.data.names)
+            is Result.Error -> if (fromEvents.isNotEmpty()) Result.success(fromEvents) else templates
         }
+    }
+
+    override suspend fun getExerciseTemplateMapping(): Result<Map<String, String>> {
+        val eventsCached = cacheManager.get<Map<String, String>>(
+            CacheKeys.EXERCISE_TEMPLATES_FROM_EVENTS,
+            CacheTTL.EXERCISE_TEMPLATES_FROM_EVENTS
+        )
+
+        return when (val templates = loadTemplates()) {
+            is Result.Success -> Result.success(templates.data.muscleGroups)
+            is Result.Error -> if (eventsCached != null) Result.success(emptyMap()) else templates
+        }
+    }
+
+    /** Template id to title, and template id to primary muscle group, from one download. */
+    private class TemplateMaps(val names: Map<String, String>, val muscleGroups: Map<String, String>)
+
+    /**
+     * Returns both template maps, downloading every template page at most once per cache
+     * lifetime. Callers that arrive while a download is running wait for it instead of starting
+     * their own; the dashboard and the sync both ask at launch.
+     */
+    private suspend fun loadTemplates(): Result<TemplateMaps> = templateLoad.withLock {
+        cachedTemplates()?.let { return@withLock Result.success(it) }
 
         if (!networkMonitor.hasNetworkConnection()) {
-            return if (fromEvents.isNotEmpty()) {
-                Result.success(fromEvents)
-            } else {
-                Result.error(ApiError.NetworkError.NoConnection)
-            }
+            return@withLock Result.error(ApiError.NetworkError.NoConnection)
         }
 
-        return when (val templatesResult = fetchAllTemplatesFromApi()) {
-            is Result.Error -> {
-                if (fromEvents.isNotEmpty()) Result.success(fromEvents) else templatesResult
-            }
+        when (val fetched = fetchAllTemplatesFromApi()) {
+            is Result.Error -> fetched
             is Result.Success -> {
-                val fromApi = templatesResult.data.associate { it.id to it.title }
-                cacheManager.put(CacheKeys.EXERCISE_TEMPLATE_NAMES, fromApi)
-                Result.success(fromEvents + fromApi)
+                val names = fetched.data.associate { it.id to it.title }
+                val muscleGroups = fetched.data.mapNotNull { response ->
+                    val template = ExerciseMapper.toExerciseTemplate(response)
+                    template.muscleGroup?.let { template.id to it }
+                }.toMap()
+                cacheManager.put(CacheKeys.EXERCISE_TEMPLATE_NAMES, names)
+                cacheManager.put(CacheKeys.EXERCISE_TEMPLATES, muscleGroups)
+                Result.success(TemplateMaps(names, muscleGroups))
             }
         }
+    }
+
+    private fun cachedTemplates(): TemplateMaps? {
+        val names = cacheManager.get<Map<String, String>>(
+            CacheKeys.EXERCISE_TEMPLATE_NAMES,
+            CacheTTL.EXERCISE_TEMPLATE_NAMES
+        ) ?: return null
+        val muscleGroups = cacheManager.get<Map<String, String>>(
+            CacheKeys.EXERCISE_TEMPLATES,
+            CacheTTL.EXERCISE_TEMPLATES
+        ) ?: return null
+        return TemplateMaps(names, muscleGroups)
     }
 
     private suspend fun fetchAllTemplatesFromApi(): Result<List<ExerciseTemplateResponse>> {
@@ -120,45 +155,6 @@ class ExerciseRepositoryImpl(
             Result.success(allTemplates)
         } catch (e: Exception) {
             Result.error(ErrorHandler.handleError(e))
-        }
-    }
-
-    override suspend fun getExerciseTemplateMapping(): Result<Map<String, String>> {
-        val eventsCached = cacheManager.get<Map<String, String>>(
-            CacheKeys.EXERCISE_TEMPLATES_FROM_EVENTS,
-            CacheTTL.EXERCISE_TEMPLATES_FROM_EVENTS
-        )
-
-        val cached = cacheManager.get<Map<String, String>>(
-            CacheKeys.EXERCISE_TEMPLATES,
-            CacheTTL.EXERCISE_TEMPLATES
-        )
-        if (cached != null) {
-            return Result.success(cached)
-        }
-
-        if (!networkMonitor.hasNetworkConnection()) {
-            return if (eventsCached != null) {
-                Result.success(emptyMap())
-            } else {
-                Result.error(ApiError.NetworkError.NoConnection)
-            }
-        }
-
-        return when (val templatesResult = fetchAllTemplatesFromApi()) {
-            is Result.Error -> {
-                if (eventsCached != null) Result.success(emptyMap()) else templatesResult
-            }
-            is Result.Success -> {
-                val mapping = templatesResult.data.mapNotNull { templateResponse ->
-                    val template = ExerciseMapper.toExerciseTemplate(templateResponse)
-                    template.muscleGroup?.let { template.id to it }
-                }.toMap()
-                cacheManager.put(CacheKeys.EXERCISE_TEMPLATES, mapping)
-                val nameMapping = templatesResult.data.associate { it.id to it.title }
-                cacheManager.put(CacheKeys.EXERCISE_TEMPLATE_NAMES, nameMapping)
-                Result.success(mapping)
-            }
         }
     }
 

@@ -43,9 +43,6 @@ class RecordingWorkoutRepository(
     override fun getWorkoutCount(): Flow<Int> = flowOf(workoutCount)
     override suspend fun getExercisesByWorkoutId(workoutId: String): List<Exercise> = emptyList()
     override suspend fun getSetsByExerciseId(exerciseId: String): List<Set> = emptyList()
-    override suspend fun getRemoteWorkoutCount(): Result<Int> =
-        Result.Error(ApiError.Unknown("not used"))
-
     override fun getWorkoutsByDateRange(startTimestamp: Long, endTimestamp: Long): Flow<List<Workout>> =
         flowOf(emptyList())
 

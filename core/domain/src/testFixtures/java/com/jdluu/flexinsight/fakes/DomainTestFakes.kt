@@ -112,7 +112,6 @@ class FakeWorkoutRepository : WorkoutRepository {
             ?: Result.Error(ApiError.Unknown("not faked"))
     override fun getWorkoutByIdFlow(workoutId: String): Flow<Workout?> = flowOf(workoutByIdToReturn)
     override fun getWorkoutCount(): Flow<Int> = flowOf(0)
-    override suspend fun getRemoteWorkoutCount(): Result<Int> = Result.Error(ApiError.Unknown("not faked"))
     override fun getWorkoutsByDateRange(startTimestamp: Long, endTimestamp: Long): Flow<List<Workout>> =
         flowOf(emptyList())
     override suspend fun syncWorkouts(): Result<Unit> = Result.Success(Unit)
@@ -182,7 +181,7 @@ class FakeStatsRepository : StatsRepository {
     override suspend fun getVolumeBalance(weeks: Int): VolumeBalance = VolumeBalance(0f, 0f, 0f, 0f)
     override suspend fun getMemberSinceDate(): Long? = null
     override suspend fun calculateAccountAgeDays(): Int = 0
-    override suspend fun getProfileInfo(hasApiKey: Boolean, remoteWorkoutCount: Int?): ProfileInfo =
+    override suspend fun getProfileInfo(hasApiKey: Boolean): ProfileInfo =
         ProfileInfo(null, null, hasApiKey, 0, 0)
     override suspend fun getConsistencyData(days: Int): List<DayInfo> {
         requestedConsistencyDays += days

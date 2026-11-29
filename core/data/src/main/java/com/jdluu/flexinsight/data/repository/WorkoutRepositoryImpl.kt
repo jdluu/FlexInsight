@@ -43,7 +43,6 @@ class WorkoutRepositoryImpl(
     override suspend fun getSetsByExerciseIds(exerciseIds: List<String>): List<Set> =
         queryRepository.getSetsByExerciseIds(exerciseIds)
 
-    override suspend fun getRemoteWorkoutCount(): Result<Int> = queryRepository.getRemoteWorkoutCount()
 
     override fun getWorkoutsByDateRange(startTimestamp: Long, endTimestamp: Long): Flow<List<Workout>> =
         queryRepository.getWorkoutsByDateRange(startTimestamp, endTimestamp)
