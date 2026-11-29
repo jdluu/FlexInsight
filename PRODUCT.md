@@ -8,51 +8,131 @@ android
 
 ## Users
 
-Strength and resistance-training athletes using a [Hevy Pro](https://www.hevyapp.com/) account with a developer API key, checking progress on Android phones during gym sessions (rest periods, check-ins) and post-workout review.
+Two audiences, in an order that resolves design tradeoffs:
+
+1. **The maintainer, training seriously.** FlexInsight is built first for one lifter who logs
+   every session in Hevy and wants to understand the training afterwards: what moved, what
+   stalled, what is under-trained, and whether recovery supports the next session. When a
+   decision serves this person's real workflow, it wins.
+2. **Other Hevy Pro lifters who sideload it.** They have a Hevy Pro account and a developer API
+   key, and install from GitHub releases. Nothing should require knowing how the app was built,
+   but features are not added only to broaden appeal.
+
+Both already log every workout in Hevy. FlexInsight never asks them to log, edit or track a
+session anywhere else.
 
 ## Product Purpose
 
-An independent Android companion to Hevy that turns synced workout, routine, and exercise history into actionable training analytics, weekly planning, composite muscle recovery tracking, and private on-device AI coaching — plus a Glance home-screen widget.
+FlexInsight is an independent Android companion to Hevy. Hevy is where the lifter logs and
+tracks training; FlexInsight reads that history into an on-device database and provides two
+things Hevy does not:
+
+1. **Deeper analysis and visualization:** progression and personal records, volume by muscle
+   group and week, routine-to-routine comparison, a recovery estimate and a weekly plan.
+2. **Private AI coaching on eligible phones:** a Gemini Nano coach that runs on the device and
+   is grounded in the lifter's own history.
+
+Supporting extras are Health Connect context, a home-screen widget, and a plate calculator with
+rest timer. The gym-floor tools overlap with what Hevy offers during logging, so they stay
+secondary and are candidates for removal.
+
+Success means that after a session the lifter opens FlexInsight and understands, in under a
+minute, how that session compares to the ones before it and what to adjust next.
 
 ## Positioning
 
-Local-first, privacy-respecting companion backed by Room persistence, optional Health Connect biometrics/cardio context, and on-device Gemini Nano (`AICore`) inference so coaching and workout context stay on the user's phone with zero FlexInsight cloud backend.
+Hevy records the training; FlexInsight explains it. The claim a neighbouring app could not
+truthfully copy is the combination: analysis and visualization built directly on the lifter's
+own Hevy history, computed and stored on the phone with no FlexInsight account or server, and
+coaching from a model that runs on the device.
 
 ## Operating Context
 
-- **Hardware target**: Android phones (`minSdk = 26`, `targetSdk = 36`, Jetpack Compose + Material 3) plus a Glance home-screen widget; tablets/foldables and Wear OS are out of scope.
-- **Core surfaces**: Onboarding, Dashboard, History (+ History Analysis & PR List), Workout Detail, Planner, dedicated Recovery (surfacing composite recovery score, soreness/mood logging, and muscle heatmap), Plate Rack & Rest Timer (`PlateRackScreen` + persistent `LiveRestTimerStrip`), AI Trainer, Settings/Profile, and Home Widget.
-- **Gym-floor & offline usage**: Works offline against cached Room data when gym reception drops; syncs incrementally with `https://api.hevyapp.com` in the background via WorkManager.
+- Single maintainer, open-source repository (`jdluu/FlexInsight`), MIT licensed.
+- Distribution is sideloaded: Obtainium from GitHub releases, or a manual APK. There is no
+  Play Store listing on purpose: Hevy offers no OAuth, so setup means pasting a developer API
+  key, which suits enthusiasts but not the general public. Revisit only if Hevy adds OAuth.
+- Releases are pre-1.0 (`0.y.z`) because the Room schema is not stable.
+- Phones only, Android 8.0 (API 26) and newer. Tablets, foldables and Wear OS are out of scope.
+- Main use is after a session, at home or in the gym; secondary use is between sets.
+- Gym reception is unreliable, so everything already synced must work offline.
+- Development and checks happen on a Pixel over ADB. Gemini Nano needs a Pixel 9 or later (or
+  another supported phone); other devices only see the AI surfaces through debug stubs.
+- No analytics or crash reporting is collected, so decisions are argued from the maintainer's
+  use, device inspection and heuristics, never from usage data.
 
 ## Capabilities and Constraints
 
-- **Hevy integration**: Reads workouts, workout counts, incremental workout events, exercise templates, exercise history, routines, and routine folders; currently writes only new routines via `POST /v1/routines`.
-- **View-only safety default**: FlexInsight ships view-only by default (`viewOnlyMode = true`) so users keep Hevy as their primary workout editor unless they explicitly unlock writes in Settings.
-- **On-device AI**: Powered by Gemini Nano through Android AICore (`ML Kit GenAI Prompt API`); requires compatible physical Android hardware (emulators cannot run AICore; debug builds include stub mode).
-- **Optional Health Connect**: Reads sleep, heart rate, steps, active calories, and non-strength exercise sessions locally, with optional user-enabled write-back of completed strength workouts.
-- **Dual-theme support**: User-selectable System / Light / Dark themes stored in DataStore.
-- **Repository boundary**: Business math stays in pure Kotlin `domain/calc/` (`domain` >= 95% and `data/mapper` >= 90% JaCoCo coverage floors).
+Capabilities in the app today:
+
+- Hevy sync: workouts, workout count and change events, exercise templates, per-exercise
+  history, routines and routine folders, in the background through WorkManager.
+- Analysis: dashboard, history with filters and session comparison, personal records, history
+  analysis, muscle-group volume, training load, recovery score with soreness and mood check-in.
+- Planning: weekly goal and day plan; saving an AI-drafted routine to Hevy.
+- Plate calculator (kg and lb, configurable bar and plates, warm-up ramp) and a rest timer that
+  stays visible across screens.
+- On-device AI coach through the ML Kit GenAI Prompt API (Gemini Nano via AICore).
+- Optional Health Connect reads (sleep, heart rate, steps, active calories, exercise sessions)
+  and an optional write of completed strength sessions.
+- Glance home-screen widget; System, Light and Dark themes.
+
+Constraints that bind future work:
+
+- **Read-only toward Hevy.** Lifters enter and edit workouts in Hevy, so FlexInsight never
+  writes workouts. The one write is `POST /v1/routines`, for a routine the on-device AI drafted:
+  the lifter previews it in full and confirms before it is pushed, and only with view-only mode
+  turned off.
+- The Hevy API key is stored encrypted on the device and sent only to `api.hevyapp.com`.
+- AI runs only on the device. There is no cloud model fallback.
+- Material Design 3 governs structure and interaction; the brand expresses through theming.
+- New dependencies, Room schema changes and new permissions need agreement first.
+
+Open, not yet decided or not yet working:
+
+- Health Connect permission requests currently fail on Android 14 and later because the app
+  declares no permissions-rationale screen.
+- ML Kit includes Google's usage-reporting component; whether and what it sends must be
+  confirmed before the app claims that nothing leaves the device.
 
 ## Brand Commitments
 
-- **Product name**: FlexInsight.
-- **Privacy-first commitment**: Keep on-device Gemini Nano AI and optional Health Connect processing strictly local, with no FlexInsight cloud account or server storage.
-- **Non-affiliation**: Independent, unofficial Hevy companion (not affiliated with, endorsed by, or sponsored by Hevy).
+- Name: FlexInsight.
+- Independent and unofficial: not affiliated with, endorsed by or sponsored by Hevy. Say so
+  wherever Hevy is named prominently.
+- Voice: plain, specific, coach-like without hype. No exclamation marks, no guilt, no
+  cleverness in errors or empty states.
+- `DESIGN.md` is the visual contract and is binding on new work.
 
 ## Evidence on Hand
 
-- Existing app screenshots in `screenshots/dashboard.png`, `screenshots/planner.png`, and `screenshots/profile.png`.
-- Endpoint surface documented in `docs/HevyAPI.md` and `core/data/src/main/java/com/jdluu/flexinsight/data/api/FlexApiService.kt`.
-- Recovery mood/notes preferences already persisted in `UserPreferencesManager` (`recoveryMoodFlow`, `recoveryNotesFlow`) and localized strings in `app/src/main/res/values/strings.xml`.
-- Undecided / unimplemented gaps tracked outside `PRODUCT.md`: whether local workout completion/rescheduling (`needsSync`) should push via `PUT /v1/workouts/{workoutId}` or remain strictly local.
+- App screenshots in `screenshots/` (they go stale when the UI changes).
+- The maintainer's own Hevy history, used for device checks.
+- Absent and never to be fabricated: user counts, install numbers, ratings, testimonials,
+  press, performance benchmarks, or claims of medical or scientific validity for the recovery
+  and readiness scores.
 
 ## Product Principles
 
-1. **Glanceable under gym conditions**: Athletes scan load, readiness, PRs, and next sets in seconds between sets.
-2. **Local truth & privacy first**: User workout and health data stays on-device; AI never ships personal training logs to a FlexInsight server.
-3. **Non-destructive companion**: Never mutate or surprise the user's Hevy account without explicit opt-in.
-4. **Honest data states**: Surface offline status, sync freshness, missing API keys, and device AI/Health Connect readiness transparently without faking data.
+1. **Analysis first.** The app exists to explain finished training. Post-workout review leads;
+   gym-floor tools support it and never crowd it out.
+2. **Say the true state.** Every number comes from real synced data. Missing data reads as
+   missing, never as a neutral or perfect score. Loading, stale, offline, empty and unsupported
+   states are designed, not implied by a blank or a default.
+3. **Inform, never nag.** Training history is shown as fact. No streaks, no broken-chain
+   warnings, no pressure to keep a number alive. A weekly goal is plain progress the lifter set.
+4. **Nothing leaves the phone that does not have to.** Workout and health data stay on the
+   device; the only network peer is Hevy. AI that is labelled AI is a model; rules are not
+   called AI.
+5. **Never surprise the Hevy account.** The only write is an AI-drafted routine the lifter has
+   previewed and confirmed. Workouts are never written.
 
 ## Accessibility & Inclusion
 
-- Meet WCAG 2.1 AA contrast across both Dark and Light themes and respect Android `font_scale` (1.3x+) and 48dp minimum touch targets.
+- WCAG 2.1 AA contrast in light and dark: 4.5:1 for body text, 3:1 for large text and UI parts.
+- Text in sp through `MaterialTheme.typography`; layouts reflow at font scale 1.3 and above
+  rather than clipping or wrapping numbers apart from their units.
+- 48dp minimum touch targets with 8dp between adjacent targets.
+- Meaning never rides on color alone: recovery, readiness and status pair color with a label,
+  number or icon. Charts and heatmaps have text equivalents for screen readers.
+- Honor reduced motion and the system animation scale.
