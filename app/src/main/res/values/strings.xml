@@ -106,6 +106,10 @@
 
     <!-- Dialogs -->
     <string name="history_filter_dialog_title">Filter History</string>
+    <string name="history_filter_all_time">All Time</string>
+    <string name="history_filter_this_week">This Week</string>
+    <string name="history_filter_this_month">This Month</string>
+    <string name="history_filter_last_3_months">Last 3 Months</string>
     <string name="close">Close</string>
 
     <!-- History Stats & Comparison -->
@@ -146,6 +150,9 @@
     <string name="planner_list_empty_desc_no_ai">No routine scheduled for this day. Plan your sessions as routines in Hevy.</string>
     <string name="action_ai_generate_plan">AI Generate Plan</string>
     <string name="planner_list_medium_intensity">Medium Intensity</string>
+    <string name="planner_ai_unavailable">This phone can\'t run on-device AI, so plans can\'t be generated here.</string>
+    <string name="planner_ai_plan_failed">Couldn\'t generate a plan. Try again.</string>
+    <string name="planner_saved">Saved</string>
     <string name="planner_save_to_hevy">Save to Hevy</string>
     <plurals name="planner_save_success_matched">
         <item quantity="one">Saved to Hevy with %1$d matched exercise.</item>
@@ -357,4 +364,30 @@
     <string name="plate_rack_banner_open">Open Plate Rack and Rest Timer</string>
     <string name="plate_rack_banner_dismiss">Dismiss rest timer</string>
     <string name="plate_rack_set_load_desc">Load %1$s in Plate Rack</string>
+    <string name="coach_chat_history_desc">Coach Chat History</string>
+    <string name="coach_typing_desc">Coach is typing</string>
+    <string name="coach_send_desc">Send</string>
+    <string name="dashboard_last_volume">Volume (%1$s)</string>
+    <string name="dashboard_last_sets">Sets</string>
+    <string name="dashboard_last_duration">Duration</string>
+    <string name="history_no_prs_title">No PRs Yet</string>
+    <string name="label_pr">PR</string>
+    <string name="settings_edit_profile_desc">Edit profile</string>
+    <string name="settings_profile_workouts">Workouts</string>
+    <string name="settings_profile_member_since">Member Since</string>
+    <string name="history_training_insights">Training Insights</string>
+    <string name="history_duration_trend">Duration Trend</string>
+    <string name="history_training_split">Training Split</string>
+    <string name="history_no_split_data">No split data</string>
+    <string name="history_no_duration_data">No duration data</string>
+    <string name="workout_detail_notes">Workout Notes</string>
+    <string name="workout_detail_pr_day">PR Day</string>
+    <string name="workout_detail_exercises">Exercises</string>
+    <string name="workout_detail_reps">Reps</string>
+    <string name="workout_detail_rpe">RPE</string>
+    <string name="widget_no_session_planned">none planned</string>
+    <string name="widget_sync_needed">Sync needed</string>
+    <string name="widget_week_sessions">This week</string>
+    <string name="widget_recovery">Recovery</string>
+    <string name="widget_next_session">Next: %1$s</string>
 </resources>

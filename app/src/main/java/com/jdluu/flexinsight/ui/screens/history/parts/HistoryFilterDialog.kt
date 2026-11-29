@@ -10,15 +10,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jdluu.flexinsight.R
+import com.jdluu.flexinsight.ui.viewmodel.HistoryDateFilter
 
 @Composable
 fun HistoryFilterDialog(
-    currentFilter: String,
-    onFilterSelected: (String) -> Unit,
+    currentFilter: HistoryDateFilter,
+    onFilterSelected: (HistoryDateFilter) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val filters = listOf("All Time", "This Week", "This Month", "Last 3 Months")
-
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -30,7 +29,7 @@ fun HistoryFilterDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                filters.forEach { filter ->
+                HistoryDateFilter.entries.forEach { filter ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -44,7 +43,7 @@ fun HistoryFilterDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = filter,
+                            text = stringResource(id = filter.label),
                             style = MaterialTheme.typography.bodyLarge,
                             color = if (currentFilter == filter) {
                                 MaterialTheme.colorScheme.onSurface

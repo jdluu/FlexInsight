@@ -29,7 +29,11 @@ class WidgetUpdater @Inject constructor(
             updateAppWidgetState(context, glanceId) { prefs: MutablePreferences ->
                 prefs[WidgetKeys.WEEK_SESSIONS] = weekSessions
                 prefs[WidgetKeys.RECOVERY] = recoveryScore
-                prefs[WidgetKeys.NEXT_WORKOUT] = nextWorkoutLabel ?: "No plan"
+                if (nextWorkoutLabel != null) {
+                    prefs[WidgetKeys.NEXT_WORKOUT] = nextWorkoutLabel
+                } else {
+                    prefs.remove(WidgetKeys.NEXT_WORKOUT)
+                }
                 prefs[WidgetKeys.LAST_UPDATED] = System.currentTimeMillis()
             }
         }

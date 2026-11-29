@@ -48,7 +48,7 @@ data class HistoryUiState(
     val consistencyData: List<com.jdluu.flexinsight.domain.model.DayInfo> = emptyList(),
     val prsWithDetails: List<PRDetails> = emptyList(),
     val exercises: List<Exercise> = emptyList(),
-    val dateFilter: String = "All Time",
+    val dateFilter: HistoryDateFilter = HistoryDateFilter.ALL_TIME,
     val muscleGroupFilter: String? = null,
     val units: String = "Imperial",
     val aiTrendAnalysis: String? = null,
@@ -224,28 +224,15 @@ class HistoryViewModel @Inject constructor(
         loadHistoryData()
     }
 
-    /**
-     * Filters the workout list by the selected date range.
-     * Supported values: "All Time", "This Week", "This Month", "Last 3 Months".
-     */
-    fun setDateFilter(filter: String) {
-        val now = System.currentTimeMillis()
-        val cutoff = when (filter) {
-            "This Week" -> now - 7L * 24 * 60 * 60 * 1000
-            "This Month" -> now - 30L * 24 * 60 * 60 * 1000
-            "Last 3 Months" -> now - 90L * 24 * 60 * 60 * 1000
-            else -> 0L
-        }
-
+    /** Narrows the workout list to [filter], keeping any muscle-group filter. */
+    fun setDateFilter(filter: HistoryDateFilter) {
         _uiState.update { state ->
-            val filtered = if (cutoff > 0L) {
-                state.allWorkouts.filter { it.startTime >= cutoff }
-            } else {
-                state.allWorkouts
-            }
             state.copy(
                 dateFilter = filter,
-                workouts = applyMuscleGroupFilter(filtered, state.muscleGroupFilter)
+                workouts = applyMuscleGroupFilter(
+                    filter.apply(state.allWorkouts, System.currentTimeMillis()),
+                    state.muscleGroupFilter
+                )
             )
         }
     }
@@ -256,23 +243,12 @@ class HistoryViewModel @Inject constructor(
      */
     fun setMuscleGroupFilter(muscleGroup: String?) {
         _uiState.update { state ->
-            val dateFiltered = applyDateFilter(state.allWorkouts, state.dateFilter)
+            val dateFiltered = state.dateFilter.apply(state.allWorkouts, System.currentTimeMillis())
             state.copy(
                 muscleGroupFilter = muscleGroup,
                 workouts = applyMuscleGroupFilter(dateFiltered, muscleGroup)
             )
         }
-    }
-
-    private fun applyDateFilter(workouts: List<Workout>, filter: String): List<Workout> {
-        val now = System.currentTimeMillis()
-        val cutoff = when (filter) {
-            "This Week" -> now - 7L * 24 * 60 * 60 * 1000
-            "This Month" -> now - 30L * 24 * 60 * 60 * 1000
-            "Last 3 Months" -> now - 90L * 24 * 60 * 60 * 1000
-            else -> 0L
-        }
-        return if (cutoff > 0L) workouts.filter { it.startTime >= cutoff } else workouts
     }
 
     private fun applyMuscleGroupFilter(

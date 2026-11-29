@@ -211,7 +211,7 @@ fun WorkoutItem(
 
             if (isCompleted) {
                 PlateStatusPill(
-                    label = "Done",
+                    label = stringResource(id = R.string.done),
                     icon = Icons.Default.Check,
                     containerColor = FlexTheme.colors.recoveredContainer,
                     contentColor = FlexTheme.colors.onRecoveredContainer

@@ -7,7 +7,9 @@ import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.jdluu.flexinsight.R
 import com.jdluu.flexinsight.domain.model.SingleWorkoutStats
 import com.jdluu.flexinsight.domain.calc.DurationCalculator
 import com.jdluu.flexinsight.domain.calc.PersonalRecordCalculator
@@ -67,7 +69,7 @@ fun WorkoutStatsCard(
                 ) {
                     if (hasPR) {
                         PlateStatusPill(
-                            label = "PR Day",
+                            label = stringResource(id = R.string.workout_detail_pr_day),
                             icon = Icons.Default.EmojiEvents,
                             containerColor = FlexTheme.colors.recoveredContainer,
                             contentColor = FlexTheme.colors.onRecoveredContainer

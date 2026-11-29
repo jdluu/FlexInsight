@@ -34,6 +34,9 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.jdluu.flexinsight.MainActivity
+import com.jdluu.flexinsight.R
+import com.jdluu.flexinsight.domain.calc.ReadinessBand
+import com.jdluu.flexinsight.domain.calc.RecoveryScoreCalculator
 
 private val WidgetSurface = ColorProvider(
     day = Color(0xFFF3F2EE),
@@ -87,12 +90,19 @@ class FlexHomeWidget : GlanceAppWidget() {
             val recovery = prefs[WidgetKeys.RECOVERY] ?: 0
             val lastUpdated = prefs[WidgetKeys.LAST_UPDATED] ?: 0L
             val hasSynced = lastUpdated > 0L || weekSessions > 0 || recovery > 0
-            val nextWorkout = prefs[WidgetKeys.NEXT_WORKOUT] ?: "No session planned"
-            val (statusLabel, statusColor, recoveryAccent) = when {
-                !hasSynced -> Triple("Sync needed", WidgetAccentCobalt, WidgetInkSecondary)
-                recovery >= 70 -> Triple("Ready", WidgetRecovered, WidgetRecovered)
-                recovery >= 35 -> Triple("Moderate", WidgetModerate, WidgetModerate)
-                else -> Triple("Fatigued", WidgetStrained, WidgetStrained)
+            val nextWorkout = prefs[WidgetKeys.NEXT_WORKOUT]
+                ?: context.getString(R.string.widget_no_session_planned)
+            val (statusLabel, statusColor, recoveryAccent) = if (!hasSynced) {
+                Triple(context.getString(R.string.widget_sync_needed), WidgetAccentCobalt, WidgetInkSecondary)
+            } else {
+                when (RecoveryScoreCalculator.readinessBand(recovery / 100f)) {
+                    ReadinessBand.READY ->
+                        Triple(context.getString(R.string.recovery_status_ready), WidgetRecovered, WidgetRecovered)
+                    ReadinessBand.MODERATE ->
+                        Triple(context.getString(R.string.recovery_status_moderate), WidgetModerate, WidgetModerate)
+                    ReadinessBand.FATIGUED ->
+                        Triple(context.getString(R.string.recovery_status_fatigued), WidgetStrained, WidgetStrained)
+                }
             }
 
             GlanceTheme {
@@ -109,7 +119,7 @@ class FlexHomeWidget : GlanceAppWidget() {
                         verticalAlignment = Alignment.Vertical.CenterVertically
                     ) {
                         Text(
-                            text = "FlexInsight",
+                            text = context.getString(R.string.app_name),
                             style = TextStyle(
                                 color = WidgetInkPrimary,
                                 fontSize = 13.sp,
@@ -137,13 +147,13 @@ class FlexHomeWidget : GlanceAppWidget() {
                         verticalAlignment = Alignment.Vertical.CenterVertically
                     ) {
                         WidgetStat(
-                            label = "This week",
+                            label = context.getString(R.string.widget_week_sessions),
                             value = if (hasSynced) "$weekSessions" else "—",
                             valueColor = WidgetInkPrimary,
                             modifier = GlanceModifier.defaultWeight()
                         )
                         WidgetStat(
-                            label = "Recovery",
+                            label = context.getString(R.string.widget_recovery),
                             value = if (hasSynced) "$recovery%" else "—",
                             valueColor = recoveryAccent,
                             modifier = GlanceModifier.defaultWeight()
@@ -153,7 +163,7 @@ class FlexHomeWidget : GlanceAppWidget() {
                     Spacer(modifier = GlanceModifier.height(8.dp))
 
                     Text(
-                        text = "Next: $nextWorkout",
+                        text = context.getString(R.string.widget_next_session, nextWorkout),
                         maxLines = 1,
                         style = TextStyle(
                             color = WidgetInkSecondary,

@@ -209,10 +209,10 @@ class HistoryViewModelTest {
         val viewModel = buildViewModel()
         awaitSuccess(viewModel)
 
-        viewModel.setDateFilter("This Week")
+        viewModel.setDateFilter(HistoryDateFilter.THIS_WEEK)
 
         viewModel.uiState.test {
-            val state = nextMatching { it.dateFilter == "This Week" }
+            val state = nextMatching { it.dateFilter == HistoryDateFilter.THIS_WEEK }
             assertEquals(listOf("w-new"), state.workouts.map { it.id })
             assertEquals(3, state.allWorkouts.size)
             cancelAndIgnoreRemainingEvents()
@@ -223,12 +223,12 @@ class HistoryViewModelTest {
     fun `all time filter restores every workout`() = runTest {
         val viewModel = buildViewModel()
         awaitSuccess(viewModel)
-        viewModel.setDateFilter("This Week")
+        viewModel.setDateFilter(HistoryDateFilter.THIS_WEEK)
 
-        viewModel.setDateFilter("All Time")
+        viewModel.setDateFilter(HistoryDateFilter.ALL_TIME)
 
         viewModel.uiState.test {
-            val state = nextMatching { it.dateFilter == "All Time" }
+            val state = nextMatching { it.dateFilter == HistoryDateFilter.ALL_TIME }
             assertEquals(3, state.workouts.size)
             cancelAndIgnoreRemainingEvents()
         }
@@ -262,10 +262,10 @@ class HistoryViewModelTest {
         awaitSuccess(viewModel)
 
         viewModel.setMuscleGroupFilter("Push")
-        viewModel.setDateFilter("This Week")
+        viewModel.setDateFilter(HistoryDateFilter.THIS_WEEK)
 
         viewModel.uiState.test {
-            val state = nextMatching { it.dateFilter == "This Week" }
+            val state = nextMatching { it.dateFilter == HistoryDateFilter.THIS_WEEK }
             assertEquals(listOf("w-new"), state.workouts.map { it.id })
             assertEquals("Push", state.muscleGroupFilter)
             cancelAndIgnoreRemainingEvents()

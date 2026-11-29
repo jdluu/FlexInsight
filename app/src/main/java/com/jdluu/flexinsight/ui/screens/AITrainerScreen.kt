@@ -8,10 +8,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.jdluu.flexinsight.R
 import com.jdluu.flexinsight.ui.screens.aitrainer.parts.*
 import com.jdluu.flexinsight.ui.viewmodel.AITrainerViewModel
 import kotlinx.coroutines.delay
@@ -55,11 +57,13 @@ fun AITrainerScreen(
             isOfflineAi = uiState.isOfflineAi
         )
 
+        val chatHistoryDescription = stringResource(id = R.string.coach_chat_history_desc)
+        val typingDescription = stringResource(id = R.string.coach_typing_desc)
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .semantics { contentDescription = "Coach Chat History" },
+                .semantics { contentDescription = chatHistoryDescription },
             state = listState,
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -77,7 +81,7 @@ fun AITrainerScreen(
 
             if (uiState.isTyping) {
                 item {
-                    Box(modifier = Modifier.semantics { contentDescription = "Coach is typing" }) {
+                    Box(modifier = Modifier.semantics { contentDescription = typingDescription }) {
                         TypingIndicator()
                     }
                 }

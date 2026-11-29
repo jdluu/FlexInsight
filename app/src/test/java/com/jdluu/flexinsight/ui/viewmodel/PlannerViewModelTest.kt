@@ -2,6 +2,7 @@ package com.jdluu.flexinsight.ui.viewmodel
 
 import app.cash.turbine.TurbineTestContext
 import app.cash.turbine.test
+import com.jdluu.flexinsight.R
 import com.jdluu.flexinsight.TestApplication
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.Result
@@ -14,6 +15,7 @@ import com.jdluu.flexinsight.fakes.ScriptableRoutineRepository
 import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
 import com.jdluu.flexinsight.testing.MainDispatcherRule
 import com.jdluu.flexinsight.ui.common.LoadingState
+import com.jdluu.flexinsight.ui.common.UiText
 import io.mockk.unmockkAll
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -165,8 +167,9 @@ class PlannerViewModelTest {
         viewModel.generateAIWorkout()
 
         viewModel.uiState.test {
-            val state = nextMatching { it.aiPlan != null }
-            assertEquals("AI features are not available on this device.", state.aiPlan)
+            val state = nextMatching { it.aiPlanError != null }
+            assertEquals(UiText.Resource(R.string.planner_ai_unavailable), state.aiPlanError)
+            assertNull(state.aiPlan)
             assertFalse(state.isGeneratingPlan)
             cancelAndIgnoreRemainingEvents()
         }

@@ -16,11 +16,12 @@ import androidx.compose.ui.unit.dp
 import com.jdluu.flexinsight.R
 import com.jdluu.flexinsight.ui.components.PlateStatusPill
 import com.jdluu.flexinsight.ui.theme.FlexTheme
+import com.jdluu.flexinsight.ui.viewmodel.HistoryDateFilter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryHeader(
-    activeFilter: String = "All Time",
+    activeFilter: HistoryDateFilter = HistoryDateFilter.ALL_TIME,
     onFilterClick: () -> Unit = {}
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -34,9 +35,9 @@ fun HistoryHeader(
                 )
             },
             actions = {
-                if (activeFilter != "All Time") {
+                if (activeFilter != HistoryDateFilter.ALL_TIME) {
                     PlateStatusPill(
-                        label = activeFilter,
+                        label = stringResource(id = activeFilter.label),
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(end = 4.dp)

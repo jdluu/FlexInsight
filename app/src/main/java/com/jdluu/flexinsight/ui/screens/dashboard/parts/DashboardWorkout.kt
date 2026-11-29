@@ -204,17 +204,17 @@ fun LastSessionAnalysisCard(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             SessionMetricCell(
-                label = "Volume ($unitLabel)",
+                label = stringResource(id = R.string.dashboard_last_volume, unitLabel),
                 value = formattedVol,
                 modifier = Modifier.weight(1f)
             )
             SessionMetricCell(
-                label = "Sets",
+                label = stringResource(id = R.string.dashboard_last_sets),
                 value = setsCount.toString(),
                 modifier = Modifier.weight(1f)
             )
             SessionMetricCell(
-                label = "Duration",
+                label = stringResource(id = R.string.dashboard_last_duration),
                 value = formatDuration(durationMinutes),
                 modifier = Modifier.weight(1f)
             )
