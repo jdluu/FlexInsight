@@ -1,13 +1,15 @@
 package com.jdluu.flexinsight.data.model
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 /**
  * Request body for creating a routine via POST /v1/routines.
  * Wraps the routine data in a top-level "routine" key as required by the Hevy API.
  */
+@Serializable
 data class CreateRoutineRequest(
-    @SerializedName("routine")
+    @SerialName("routine")
     val routine: CreateRoutineBody
 )
 
@@ -18,12 +20,13 @@ data class CreateRoutineRequest(
  * @param folderId Optional folder ID to organize the routine.
  * @param exercises The list of exercises with target sets.
  */
+@Serializable
 data class CreateRoutineBody(
-    @SerializedName("title")
+    @SerialName("title")
     val title: String,
-    @SerializedName("folder_id")
+    @SerialName("folder_id")
     val folderId: Int? = null,
-    @SerializedName("exercises")
+    @SerialName("exercises")
     val exercises: List<CreateRoutineExercise>
 )
 
@@ -33,10 +36,11 @@ data class CreateRoutineBody(
  * @param exerciseTemplateId The Hevy exercise template ID.
  * @param sets The target sets for this exercise.
  */
+@Serializable
 data class CreateRoutineExercise(
-    @SerializedName("exercise_template_id")
+    @SerialName("exercise_template_id")
     val exerciseTemplateId: String,
-    @SerializedName("sets")
+    @SerialName("sets")
     val sets: List<CreateRoutineSet>
 )
 
@@ -47,23 +51,13 @@ data class CreateRoutineExercise(
  * @param weightKg Target weight in kilograms.
  * @param reps Target repetitions.
  */
+@Serializable
 data class CreateRoutineSet(
-    @SerializedName("type")
+    @SerialName("type")
     val type: String = "normal",
-    @SerializedName("weight_kg")
+    @SerialName("weight_kg")
     val weightKg: Double? = null,
-    @SerializedName("reps")
+    @SerialName("reps")
     val reps: Int? = null
 )
 
-/**
- * Response body from POST /v1/routines.
- */
-data class CreateRoutineResponse(
-    @SerializedName("id")
-    val id: String,
-    @SerializedName("title")
-    val title: String,
-    @SerializedName("exercise_count")
-    val exerciseCount: Int
-)

@@ -5,6 +5,7 @@ import com.jdluu.flexinsight.core.errors.ErrorHandler
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.core.logger.AppLogger
 import com.jdluu.flexinsight.core.network.NetworkMonitor
+import com.jdluu.flexinsight.data.api.CreatedRoutine
 import com.jdluu.flexinsight.data.api.FlexApiClient
 import com.jdluu.flexinsight.data.api.FlexApiService
 import com.jdluu.flexinsight.data.api.HevyPageSize
@@ -244,12 +245,11 @@ class RoutineRepositoryImpl(
             val response = service.createRoutine(request)
 
             if (response.isSuccessful) {
-                val body = response.body() ?: return Result.error(
-                    ApiError.Unknown("Empty response body")
-                )
-                AppLogger.d("Created routine: ${body.id} - ${body.title}")
+                // Hevy created the routine whatever the body looks like; never report it failed.
+                val id = CreatedRoutine.idFrom(response.body()?.use { it.string() }).orEmpty()
+                AppLogger.d("Created routine ${id.ifEmpty { "(id not in response)" }}")
                 cacheManager.invalidate(CacheKeys.ROUTINES)
-                Result.success(body.id)
+                Result.success(id)
             } else {
                 val error = ErrorHandler.handleHttpException(
                     retrofit2.HttpException(response)

@@ -1,27 +1,29 @@
 package com.jdluu.flexinsight.data.model
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 /**
  * API response model for Set
  */
+@Serializable
 data class SetResponse(
-    @SerializedName("index")
+    @SerialName("index")
     val index: Int,
-    @SerializedName("type")
-    val type: String?,
-    @SerializedName("weight_kg")
-    val weightKg: Double?,
-    @SerializedName("reps")
-    val reps: Int?,
-    @SerializedName("rpe")
-    val rpe: Double?,
-    @SerializedName("distance_meters")
-    val distanceMeters: Double?,
-    @SerializedName("duration_seconds")
-    val durationSeconds: Int?,
-    @SerializedName("custom_metric")
-    val customMetric: Double?,
-    @SerializedName("personal_record")
+    @SerialName("type")
+    val type: String? = null,
+    @SerialName("weight_kg")
+    val weightKg: Double? = null,
+    @SerialName("reps")
+    val reps: Int? = null,
+    @SerialName("rpe")
+    val rpe: Double? = null,
+    @SerialName("distance_meters")
+    val distanceMeters: Double? = null,
+    @SerialName("duration_seconds")
+    val durationSeconds: Int? = null,
+    @SerialName("custom_metric")
+    val customMetric: Double? = null,
+    @SerialName("personal_record")
     val personalRecord: Boolean? = false
 )

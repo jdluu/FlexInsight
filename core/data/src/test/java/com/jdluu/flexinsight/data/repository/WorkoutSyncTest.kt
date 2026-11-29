@@ -2,11 +2,11 @@ package com.jdluu.flexinsight.data.repository
 
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.google.gson.Gson
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.core.network.NetworkMonitor
 import com.jdluu.flexinsight.data.api.FlexApiClient
 import com.jdluu.flexinsight.data.api.FlexApiService
+import com.jdluu.flexinsight.data.api.HevyJson
 import com.jdluu.flexinsight.data.api.HevyPageSize
 import com.jdluu.flexinsight.data.api.WorkoutCountResponse
 import com.jdluu.flexinsight.data.cache.CacheManager
@@ -45,7 +45,6 @@ import retrofit2.Response
 @Config(sdk = [28], application = TestApplication::class)
 class WorkoutSyncTest {
 
-    private val gson = Gson()
     private lateinit var db: FlexDatabase
     private lateinit var api: FlexApiService
     private lateinit var syncPreferences: SyncPreferencesManager
@@ -156,15 +155,15 @@ class WorkoutSyncTest {
     }
 
     private fun page(page: Int, pageCount: Int, vararg workouts: String): PaginatedWorkoutResponse =
-        gson.fromJson(
-            """{"page":$page,"page_count":$pageCount,"workouts":[${workouts.joinToString(",")}]}""",
-            PaginatedWorkoutResponse::class.java
+        HevyJson.decodeFromString(
+            PaginatedWorkoutResponse.serializer(),
+            """{"page":$page,"page_count":$pageCount,"workouts":[${workouts.joinToString(",")}]}"""
         )
 
     private fun events(vararg events: String): PaginatedWorkoutEventsResponse =
-        gson.fromJson(
-            """{"page":1,"page_count":1,"events":[${events.joinToString(",")}]}""",
-            PaginatedWorkoutEventsResponse::class.java
+        HevyJson.decodeFromString(
+            PaginatedWorkoutEventsResponse.serializer(),
+            """{"page":1,"page_count":1,"events":[${events.joinToString(",")}]}"""
         )
 
     private fun workoutJson(id: String, title: String) = """

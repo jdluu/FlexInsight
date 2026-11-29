@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.data.mapper
 
+import com.jdluu.flexinsight.data.api.HevyJson
 import com.jdluu.flexinsight.data.model.RoutineExerciseResponse
 import com.jdluu.flexinsight.data.model.RoutineFolderResponse
 import com.jdluu.flexinsight.data.model.RoutineResponse
@@ -30,14 +31,14 @@ class RoutineMapperTest {
     @Test
     fun toRoutine_countsExercisesAndParsesHevyTitle() {
         // Shape captured from GET /v1/routines: the name is "title", there is no count field.
-        val response = com.google.gson.Gson().fromJson(
+        val response = HevyJson.decodeFromString(
+            RoutineResponse.serializer(),
             """
             {"id":"r9","title":"Upper A","folder_id":12,"exercises":[
               {"index":0,"title":"Bench Press (Barbell)","exercise_template_id":"t1","sets":[]},
               {"index":1,"title":"Row","exercise_template_id":"t2","sets":[]}
             ]}
-            """.trimIndent(),
-            RoutineResponse::class.java
+            """.trimIndent()
         )
 
         val routine = RoutineMapper.toRoutine(response)

@@ -1,31 +1,34 @@
 package com.jdluu.flexinsight.data.model
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 /**
  * Routine Folder API Response
  */
+@Serializable
 data class RoutineFolderResponse(
-    @SerializedName("id")
+    @SerialName("id")
     val id: Int,
-    @SerializedName("title")
+    @SerialName("title")
     val title: String,
-    @SerializedName("index")
+    @SerialName("index")
     val index: Int,
-    @SerializedName("created_at")
+    @SerialName("created_at")
     val createdAt: String,
-    @SerializedName("updated_at")
+    @SerialName("updated_at")
     val updatedAt: String
 )
 
 /**
  * Paginated Routine Folders Response
  */
+@Serializable
 data class PaginatedRoutineFolderResponse(
-    @SerializedName("page")
+    @SerialName("page")
     val page: Int,
-    @SerializedName("page_count")
+    @SerialName("page_count")
     val pageCount: Int,
-    @SerializedName("routine_folders")
-    val folders: List<RoutineFolderResponse>?
+    @SerialName("routine_folders")
+    val folders: List<RoutineFolderResponse>? = null
 )

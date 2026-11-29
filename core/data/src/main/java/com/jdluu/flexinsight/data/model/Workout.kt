@@ -1,64 +1,69 @@
 package com.jdluu.flexinsight.data.model
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 /**
  * API response model for Workout
  */
+@Serializable
 data class WorkoutResponse(
-    @SerializedName("id")
+    @SerialName("id")
     val id: String,
-    @SerializedName("title")
-    val title: String?,
-    @SerializedName("start_time")
+    @SerialName("title")
+    val title: String? = null,
+    @SerialName("start_time")
     val startTime: String,
-    @SerializedName("end_time")
-    val endTime: String?,
-    @SerializedName("description")
-    val description: String?,
-    @SerializedName("routine_id")
-    val routineId: String?,
-    @SerializedName("exercises")
-    val exercises: List<ExerciseResponse>?
+    @SerialName("end_time")
+    val endTime: String? = null,
+    @SerialName("description")
+    val description: String? = null,
+    @SerialName("routine_id")
+    val routineId: String? = null,
+    @SerialName("exercises")
+    val exercises: List<ExerciseResponse>? = null
 )
 
 /**
  * Paginated response wrapper for workouts
  */
+@Serializable
 data class PaginatedWorkoutResponse(
-    @SerializedName("page")
+    @SerialName("page")
     val page: Int,
-    @SerializedName("page_count")
+    @SerialName("page_count")
     val pageCount: Int,
-    @SerializedName("workouts")
-    val workouts: List<WorkoutResponse>?
+    @SerialName("workouts")
+    val workouts: List<WorkoutResponse>? = null
 )
 
 /**
  * Response for workout events endpoint
  */
+@Serializable
 data class PaginatedWorkoutEventsResponse(
-    @SerializedName("page")
+    @SerialName("page")
     val page: Int,
-    @SerializedName("page_count")
+    @SerialName("page_count")
     val pageCount: Int,
-    @SerializedName("events")
-    val events: List<WorkoutEvent>?
+    @SerialName("events")
+    val events: List<WorkoutEvent>? = null
 )
 
 /**
  * Individual workout event (created, updated, or deleted)
  */
+@Serializable
 data class WorkoutEvent(
-    @SerializedName("type")
+    @SerialName("type")
     val type: String,
-    @SerializedName("workout_id")
+    @SerialName("workout_id")
     val workoutId: String? = null,
     /** Set on "deleted" events: the id of the workout that was removed. */
-    @SerializedName("id")
+    @SerialName("id")
     val id: String? = null,
     /** Set on "updated" events: the complete workout after the change. */
-    @SerializedName("workout")
+    @SerialName("workout")
     val workout: WorkoutResponse? = null
 ) {
     /** The workout this event refers to, whichever field Hevy filled in. */
