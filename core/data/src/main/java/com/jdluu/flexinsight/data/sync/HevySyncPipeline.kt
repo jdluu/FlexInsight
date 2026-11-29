@@ -36,6 +36,8 @@ class HevySyncPipeline @Inject constructor(
             is Result.Success -> Unit
         }
 
+        // Hevy does not mark record sets, so they are derived from whatever workouts are stored.
+        statsMutationRepository.recomputePersonalRecords()
         // Steps are independent: workouts saved by a successful step must not be hidden behind
         // stale cached stats because a later step failed.
         statsMutationRepository.invalidateStatsCache()

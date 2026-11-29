@@ -8,6 +8,7 @@ import com.jdluu.flexinsight.domain.repository.StatsMutationRepository
 import com.jdluu.flexinsight.domain.repository.WorkoutMutationRepository
 import com.jdluu.flexinsight.domain.sync.HevySyncSource
 import io.mockk.coEvery
+import io.mockk.coVerifyOrder
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
@@ -46,7 +47,10 @@ class HevySyncPipelineTest {
         val result = source.syncAll()
 
         assertTrue(result is Result.Success)
-        verify(exactly = 1) { stats.invalidateStatsCache() }
+        coVerifyOrder {
+            stats.recomputePersonalRecords()
+            stats.invalidateStatsCache()
+        }
     }
 
     @Test
