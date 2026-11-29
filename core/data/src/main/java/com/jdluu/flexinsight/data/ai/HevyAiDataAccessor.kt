@@ -10,8 +10,8 @@ import com.jdluu.flexinsight.domain.health.HealthConnectDataSource
 import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import com.jdluu.flexinsight.domain.repository.ExerciseRepository
 import com.jdluu.flexinsight.domain.repository.RoutineRepository
-import com.jdluu.flexinsight.domain.repository.StatsRepository
-import com.jdluu.flexinsight.domain.repository.WorkoutRepository
+import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
+import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,9 +28,9 @@ import javax.inject.Singleton
  */
 @Singleton
 class HevyAiDataAccessor @Inject constructor(
-    private val workoutRepository: WorkoutRepository,
+    private val workoutRepository: WorkoutQueryRepository,
     private val routineRepository: RoutineRepository,
-    private val statsRepository: StatsRepository,
+    private val statsRepository: StatsQueryRepository,
     private val exerciseRepository: ExerciseRepository,
     private val userPreferences: UserPreferencesRepository,
     private val apiKeyManager: ApiKeyManager,

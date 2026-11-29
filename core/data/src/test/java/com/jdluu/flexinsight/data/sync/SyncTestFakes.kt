@@ -6,7 +6,8 @@ import com.jdluu.flexinsight.data.preferences.SyncPreferencesManager
 import com.jdluu.flexinsight.domain.model.Exercise
 import com.jdluu.flexinsight.domain.model.Set
 import com.jdluu.flexinsight.domain.model.Workout
-import com.jdluu.flexinsight.domain.repository.WorkoutRepository
+import com.jdluu.flexinsight.domain.repository.WorkoutMutationRepository
+import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
 import com.jdluu.flexinsight.domain.sync.HevySyncSource
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -32,7 +33,7 @@ class FakeHevySyncSource(
 class RecordingWorkoutRepository(
     private val workoutCount: Int = 0,
     private val recentWorkouts: List<Workout> = emptyList()
-) : WorkoutRepository {
+) : WorkoutQueryRepository, WorkoutMutationRepository {
     override fun invalidateApiService() {}
     override fun getWorkouts(): Flow<List<Workout>> = flowOf(emptyList())
     override fun getRecentWorkouts(limit: Int): Flow<List<Workout>> = flowOf(recentWorkouts)

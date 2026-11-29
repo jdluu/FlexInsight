@@ -22,8 +22,10 @@ import com.jdluu.flexinsight.domain.model.WeeklyProgress
 import com.jdluu.flexinsight.domain.model.WeeklyVolumeData
 import com.jdluu.flexinsight.domain.model.Workout
 import com.jdluu.flexinsight.domain.model.WorkoutStats
-import com.jdluu.flexinsight.domain.repository.StatsRepository
-import com.jdluu.flexinsight.domain.repository.WorkoutRepository
+import com.jdluu.flexinsight.domain.repository.StatsMutationRepository
+import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
+import com.jdluu.flexinsight.domain.repository.WorkoutMutationRepository
+import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
@@ -89,7 +91,7 @@ object TestDefaults {
     )
 }
 
-class FakeWorkoutRepository : WorkoutRepository {
+class FakeWorkoutRepository : WorkoutQueryRepository, WorkoutMutationRepository {
     /** Backed by StateFlow so tests can emit values and observe them with Turbine. */
     val workoutsFlow = MutableStateFlow<List<Workout>>(emptyList())
 
@@ -119,7 +121,7 @@ class FakeWorkoutRepository : WorkoutRepository {
     override suspend fun getMostRecentSyncedTimestamp(): Long? = null
 }
 
-class FakeStatsRepository : StatsRepository {
+class FakeStatsRepository : StatsQueryRepository, StatsMutationRepository {
     var statsToReturn: WorkoutStats = TestDefaults.emptyStats
     var statsError: Exception? = null
     var goalToReturn: WeeklyGoalProgress? = WeeklyGoalProgress(0, 5, "Behind")
