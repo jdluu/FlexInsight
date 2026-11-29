@@ -41,8 +41,6 @@ object TestDefaults {
         totalSets = 0,
         totalDuration = 0L,
         averageDuration = 0L,
-        currentStreak = 0,
-        longestStreak = 0,
         bestWeekVolume = 0.0,
         bestWeekDate = null
     )

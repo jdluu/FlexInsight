@@ -7,8 +7,6 @@ data class WorkoutStats(
     val totalSets: Int,
     val totalDuration: Long,
     val averageDuration: Long,
-    val currentStreak: Int,
-    val longestStreak: Int,
     val bestWeekVolume: Double,
     val bestWeekDate: Long?
 )

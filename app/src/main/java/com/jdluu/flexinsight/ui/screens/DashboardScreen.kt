@@ -143,7 +143,6 @@ fun DashboardScreen(
                         workoutStats = uiState.workoutStats,
                         weeklyProgress = uiState.weeklyProgress,
                         weeklyGoalProgress = uiState.weeklyGoalProgress,
-                        currentStreak = uiState.currentStreak,
                         useMetric = useMetric
                     )
                 }

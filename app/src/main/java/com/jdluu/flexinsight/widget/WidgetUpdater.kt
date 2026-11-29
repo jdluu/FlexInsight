@@ -19,7 +19,7 @@ class WidgetUpdater @Inject constructor(
     private val statsQueryRepository: StatsQueryRepository
 ) {
     suspend fun updateFromDashboard(
-        streak: Int,
+        weekSessions: Int,
         recoveryScore: Int,
         nextWorkoutLabel: String?
     ) {
@@ -27,7 +27,7 @@ class WidgetUpdater @Inject constructor(
         val glanceIds = manager.getGlanceIds(FlexHomeWidget::class.java)
         glanceIds.forEach { glanceId ->
             updateAppWidgetState(context, glanceId) { prefs: MutablePreferences ->
-                prefs[WidgetKeys.STREAK] = streak
+                prefs[WidgetKeys.WEEK_SESSIONS] = weekSessions
                 prefs[WidgetKeys.RECOVERY] = recoveryScore
                 prefs[WidgetKeys.NEXT_WORKOUT] = nextWorkoutLabel ?: "No plan"
                 prefs[WidgetKeys.LAST_UPDATED] = System.currentTimeMillis()
@@ -44,10 +44,13 @@ class WidgetUpdater @Inject constructor(
             statsQueryRepository.getMuscleRecoveryStatus().values.average()
         }.getOrNull()?.let { (it * 100).toInt() } ?: 0
         val next = runCatching {
-            statsQueryRepository.getPlannedWorkoutsForDay(System.currentTimeMillis()).firstOrNull()?.name
+            statsQueryRepository.getPlannedWorkoutsForDay(System.currentTimeMillis())
+                .firstOrNull { !it.isCompleted }?.name
         }.getOrNull()
         updateFromDashboard(
-            streak = stats.currentStreak,
+            weekSessions = runCatching {
+                statsQueryRepository.getWeeklyProgress(weeks = 1).firstOrNull()?.workoutCount
+            }.getOrNull() ?: 0,
             recoveryScore = recovery,
             nextWorkoutLabel = next
         )

@@ -49,7 +49,6 @@ data class DashboardUiState(
     val latestWorkoutStats: SingleWorkoutStats? = null,
     val workoutStats: WorkoutStats? = null,
     val weeklyProgress: List<WeeklyProgress> = emptyList(),
-    val currentStreak: Int = 0,
     val muscleGroupProgress: List<com.jdluu.flexinsight.domain.model.MuscleGroupProgress> = emptyList(),
     val networkState: NetworkState = NetworkState.Unknown,
     val units: String = "Imperial",
@@ -175,7 +174,7 @@ class DashboardViewModel @Inject constructor(
                                 WorkoutStats(
                                     totalWorkouts = 0, totalVolume = 0.0, averageVolume = 0.0,
                                     totalSets = 0, totalDuration = 0L, averageDuration = 0L,
-                                    currentStreak = 0, longestStreak = 0, bestWeekVolume = 0.0,
+                                    bestWeekVolume = 0.0,
                                     bestWeekDate = null
                                 )
                             }
@@ -245,7 +244,6 @@ class DashboardViewModel @Inject constructor(
                                 latestWorkoutStats = latestWorkoutStats,
                                 workoutStats = stats,
                                 weeklyProgress = weeklyProgress,
-                                currentStreak = stats.currentStreak,
                                 muscleGroupProgress = muscleGroupProgress,
                                 muscleRecovery = muscleRecovery,
                                 trainingLoad = trainingLoad,
@@ -257,12 +255,12 @@ class DashboardViewModel @Inject constructor(
                         }
 
                         widgetUpdater.updateFromDashboard(
-                            streak = stats.currentStreak,
+                            weekSessions = weeklyProgress.firstOrNull()?.workoutCount ?: 0,
                             recoveryScore = RecoveryScoreCalculator.overallRecoveryScore(muscleRecovery),
                             nextWorkoutLabel = todayPlannedWorkout?.name
                         )
 
-                        generateDailyInsight(profileInfo?.displayName ?: "User", stats.currentStreak)
+                        generateDailyInsight(profileInfo?.displayName ?: "User", weeklyProgress.firstOrNull()?.workoutCount ?: 0)
                     }
 
                 } catch (e: Exception) {
@@ -286,13 +284,14 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    private suspend fun generateDailyInsight(userName: String, streak: Int) {
+    private suspend fun generateDailyInsight(userName: String, sessionsThisWeek: Int) {
         if (!aiClient.isAvailable()) return
         if (_uiState.value.dailyInsight != null) return
 
         _uiState.update { it.copy(isGeneratingInsight = true) }
 
-        val prompt = "Give a 1-sentence fitness tip for $userName who has a $streak day streak. Be brief and witty."
+        val prompt = "Give $userName a 1-sentence strength-training tip. They have trained " +
+            "$sessionsThisWeek times this week. Be specific and plain, with no pressure or guilt."
         val result = aiClient.generateResponse(prompt)
 
         _uiState.update { it.copy(isGeneratingInsight = false) }

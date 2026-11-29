@@ -83,10 +83,10 @@ class FlexHomeWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
             val prefs = currentState<Preferences>()
-            val streak = prefs[WidgetKeys.STREAK] ?: 0
+            val weekSessions = prefs[WidgetKeys.WEEK_SESSIONS] ?: 0
             val recovery = prefs[WidgetKeys.RECOVERY] ?: 0
             val lastUpdated = prefs[WidgetKeys.LAST_UPDATED] ?: 0L
-            val hasSynced = lastUpdated > 0L || streak > 0 || recovery > 0
+            val hasSynced = lastUpdated > 0L || weekSessions > 0 || recovery > 0
             val nextWorkout = prefs[WidgetKeys.NEXT_WORKOUT] ?: "No session planned"
             val (statusLabel, statusColor, recoveryAccent) = when {
                 !hasSynced -> Triple("Sync needed", WidgetAccentCobalt, WidgetInkSecondary)
@@ -137,8 +137,8 @@ class FlexHomeWidget : GlanceAppWidget() {
                         verticalAlignment = Alignment.Vertical.CenterVertically
                     ) {
                         WidgetStat(
-                            label = "Streak",
-                            value = if (hasSynced) "${streak}d" else "—",
+                            label = "This week",
+                            value = if (hasSynced) "$weekSessions" else "—",
                             valueColor = WidgetInkPrimary,
                             modifier = GlanceModifier.defaultWeight()
                         )
@@ -194,7 +194,7 @@ private fun WidgetStat(
 }
 
 object WidgetKeys {
-    val STREAK = intPreferencesKey("widget_streak")
+    val WEEK_SESSIONS = intPreferencesKey("widget_week_sessions")
     val RECOVERY = intPreferencesKey("widget_recovery")
     val NEXT_WORKOUT = stringPreferencesKey("widget_next")
     val LAST_UPDATED = longPreferencesKey("widget_updated")
