@@ -15,4 +15,9 @@ class AiInstructionsTest {
             assertTrue(instruction.contains("no markdown"))
         }
     }
+
+    @Test
+    fun `the coach steers training away from muscles that are still recovering`() {
+        assertTrue(AiInstructions.forTask(AiTask.CHAT).contains("avoid muscle groups the data lists as still recovering"))
+    }
 }
