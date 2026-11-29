@@ -1,0 +1,102 @@
+package com.jdluu.flexinsight.domain.ai
+
+import com.jdluu.flexinsight.domain.ai.InsightPrompts.ExerciseSummary
+import com.jdluu.flexinsight.domain.ai.InsightPrompts.MuscleReadiness
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class InsightPromptsTest {
+
+    @Test
+    fun `today states the weekly goal, latest workout and what is recovering`() {
+        val prompt = InsightPrompts.today(
+            sessionsThisWeek = 5,
+            weeklyGoal = 5,
+            latestSession = "Lower Body",
+            daysSinceLatest = 1,
+            recovering = listOf(MuscleReadiness("Back", 50), MuscleReadiness("Legs", 34)),
+            plannedToday = null
+        )
+        assertEquals(
+            """
+            ## Task
+            In one or two sentences, say whether the user should train today, and if so what, or rest.
+
+            ## Data
+            - Workouts completed this week: 5 of a 5-workout weekly goal (goal reached)
+            - Latest workout: Lower Body, yesterday
+            - Still recovering: Legs 34%, Back 50%
+            - Planned for today: nothing
+            """.trimIndent(),
+            prompt
+        )
+    }
+
+    @Test
+    fun `today without a goal or recovery data says so plainly`() {
+        val prompt = InsightPrompts.today(
+            sessionsThisWeek = 0,
+            weeklyGoal = null,
+            latestSession = null,
+            daysSinceLatest = null,
+            recovering = emptyList(),
+            plannedToday = "Push A"
+        )
+        assertTrue(prompt.contains("- Workouts completed this week: 0\n"))
+        assertTrue(prompt.contains("- Still recovering: none"))
+        assertTrue(prompt.contains("- Planned for today: Push A"))
+        assertTrue(!prompt.contains("Latest workout"))
+    }
+
+    @Test
+    fun `recovery lists the least recovered groups with numbers`() {
+        val prompt = InsightPrompts.recovery(
+            overallPercent = 67,
+            recovering = listOf(MuscleReadiness("Chest", 62), MuscleReadiness("Legs", 34)),
+            loadScore = 100,
+            loadLabel = "High load",
+            sleepHoursLastNight = 7.24,
+            selfRating = 7
+        )
+        assertTrue(prompt.contains("- Least recovered: Legs 34%, Chest 62%"))
+        assertTrue(prompt.contains("- Weekly training load: 100/100 (High load)"))
+        assertTrue(prompt.contains("- Sleep last night: 7.2 hours"))
+        assertTrue(prompt.endsWith("- Self-rated readiness: 7/10"))
+    }
+
+    @Test
+    fun `monthly progress uses the user's units`() {
+        val imperial = InsightPrompts.monthlyProgress(
+            totalWorkouts = 347,
+            currentMonth = "November",
+            previousMonth = "October",
+            workoutsCurrent = 20,
+            workoutsPrevious = 19,
+            volumeKgCurrent = 138_400.0,
+            volumeKgPrevious = 140_400.0,
+            metric = false
+        )
+        assertTrue(imperial.contains("- Workouts: November 20, October 19"))
+        assertTrue(imperial.contains("- Volume lifted: November 305,119 lb, October 309,529 lb"))
+
+        val metric = InsightPrompts.monthlyProgress(347, "November", "October", 20, 19, 138_400.0, 140_400.0, metric = true)
+        assertTrue(metric.contains("- Volume lifted: November 138,400 kg, October 140,400 kg"))
+    }
+
+    @Test
+    fun `workout reflection lists each exercise with its top set`() {
+        val prompt = InsightPrompts.workoutReflection(
+            name = "Push Day",
+            durationMinutes = 72,
+            exercises = listOf(
+                ExerciseSummary("Bench Press", sets = 4, topWeightKg = 100.0, topReps = 5),
+                ExerciseSummary("Push Up", sets = 3, topWeightKg = null, topReps = 20)
+            ),
+            metric = true
+        )
+        assertTrue(prompt.contains("- Duration: 72 min"))
+        assertTrue(prompt.contains("- Bench Press: 4 sets, top set 100 kg x 5"))
+        assertTrue(prompt.endsWith("- Push Up: 3 sets"))
+    }
+}

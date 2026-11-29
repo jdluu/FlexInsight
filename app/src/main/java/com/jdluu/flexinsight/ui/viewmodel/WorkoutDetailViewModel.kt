@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.ai.InsightPrompts
 import com.jdluu.flexinsight.domain.ai.AiTask
 import com.jdluu.flexinsight.domain.ai.AiPrompt
 import androidx.lifecycle.SavedStateHandle
@@ -144,10 +145,15 @@ class WorkoutDetailViewModel @Inject constructor(
             java.util.concurrent.TimeUnit.MILLISECONDS.toMinutes(end - workout.startTime)
         } ?: 0L
 
-        val prompt = "## Task\nReflect on this workout's intensity and volume in exactly 3 short bullets.\n\n" +
-                "## Workout\n- Name: ${workout.name ?: "Workout"}\n" +
-                "- Duration: $durationMinutes min\n" +
-                "- Exercises: ${exercises.joinToString("; ") { "${it.exercise.name} (${it.sets.size} sets)" }}"
+        val prompt = InsightPrompts.workoutReflection(
+            name = workout.name ?: "Workout",
+            durationMinutes = durationMinutes,
+            exercises = exercises.map { ex ->
+                val top = ex.sets.maxByOrNull { it.weight ?: 0.0 }
+                InsightPrompts.ExerciseSummary(ex.exercise.name, ex.sets.size, top?.weight, top?.reps)
+            },
+            metric = userPreferences.getUnits() == UserPreferencesRepository.Defaults.METRIC
+        )
 
         val result = aiClient.generate(AiPrompt(prompt, AiTask.INSIGHT))
 

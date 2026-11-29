@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.ui.screens.history.parts
 
+import androidx.compose.material.icons.outlined.Insights
 import java.time.format.TextStyle
 import androidx.compose.ui.platform.LocalLocale
 import com.jdluu.flexinsight.domain.calc.ConsistencyGridCalculator
@@ -272,7 +273,7 @@ fun ConsistencyHeatmap(data: List<DayInfo>) {
 }
 
 @Composable
-fun AIInsightsCard(
+fun AnalysisLinkCard(
     volumeTrend: VolumeTrend? = null,
     muscleGroupProgress: List<MuscleGroupProgress> = emptyList(),
     useMetric: Boolean = false,
@@ -289,13 +290,13 @@ fun AIInsightsCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Outlined.AutoAwesome,
+                imageVector = Icons.Outlined.Insights,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp)
             )
             Text(
-                text = stringResource(id = R.string.ai_insights_title),
+                text = stringResource(id = R.string.history_analysis_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
