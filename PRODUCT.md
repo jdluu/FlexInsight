@@ -83,14 +83,11 @@ Constraints that bind future work:
   writes workouts. The one write is `POST /v1/routines`, for a routine the on-device AI drafted:
   the lifter previews it in full and taps Save to Hevy before it is pushed.
 - The Hevy API key is stored encrypted on the device and sent only to `api.hevyapp.com`.
-- AI runs only on the device. There is no cloud model fallback.
+- AI runs only on the device. There is no cloud model fallback. Prompts and replies are not sent
+  anywhere; AICore downloads the model from Google, and ML Kit sends Google usage and performance
+  metrics (on the device, a `FIREBASE_ML_SDK` event per request to `firebaselogging.googleapis.com`).
 - Material Design 3 governs structure and interaction; the brand expresses through theming.
 - New dependencies, Room schema changes and new permissions need agreement first.
-
-Open, not yet decided or not yet working:
-
-- ML Kit includes Google's usage-reporting component; whether and what it sends must be
-  confirmed before the app claims that nothing leaves the device.
 
 ## Brand Commitments
 
@@ -119,7 +116,8 @@ Open, not yet decided or not yet working:
 3. **Inform, never nag.** Training history is shown as fact. No streaks, no broken-chain
    warnings, no pressure to keep a number alive. A weekly goal is plain progress the lifter set.
 4. **Nothing leaves the phone that does not have to.** Workout and health data stay on the
-   device; the only network peer is Hevy. AI that is labelled AI is a model; rules are not
+   device. The network peers are Hevy and, for on-device AI, Google: the model download and
+   ML Kit's usage metrics. Copy never claims more privacy than that. AI that is labelled AI is a model; rules are not
    called AI.
 5. **Never surprise the Hevy account.** The only write is an AI-drafted routine the lifter has
    previewed and confirmed. Workouts are never written.
