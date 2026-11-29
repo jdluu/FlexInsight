@@ -69,7 +69,9 @@ data class ComparisonData(
     val totalVolumePrevious: Double,
     val totalWorkoutsCurrent: Int,
     val totalWorkoutsPrevious: Int,
+    /** Average session length this month, in minutes. */
     val avgDurationCurrent: Long,
+    /** Average session length last month, in minutes. */
     val avgDurationPrevious: Long
 )
 
