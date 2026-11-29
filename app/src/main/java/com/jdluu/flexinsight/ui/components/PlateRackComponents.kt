@@ -28,6 +28,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.res.stringResource
+import com.jdluu.flexinsight.R
+import com.jdluu.flexinsight.domain.calc.ReadinessBand
+import com.jdluu.flexinsight.domain.calc.RecoveryScoreCalculator
 import androidx.compose.ui.unit.dp
 import com.jdluu.flexinsight.ui.theme.FlexTheme
 
@@ -225,15 +229,25 @@ fun PlateSectionHeader(
  * Resolve calibrated recovery semantic palette from 0f..1f fraction.
  */
 @Composable
-fun recoveryColorFor(fraction: Float): Color = when {
-    fraction < 0.35f -> FlexTheme.colors.strained
-    fraction < 0.70f -> FlexTheme.colors.moderateFatigue
-    else -> FlexTheme.colors.recovered
+fun recoveryColorFor(fraction: Float): Color = when (RecoveryScoreCalculator.readinessBand(fraction)) {
+    ReadinessBand.FATIGUED -> FlexTheme.colors.strained
+    ReadinessBand.MODERATE -> FlexTheme.colors.moderateFatigue
+    ReadinessBand.READY -> FlexTheme.colors.recovered
 }
 
 @Composable
-fun recoveryContainerFor(fraction: Float): Pair<Color, Color> = when {
-    fraction < 0.35f -> FlexTheme.colors.strainedContainer to FlexTheme.colors.onStrainedContainer
-    fraction < 0.70f -> FlexTheme.colors.moderateContainer to FlexTheme.colors.onModerateContainer
-    else -> FlexTheme.colors.recoveredContainer to FlexTheme.colors.onRecoveredContainer
+fun recoveryContainerFor(fraction: Float): Pair<Color, Color> = when (RecoveryScoreCalculator.readinessBand(fraction)) {
+    ReadinessBand.FATIGUED -> FlexTheme.colors.strainedContainer to FlexTheme.colors.onStrainedContainer
+    ReadinessBand.MODERATE -> FlexTheme.colors.moderateContainer to FlexTheme.colors.onModerateContainer
+    ReadinessBand.READY -> FlexTheme.colors.recoveredContainer to FlexTheme.colors.onRecoveredContainer
 }
+
+/** Label for a recovery fraction, paired with its color so status never rides on color alone. */
+@Composable
+fun recoveryLabelFor(fraction: Float): String = stringResource(
+    when (RecoveryScoreCalculator.readinessBand(fraction)) {
+        ReadinessBand.FATIGUED -> R.string.recovery_status_fatigued
+        ReadinessBand.MODERATE -> R.string.recovery_status_moderate
+        ReadinessBand.READY -> R.string.recovery_status_ready
+    }
+)

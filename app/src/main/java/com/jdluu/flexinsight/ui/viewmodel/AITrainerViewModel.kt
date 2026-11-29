@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.core.errors.Result
@@ -43,7 +44,8 @@ class AITrainerViewModel @Inject constructor(
     private val hevySyncSource: HevySyncSource,
     private val apiKeyManager: ApiKeyStatusSource,
     private val syncManager: ManualSyncScheduler,
-    private val syncCoordinator: SyncCompleteListener
+    private val syncCoordinator: SyncCompleteListener,
+    private val workoutQueryRepository: WorkoutQueryRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AITrainerUiState())
@@ -52,6 +54,12 @@ class AITrainerViewModel @Inject constructor(
     private var systemContext: String? = null
 
     init {
+        // The header reports synced Hevy data whether or not this phone can run the model.
+        viewModelScope.launch {
+            workoutQueryRepository.getWorkoutCount().collect { count ->
+                _uiState.update { it.copy(hevyWorkoutCount = count, hasHevyData = count > 0) }
+            }
+        }
         checkAiAvailability()
     }
 

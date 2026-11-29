@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.ui.screens
 
+import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -39,7 +40,6 @@ fun OnboardingScreen(
 ) {
     var step by remember { mutableIntStateOf(0) }
     var apiKey by remember { mutableStateOf("") }
-    var aiStatus by remember { mutableStateOf<String?>(null) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val isValid = apiKey.length >= 10
@@ -142,14 +142,14 @@ fun OnboardingScreen(
                     }
                 )
                 else -> OnboardingStepAi(
-                    status = aiStatus,
-                    onCheck = {
-                        aiStatus = if (uiState.forceAiEnable) {
-                            "Debug AI stubs enabled (not real Gemini Nano)"
+                    status = uiState.aiStatus?.let { status ->
+                        if (uiState.forceAiEnable) {
+                            stringResource(R.string.ai_status_debug_stubs)
                         } else {
-                            "On-device Gemini Nano ready on supported devices"
+                            stringResource(aiStatusMessageRes(status))
                         }
                     },
+                    onCheck = viewModel::checkAiStatus,
                     onFinish = {
                         viewModel.completeOnboarding()
                         onComplete()
@@ -302,11 +302,11 @@ private fun OnboardingStepAi(status: String?, onCheck: () -> Unit, onFinish: () 
         subtitle = stringResource(R.string.onboarding_ai_desc)
     ) {
         if (status != null) {
-            PlateStatusPill(
-                label = status,
-                icon = Icons.Default.AutoAwesome,
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            // A full sentence: it wraps instead of being clipped inside a one-line pill.
+            Text(
+                text = status,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
         OutlinedButton(
@@ -375,4 +375,11 @@ private fun OnboardingCard(
             content()
         }
     }
+}
+
+private fun aiStatusMessageRes(status: AiFeatureStatus): Int = when (status) {
+    AiFeatureStatus.Ready -> R.string.ai_status_ready
+    AiFeatureStatus.Downloadable -> R.string.ai_status_downloadable
+    AiFeatureStatus.Downloading -> R.string.ai_status_downloading
+    AiFeatureStatus.Unavailable -> R.string.ai_status_unavailable
 }

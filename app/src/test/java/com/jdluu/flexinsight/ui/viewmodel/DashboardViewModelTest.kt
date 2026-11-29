@@ -288,6 +288,18 @@ class DashboardViewModelTest {
 
     // endregion
 
+    @Test
+    fun `a session already finished today is not shown as the next planned session`() = runVmTest {
+        statsRepository.plannedForDay = { listOf(plannedWorkout("Lower Body").copy(isCompleted = true)) }
+        val viewModel = buildViewModel()
+        awaitInitialLoad(testScheduler, viewModel)
+
+        viewModel.uiState.test {
+            val state = nextMatching { it.loadingState == LoadingState.Success }
+            assertNull(state.todayPlannedWorkout)
+        }
+    }
+
     // region Helpers
 
     private fun plannedWorkout(name: String) = PlannedWorkout(

@@ -1,5 +1,7 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.fakes.TestDefaults
+import com.jdluu.flexinsight.fakes.ScriptableWorkoutRepository
 import app.cash.turbine.test
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.Result
@@ -282,14 +284,28 @@ class AITrainerViewModelTest {
         usesLiveExerciseHistory = false
     )
 
+    private val workoutRepository = ScriptableWorkoutRepository()
+
     private fun buildViewModel(): AITrainerViewModel = AITrainerViewModel(
         aiClient = aiClient,
         buildAiContextUseCase = BuildAiContextUseCase(contextProvider),
         hevySyncSource = hevySyncSource,
         apiKeyManager = apiKeySource,
         syncManager = syncScheduler,
-        syncCoordinator = syncListener
+        syncCoordinator = syncListener,
+        workoutQueryRepository = workoutRepository
     )
+
+    @Test
+    fun `header shows synced workout count even when the phone cannot run the model`() = runTest {
+        aiClient.featureStatus = AiFeatureStatus.Unavailable
+        workoutRepository.workouts = List(3) { TestDefaults.workout("w$it", startTime = it.toLong()) }
+        val viewModel = buildViewModel()
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(3, viewModel.uiState.value.hevyWorkoutCount)
+        assertTrue(viewModel.uiState.value.hasHevyData)
+    }
 
     private class FakeApiKeySource(var hasKey: Boolean) : ApiKeyStatusSource {
         override suspend fun hasApiKey(): Boolean = hasKey

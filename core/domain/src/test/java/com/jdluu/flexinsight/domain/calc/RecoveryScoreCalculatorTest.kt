@@ -93,4 +93,16 @@ class RecoveryScoreCalculatorTest {
 
         assertEquals(100, RecoveryScoreCalculator.overallRecoveryScore(allRecovered))
     }
+
+    // ---- readinessBand ----
+
+    @Test
+    fun readinessBand_splitsAtThresholds() {
+        assertEquals(ReadinessBand.FATIGUED, RecoveryScoreCalculator.readinessBand(0f))
+        assertEquals(ReadinessBand.FATIGUED, RecoveryScoreCalculator.readinessBand(0.3499f))
+        assertEquals(ReadinessBand.MODERATE, RecoveryScoreCalculator.readinessBand(0.35f))
+        assertEquals(ReadinessBand.MODERATE, RecoveryScoreCalculator.readinessBand(0.6999f))
+        assertEquals(ReadinessBand.READY, RecoveryScoreCalculator.readinessBand(0.70f))
+        assertEquals(ReadinessBand.READY, RecoveryScoreCalculator.readinessBand(1f))
+    }
 }
