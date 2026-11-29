@@ -36,6 +36,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -75,6 +83,9 @@ class GeminiNanoClient @Inject constructor(
     private var isWarmedUp = false
     private var tokenLimit: Int? = null
     private var systemPromptSupported: Boolean? = null
+
+    /** The last readiness seen from AICore; null until the first check. */
+    private val observedStatus = MutableStateFlow<AiFeatureStatus?>(null)
 
     /** Downloads in flight; the model is never closed under one, or the download would stop. */
     private val activePreparations = AtomicInteger(0)
@@ -118,19 +129,40 @@ class GeminiNanoClient @Inject constructor(
 
     override suspend fun getFeatureStatus(): AiFeatureStatus {
         if (isStubbed()) return AiFeatureStatus.Ready
-        return withContext(dispatcherProvider.io) {
-            try {
-                when (model().checkStatus()) {
-                    FeatureStatus.AVAILABLE -> AiFeatureStatus.Ready
-                    FeatureStatus.DOWNLOADABLE -> AiFeatureStatus.Downloadable
-                    FeatureStatus.DOWNLOADING -> AiFeatureStatus.Downloading
-                    else -> AiFeatureStatus.Unavailable
+        return checkStatus()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override val status: Flow<AiFeatureStatus> = userPreferences.forceAiEnableFlow
+        .map { BuildConfig.DEBUG && it }
+        .distinctUntilChanged()
+        .flatMapLatest { stubbed ->
+            if (stubbed) {
+                flowOf<AiFeatureStatus>(AiFeatureStatus.Ready)
+            } else {
+                flow<AiFeatureStatus> {
+                    if (observedStatus.value == null) checkStatus()
+                    emitAll(observedStatus.filterNotNull())
                 }
-            } catch (e: GenAiException) {
-                AppLogger.w("checkStatus failed (code ${e.errorCode})", e, TAG)
-                AiFeatureStatus.Unavailable
             }
         }
+        .distinctUntilChanged()
+
+    /** Reads readiness from AICore and records it for [status]. */
+    private suspend fun checkStatus(): AiFeatureStatus = withContext(dispatcherProvider.io) {
+        val status = try {
+            when (model().checkStatus()) {
+                FeatureStatus.AVAILABLE -> AiFeatureStatus.Ready
+                FeatureStatus.DOWNLOADABLE -> AiFeatureStatus.Downloadable
+                FeatureStatus.DOWNLOADING -> AiFeatureStatus.Downloading
+                else -> AiFeatureStatus.Unavailable
+            }
+        } catch (e: GenAiException) {
+            AppLogger.w("checkStatus failed (code ${e.errorCode})", e, TAG)
+            AiFeatureStatus.Unavailable
+        }
+        observedStatus.value = status
+        status
     }
 
     override suspend fun modelName(): String? {
@@ -157,6 +189,7 @@ class GeminiNanoClient @Inject constructor(
                     generativeModel.download().collect { status ->
                         when (status) {
                             is DownloadStatus.DownloadStarted -> {
+                                observedStatus.value = AiFeatureStatus.Downloading
                                 total = status.bytesToDownload.takeIf { it > 0 }
                                 AppLogger.i("Gemini Nano download started (${total ?: "?"} bytes)", TAG)
                                 send(AiPreparation.Downloading(0, total))
@@ -176,10 +209,12 @@ class GeminiNanoClient @Inject constructor(
                 }
             }
             warmUp(generativeModel)
+            observedStatus.value = AiFeatureStatus.Ready
             send(AiPreparation.Ready)
         } catch (e: GenAiException) {
             AppLogger.e("Gemini Nano prepare failed (code ${e.errorCode})", e, TAG)
             send(AiPreparation.Failed(GenAiErrors.toApiError(e)))
+            checkStatus()
         } finally {
             activePreparations.decrementAndGet()
         }

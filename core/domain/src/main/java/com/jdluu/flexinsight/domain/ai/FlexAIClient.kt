@@ -14,6 +14,13 @@ interface FlexAIClient {
     suspend fun getFeatureStatus(): AiFeatureStatus
 
     /**
+     * Readiness as it changes: the current status first, then every change seen by a status
+     * check, a download, or the debug stub setting. Screens that offer AI observe this so they
+     * update when the model finishes downloading.
+     */
+    val status: Flow<AiFeatureStatus>
+
+    /**
      * True when the model is on the phone and requests can run without a download. Screens that
      * generate text on their own, without the user asking, check this first.
      */
