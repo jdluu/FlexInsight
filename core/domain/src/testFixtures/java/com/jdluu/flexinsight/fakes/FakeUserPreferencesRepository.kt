@@ -9,7 +9,6 @@ class FakeUserPreferencesRepository : UserPreferencesRepository {
     override val weeklyGoalFlow = MutableStateFlow(Defaults.WEEKLY_GOAL)
     override val themeFlow = MutableStateFlow(Defaults.THEME)
     override val unitsFlow = MutableStateFlow(Defaults.UNITS)
-    override val viewOnlyModeFlow = MutableStateFlow(Defaults.VIEW_ONLY_MODE)
     override val displayNameFlow = MutableStateFlow<String?>(null)
     override val forceAiEnableFlow = MutableStateFlow(false)
     override val notificationsEnabledFlow = MutableStateFlow(Defaults.NOTIFICATIONS_ENABLED)
@@ -26,8 +25,6 @@ class FakeUserPreferencesRepository : UserPreferencesRepository {
     override suspend fun setTheme(theme: String) { themeFlow.value = theme }
     override suspend fun getUnits() = unitsFlow.value
     override suspend fun setUnits(units: String) { unitsFlow.value = units }
-    override suspend fun getViewOnlyMode() = viewOnlyModeFlow.value
-    override suspend fun setViewOnlyMode(enabled: Boolean) { viewOnlyModeFlow.value = enabled }
     override suspend fun getDisplayName() = displayNameFlow.value
     override suspend fun setDisplayName(name: String) { displayNameFlow.value = name }
     override suspend fun getForceAiEnable() = forceAiEnableFlow.value

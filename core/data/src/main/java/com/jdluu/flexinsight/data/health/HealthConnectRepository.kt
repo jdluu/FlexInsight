@@ -170,12 +170,11 @@ class HealthConnectRepository @Inject constructor(
     }
 
     /**
-     * Writes completed Hevy strength sessions to Health Connect (when enabled and not view-only).
+     * Writes completed Hevy strength sessions to Health Connect (when Health Connect and its write toggle are on).
      */
     override suspend fun writeWorkoutsToHealthConnect(workouts: List<Workout>): Int = withContext(dispatcherProvider.io) {
         if (!userPreferences.getHealthConnectEnabled()) return@withContext 0
         if (!userPreferences.getHealthConnectWriteEnabled()) return@withContext 0
-        if (userPreferences.getViewOnlyMode()) return@withContext 0
 
         val client = getClientOrNull() ?: return@withContext 0
         if (!hasWritePermissions()) return@withContext 0

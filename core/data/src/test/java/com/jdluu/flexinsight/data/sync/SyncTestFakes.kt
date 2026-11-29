@@ -52,14 +52,6 @@ class RecordingWorkoutRepository(
     override suspend fun syncWorkouts(): Result<Unit> = Result.Success(Unit)
     override suspend fun saveWorkout(workout: Workout, exercises: List<Exercise>, sets: List<Set>) {}
     override suspend fun getMostRecentSyncedTimestamp(): Long? = null
-    override suspend fun updateWorkoutStatus(
-        workoutId: String,
-        isCompleted: Boolean,
-        endTime: Long?
-    ): Result<Unit> = Result.Success(Unit)
-
-    override suspend fun rescheduleWorkout(workoutId: String, newStartTime: Long): Result<Unit> =
-        Result.Success(Unit)
 }
 
 class RecordingSyncPreferences {

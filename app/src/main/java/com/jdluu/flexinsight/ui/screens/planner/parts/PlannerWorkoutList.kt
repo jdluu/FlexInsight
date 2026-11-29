@@ -1,8 +1,6 @@
 package com.jdluu.flexinsight.ui.screens.planner.parts
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
@@ -14,7 +12,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
@@ -35,9 +32,7 @@ import com.jdluu.flexinsight.ui.theme.MonoMetricSmall
 fun WorkoutListSection(
     selectedDayWorkouts: List<PlannedWorkout> = emptyList(),
     selectedDayName: String = "Day",
-    hevyEditingEnabled: Boolean = false,
-    onWorkoutComplete: (String, Boolean) -> Unit = { _, _ -> },
-    onReschedule: (PlannedWorkout) -> Unit = {},
+    isAiAvailable: Boolean = false,
     onGeneratePlan: () -> Unit = {}
 ) {
     Column(
@@ -75,27 +70,31 @@ fun WorkoutListSection(
                 icon = Icons.Default.EventAvailable,
                 title = stringResource(id = R.string.planner_list_empty_title),
                 description = stringResource(id = R.string.planner_list_empty_desc),
-                action = {
-                    Button(
-                        onClick = onGeneratePlan,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                        shape = MaterialTheme.shapes.small,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(id = R.string.action_ai_generate_plan),
-                            style = MaterialTheme.typography.labelLarge
-                        )
+                action = if (isAiAvailable) {
+                    {
+                        Button(
+                            onClick = onGeneratePlan,
+                            modifier = Modifier.heightIn(min = 48.dp),
+                            shape = MaterialTheme.shapes.small,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(id = R.string.action_ai_generate_plan),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
                     }
+                } else {
+                    null
                 }
             )
         } else {
@@ -120,32 +119,13 @@ fun WorkoutListSection(
                     isCompleted = workout.isCompleted,
                     icon = icon,
                     badgeContainer = badgeBg,
-                    badgeContent = badgeFg,
-                    hasCheckbox = hevyEditingEnabled && !workout.isCompleted,
-                    onCheckedChange = { isChecked ->
-                        workout.id?.let { id -> onWorkoutComplete(id, isChecked) }
-                    },
-                    onLongClick = {
-                        if (hevyEditingEnabled) onReschedule(workout)
-                    }
+                    badgeContent = badgeFg
                 )
             }
-
-            Text(
-                text = if (hevyEditingEnabled) {
-                    stringResource(id = R.string.planner_list_long_press_reschedule)
-                } else {
-                    stringResource(id = R.string.planner_list_view_only_hint)
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp)
-            )
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun WorkoutItem(
     title: String,
@@ -154,19 +134,10 @@ fun WorkoutItem(
     isCompleted: Boolean,
     icon: ImageVector,
     badgeContainer: Color,
-    badgeContent: Color,
-    hasCheckbox: Boolean = false,
-    onCheckedChange: (Boolean) -> Unit = {},
-    onLongClick: () -> Unit = {}
+    badgeContent: Color
 ) {
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .combinedClickable(
-                onClick = {},
-                onLongClick = onLongClick
-            ),
+        modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
@@ -238,15 +209,6 @@ fun WorkoutItem(
                     icon = Icons.Default.Check,
                     containerColor = FlexTheme.colors.recoveredContainer,
                     contentColor = FlexTheme.colors.onRecoveredContainer
-                )
-            } else if (hasCheckbox) {
-                Checkbox(
-                    checked = isCompleted,
-                    onCheckedChange = onCheckedChange,
-                    colors = CheckboxDefaults.colors(
-                        checkedColor = MaterialTheme.colorScheme.primary,
-                        uncheckedColor = MaterialTheme.colorScheme.outline
-                    )
                 )
             }
         }

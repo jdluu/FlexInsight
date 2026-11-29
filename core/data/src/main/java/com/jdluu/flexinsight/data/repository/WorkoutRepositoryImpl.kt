@@ -55,10 +55,4 @@ class WorkoutRepositoryImpl(
     override suspend fun saveWorkout(workout: Workout, exercises: List<Exercise>, sets: List<Set>) {
         mutationRepository.saveWorkout(workout, exercises, sets)
     }
-
-    override suspend fun updateWorkoutStatus(workoutId: String, isCompleted: Boolean, endTime: Long?): Result<Unit> =
-        mutationRepository.updateWorkoutStatus(workoutId, isCompleted, endTime)
-
-    override suspend fun rescheduleWorkout(workoutId: String, newStartTime: Long): Result<Unit> =
-        mutationRepository.rescheduleWorkout(workoutId, newStartTime)
 }

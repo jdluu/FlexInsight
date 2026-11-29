@@ -14,15 +14,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jdluu.flexinsight.R
-import com.jdluu.flexinsight.domain.model.PlannedWorkout
 import com.jdluu.flexinsight.ui.common.LocalSnackbarHostState
 import com.jdluu.flexinsight.ui.components.ErrorBanner
 import com.jdluu.flexinsight.ui.components.PlannerSkeleton
 import com.jdluu.flexinsight.ui.screens.planner.parts.*
 import com.jdluu.flexinsight.ui.viewmodel.PlannerViewModel
 import com.jdluu.flexinsight.ui.viewmodel.SaveToHevyStatus
-import kotlinx.coroutines.launch
-import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,7 +28,6 @@ fun PlannerScreen(
     onNavigateToPlateRack: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
     val snackbarHostState = LocalSnackbarHostState.current
 
     if (uiState.isLoading && uiState.weekCalendarData.isEmpty()) {
@@ -40,10 +36,7 @@ fun PlannerScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            PlannerHeader(
-                hevyEditingEnabled = uiState.hevyEditingEnabled,
-                onOpenPlateRack = onNavigateToPlateRack
-            )
+            PlannerHeader(onOpenPlateRack = onNavigateToPlateRack)
             PlannerSkeleton()
         }
         return
@@ -55,10 +48,7 @@ fun PlannerScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            PlannerHeader(
-                hevyEditingEnabled = uiState.hevyEditingEnabled,
-                onOpenPlateRack = onNavigateToPlateRack
-            )
+            PlannerHeader(onOpenPlateRack = onNavigateToPlateRack)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -72,25 +62,6 @@ fun PlannerScreen(
             }
         }
         return
-    }
-
-    var showRescheduleDialog by remember { mutableStateOf<PlannedWorkout?>(null) }
-    val movedTomorrowMessage = stringResource(R.string.planner_snackbar_moved_tomorrow)
-
-    showRescheduleDialog?.let { workout ->
-        PlannerRescheduleDialog(
-            workout = workout,
-            onConfirm = {
-                val calendar = Calendar.getInstance()
-                calendar.add(Calendar.DAY_OF_YEAR, 1)
-                workout.id?.let { id ->
-                    viewModel.rescheduleWorkout(id, calendar.timeInMillis)
-                }
-                scope.launch { snackbarHostState.showSnackbar(movedTomorrowMessage) }
-                showRescheduleDialog = null
-            },
-            onDismiss = { showRescheduleDialog = null }
-        )
     }
 
     if (uiState.isGeneratingPlan) {
@@ -150,12 +121,10 @@ fun PlannerScreen(
                             )
                         }
                         else -> {
-                            if (uiState.hevyEditingEnabled) {
-                                TextButton(
-                                    onClick = { viewModel.pushRoutineToHevy("AI Workout") }
-                                ) {
-                                    Text(stringResource(id = R.string.planner_save_to_hevy))
-                                }
+                            TextButton(
+                                onClick = { viewModel.pushRoutineToHevy("AI Workout") }
+                            ) {
+                                Text(stringResource(id = R.string.planner_save_to_hevy))
                             }
                         }
                     }
@@ -213,22 +182,12 @@ fun PlannerScreen(
         }
     }
 
-    LaunchedEffect(uiState.editBlockedMessage) {
-        uiState.editBlockedMessage?.let { message ->
-            snackbarHostState.showSnackbar(message)
-            viewModel.clearEditBlockedMessage()
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        PlannerHeader(
-            hevyEditingEnabled = uiState.hevyEditingEnabled,
-            onOpenPlateRack = onNavigateToPlateRack
-        )
+        PlannerHeader(onOpenPlateRack = onNavigateToPlateRack)
 
         PullToRefreshBox(
             isRefreshing = uiState.isLoading,
@@ -265,13 +224,7 @@ fun PlannerScreen(
                     WorkoutListSection(
                         selectedDayWorkouts = uiState.selectedDayWorkouts,
                         selectedDayName = uiState.weekCalendarData.getOrNull(uiState.selectedDayIndex)?.name ?: "Day",
-                        hevyEditingEnabled = uiState.hevyEditingEnabled,
-                        onWorkoutComplete = { id, completed ->
-                            viewModel.markWorkoutAsComplete(id, completed)
-                        },
-                        onReschedule = { workout ->
-                            showRescheduleDialog = workout
-                        },
+                        isAiAvailable = uiState.isAiAvailable,
                         onGeneratePlan = {
                             viewModel.generateAIWorkout()
                         }

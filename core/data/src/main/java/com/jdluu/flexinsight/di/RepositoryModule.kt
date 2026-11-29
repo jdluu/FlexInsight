@@ -78,7 +78,6 @@ object RepositoryModule {
         networkMonitor: NetworkMonitor,
         apiClient: FlexApiClient,
         cacheManager: CacheManager,
-        syncManager: SyncManager,
         syncPreferencesManager: com.jdluu.flexinsight.data.preferences.SyncPreferencesManager
     ): WorkoutMutationRepository {
         return WorkoutMutationRepositoryImpl(
@@ -89,7 +88,6 @@ object RepositoryModule {
             networkMonitor = networkMonitor,
             apiClient = apiClient,
             cacheManager = cacheManager,
-            syncManager = syncManager,
             syncPreferencesManager = syncPreferencesManager
         )
     }

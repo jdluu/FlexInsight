@@ -12,6 +12,5 @@ data class Set(
     val restDuration: Int?,
     val notes: String?,
     val isPersonalRecord: Boolean = false,
-    val lastSynced: Long = System.currentTimeMillis(),
-    val needsSync: Boolean = false
+    val lastSynced: Long = System.currentTimeMillis()
 )

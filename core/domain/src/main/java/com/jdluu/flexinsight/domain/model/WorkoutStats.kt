@@ -128,10 +128,3 @@ data class ProfileInfo(
     val totalWorkouts: Int,
     val accountAgeDays: Int
 )
-
-data class UserPreferences(
-    val weeklyGoal: Int,
-    val theme: String,
-    val units: String,
-    val viewOnlyMode: Boolean
-)

@@ -27,9 +27,6 @@ interface ExerciseDao {
     @Query("SELECT * FROM exercises WHERE exerciseTemplateId = :exerciseTemplateId ORDER BY id")
     fun getExercisesByTemplateIdFlow(exerciseTemplateId: String): Flow<List<ExerciseEntity>>
 
-    @Query("SELECT * FROM exercises WHERE needsSync = 1")
-    suspend fun getExercisesNeedingSync(): List<ExerciseEntity>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertExercise(exercise: ExerciseEntity)
 
@@ -45,6 +42,4 @@ interface ExerciseDao {
     @Query("DELETE FROM exercises WHERE workoutId = :workoutId")
     suspend fun deleteExercisesByWorkoutId(workoutId: String)
 
-    @Query("UPDATE exercises SET lastSynced = :timestamp, needsSync = 0 WHERE id = :exerciseId")
-    suspend fun markExerciseSynced(exerciseId: String, timestamp: Long = System.currentTimeMillis())
 }

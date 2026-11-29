@@ -142,7 +142,6 @@ class SettingsViewModelTest {
             assertEquals("System", state.theme)
             assertEquals("Imperial", state.units)
             assertTrue(state.notificationsEnabled)
-            assertTrue(state.viewOnlyMode)
             assertFalse(state.forceAiEnable)
             assertFalse(state.healthConnectAvailable)
             assertFalse(state.healthConnectEnabled)
@@ -268,16 +267,14 @@ class SettingsViewModelTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
 
-        viewModel.updateViewOnlyMode(false)
         viewModel.updateNotificationsEnabled(false)
         viewModel.updateForceAiEnable(true)
 
         awaitUntil {
-            !viewModel.uiState.value.viewOnlyMode &&
-                !viewModel.uiState.value.notificationsEnabled &&
+            !viewModel.uiState.value.notificationsEnabled &&
                 viewModel.uiState.value.forceAiEnable
         }
-        kotlinx.coroutines.runBlocking { assertFalse(userPreferences.getViewOnlyMode()) }
+        assertFalse(userPreferences.getNotificationsEnabled())
     }
 
     @Test

@@ -7,8 +7,7 @@ data class Exercise(
     val name: String,
     val notes: String?,
     val restDuration: Int?,
-    val lastSynced: Long = System.currentTimeMillis(),
-    val needsSync: Boolean = false
+    val lastSynced: Long = System.currentTimeMillis()
 )
 
 data class ExerciseTemplate(

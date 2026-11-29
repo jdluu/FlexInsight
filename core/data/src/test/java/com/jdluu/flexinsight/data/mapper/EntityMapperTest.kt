@@ -23,7 +23,6 @@ class EntityMapperTest {
             notes = "Felt strong",
             routineId = "r1",
             lastSynced = 12345L,
-            needsSync = true,
             isDeleted = false
         )
 
@@ -66,8 +65,7 @@ class EntityMapperTest {
             name = "Bench Press",
             notes = "Pause",
             restDuration = 90,
-            lastSynced = 999L,
-            needsSync = true
+            lastSynced = 999L
         )
 
         val entity: ExerciseEntity = EntityMapper.toEntity(domain)
@@ -90,8 +88,7 @@ class EntityMapperTest {
             restDuration = 120,
             notes = "working",
             isPersonalRecord = true,
-            lastSynced = 777L,
-            needsSync = false
+            lastSynced = 777L
         )
 
         val entity: SetEntity = EntityMapper.toEntity(domain)

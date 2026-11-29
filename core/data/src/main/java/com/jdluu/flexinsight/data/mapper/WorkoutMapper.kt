@@ -23,8 +23,7 @@ object WorkoutMapper {
             endTime = endTimestamp,
             notes = response.description,
             routineId = response.routineId,
-            lastSynced = System.currentTimeMillis(),
-            needsSync = false
+            lastSynced = System.currentTimeMillis()
         )
     }
 
@@ -42,8 +41,7 @@ object WorkoutMapper {
             name = response.title,
             notes = response.notes,
             restDuration = response.restSeconds,
-            lastSynced = System.currentTimeMillis(),
-            needsSync = false
+            lastSynced = System.currentTimeMillis()
         )
     }
 
@@ -62,8 +60,7 @@ object WorkoutMapper {
             restDuration = null,
             notes = response.type,
             isPersonalRecord = response.personalRecord ?: false,
-            lastSynced = System.currentTimeMillis(),
-            needsSync = false
+            lastSynced = System.currentTimeMillis()
         )
     }
 

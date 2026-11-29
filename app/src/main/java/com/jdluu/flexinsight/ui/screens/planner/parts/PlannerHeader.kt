@@ -23,7 +23,6 @@ import com.jdluu.flexinsight.ui.theme.PlateNumeralMedium
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlannerHeader(
-    hevyEditingEnabled: Boolean = false,
     onOpenPlateRack: () -> Unit = {}
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -39,15 +38,6 @@ fun PlannerHeader(
                 )
             },
             actions = {
-                if (!hevyEditingEnabled) {
-                    PlateStatusPill(
-                        label = "View-only",
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        borderColor = FlexTheme.colors.hairline,
-                        modifier = Modifier.padding(end = 4.dp)
-                    )
-                }
                 IconButton(onClick = onOpenPlateRack) {
                     Icon(
                         imageVector = Icons.Outlined.FitnessCenter,

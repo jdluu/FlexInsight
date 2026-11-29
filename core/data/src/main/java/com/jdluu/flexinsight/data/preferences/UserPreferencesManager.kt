@@ -22,7 +22,6 @@ class UserPreferencesManager(private val context: Context) : UserPreferencesRepo
         private val WEEKLY_GOAL = intPreferencesKey("weekly_goal")
         private val THEME = stringPreferencesKey("theme")
         private val UNITS = stringPreferencesKey("units")
-        private val VIEW_ONLY_MODE = booleanPreferencesKey("view_only_mode")
         private val HEALTH_CONNECT_ENABLED = booleanPreferencesKey("health_connect_enabled")
         private val HEALTH_CONNECT_WRITE = booleanPreferencesKey("health_connect_write_enabled")
         private val ONBOARDING_COMPLETE = booleanPreferencesKey("onboarding_complete")
@@ -79,24 +78,6 @@ class UserPreferencesManager(private val context: Context) : UserPreferencesRepo
     override suspend fun setUnits(units: String) {
         context.userPreferencesDataStore.edit { preferences ->
             preferences[UNITS] = units
-        }
-    }
-
-    /**
-     * View-only mode: when true (default), FlexInsight does not write to Hevy (complete, reschedule, save routine).
-     * Users should edit in the Hevy app unless they explicitly disable this setting.
-     */
-    override val viewOnlyModeFlow: Flow<Boolean> = context.userPreferencesDataStore.data.map { preferences ->
-        preferences[VIEW_ONLY_MODE] ?: Defaults.VIEW_ONLY_MODE
-    }
-
-    override suspend fun getViewOnlyMode(): Boolean {
-        return viewOnlyModeFlow.first()
-    }
-
-    override suspend fun setViewOnlyMode(enabled: Boolean) {
-        context.userPreferencesDataStore.edit { preferences ->
-            preferences[VIEW_ONLY_MODE] = enabled
         }
     }
 

@@ -81,8 +81,7 @@ Constraints that bind future work:
 
 - **Read-only toward Hevy.** Lifters enter and edit workouts in Hevy, so FlexInsight never
   writes workouts. The one write is `POST /v1/routines`, for a routine the on-device AI drafted:
-  the lifter previews it in full and confirms before it is pushed, and only with view-only mode
-  turned off.
+  the lifter previews it in full and taps Save to Hevy before it is pushed.
 - The Hevy API key is stored encrypted on the device and sent only to `api.hevyapp.com`.
 - AI runs only on the device. There is no cloud model fallback.
 - Material Design 3 governs structure and interaction; the brand expresses through theming.

@@ -15,7 +15,6 @@ import com.jdluu.flexinsight.data.model.PaginatedWorkoutEventsResponse
 import com.jdluu.flexinsight.data.model.PaginatedWorkoutResponse
 import com.jdluu.flexinsight.data.preferences.ApiKeyManager
 import com.jdluu.flexinsight.data.preferences.SyncPreferencesManager
-import com.jdluu.flexinsight.data.sync.SyncManager
 import com.jdluu.flexinsight.TestApplication
 import io.mockk.Runs
 import io.mockk.clearMocks
@@ -73,7 +72,6 @@ class WorkoutSyncTest {
             networkMonitor = networkMonitor,
             apiClient = apiClient,
             cacheManager = CacheManager(),
-            syncManager = mockk<SyncManager>(relaxed = true),
             syncPreferencesManager = syncPreferences
         )
     }

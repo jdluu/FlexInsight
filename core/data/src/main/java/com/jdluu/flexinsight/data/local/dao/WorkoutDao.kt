@@ -46,9 +46,6 @@ interface WorkoutDao {
     @Query("SELECT * FROM workouts WHERE startTime >= :startTimestamp ORDER BY startTime DESC")
     fun getWorkoutsSinceFlow(startTimestamp: Long): Flow<List<WorkoutEntity>>
 
-    @Query("SELECT * FROM workouts WHERE needsSync = 1")
-    suspend fun getWorkoutsNeedingSync(): List<WorkoutEntity>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertWorkout(workout: WorkoutEntity)
 
@@ -66,9 +63,6 @@ interface WorkoutDao {
 
     @Query("DELETE FROM workouts WHERE id = :workoutId")
     suspend fun deleteWorkoutById(workoutId: String)
-
-    @Query("UPDATE workouts SET lastSynced = :timestamp, needsSync = 0 WHERE id = :workoutId")
-    suspend fun markWorkoutSynced(workoutId: String, timestamp: Long = System.currentTimeMillis())
 
     @Transaction
     suspend fun insertWorkoutWithDetails(
