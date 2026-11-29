@@ -24,6 +24,8 @@ data class RoutineFolderResponse(
 data class PaginatedRoutineFolderResponse(
     @SerializedName("page")
     val page: Int,
-    @SerializedName("folders")
-    val folders: List<RoutineFolderResponse>
+    @SerializedName("page_count")
+    val pageCount: Int,
+    @SerializedName("routine_folders")
+    val folders: List<RoutineFolderResponse>?
 )
