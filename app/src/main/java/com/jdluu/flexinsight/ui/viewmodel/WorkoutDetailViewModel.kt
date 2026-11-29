@@ -1,5 +1,7 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.ai.AiTask
+import com.jdluu.flexinsight.domain.ai.AiPrompt
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -142,12 +144,12 @@ class WorkoutDetailViewModel @Inject constructor(
             java.util.concurrent.TimeUnit.MILLISECONDS.toMinutes(end - workout.startTime)
         } ?: 0L
 
-        val prompt = "Analyze this workout: '${workout.name ?: "Workout"}'. " +
-                "Duration: $durationMinutes mins. " +
-                "Exercises: ${exercises.joinToString("; ") { "${it.exercise.name} (${it.sets.size} sets)" }}. " +
-                "Provide a 3-bullet point 'Coach Reflection' on intensity and volume. be encouraging."
+        val prompt = "## Task\nReflect on this workout's intensity and volume in exactly 3 short bullets.\n\n" +
+                "## Workout\n- Name: ${workout.name ?: "Workout"}\n" +
+                "- Duration: $durationMinutes min\n" +
+                "- Exercises: ${exercises.joinToString("; ") { "${it.exercise.name} (${it.sets.size} sets)" }}"
 
-        val result = aiClient.generateResponse(prompt)
+        val result = aiClient.generate(AiPrompt(prompt, AiTask.INSIGHT))
 
         _uiState.update {
             if (result is com.jdluu.flexinsight.core.errors.Result.Success) {

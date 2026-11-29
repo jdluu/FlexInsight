@@ -1,5 +1,7 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.ai.AiTask
+import com.jdluu.flexinsight.domain.ai.AiPrompt
 import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
 import kotlinx.coroutines.flow.first
@@ -192,15 +194,18 @@ class RecoveryViewModel @Inject constructor(
         val sleepNote = health?.sleepHoursLastNight?.let { String.format(java.util.Locale.US, "%.1fh sleep", it) }
         val mood = _uiState.value.moodRating
         val prompt = buildString {
-            append("Give 1 concise, practical training recovery recommendation (max 2 sentences). ")
-            append("Overall readiness: $overallScore%. ")
-            if (fatigued.isNotBlank()) append("Fatigued groups: $fatigued. ")
-            load?.let { append("Weekly training load: ${it.overall}/100 (${it.label}). ") }
-            sleepNote?.let { append("Last night: $it. ") }
-            append("Subjective readiness: ${mood.toInt()}/10.")
+            appendLine("## Task")
+            appendLine("Give one practical recovery recommendation for today's training.")
+            appendLine()
+            appendLine("## Data")
+            appendLine("- Overall readiness: $overallScore%")
+            if (fatigued.isNotBlank()) appendLine("- Fatigued muscle groups: $fatigued")
+            load?.let { appendLine("- Weekly training load: ${it.overall}/100 (${it.label})") }
+            sleepNote?.let { appendLine("- Last night: $it") }
+            append("- Self-rated readiness: ${mood.toInt()}/10")
         }
 
-        val result = aiClient.generateResponse(prompt)
+        val result = aiClient.generate(AiPrompt(prompt, AiTask.INSIGHT))
         _uiState.update { it.copy(isGeneratingInsight = false) }
         if (result is Result.Success) {
             _uiState.update { it.copy(aiInsight = result.data) }

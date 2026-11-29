@@ -68,7 +68,7 @@ sealed class UiError {
                 is ApiError.AuthError -> Auth(error.message)
                 is ApiError.ServerError -> Server(error.message)
                 is ApiError.ClientError -> Unknown(error.message)
-                is ApiError.Unknown -> Unknown(error.message)
+                is ApiError.OnDeviceAi, is ApiError.Unknown -> Unknown(error.message)
             }
         }
     }

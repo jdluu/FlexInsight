@@ -1,5 +1,7 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.ai.AiTask
+import com.jdluu.flexinsight.domain.ai.AiPrompt
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.R
@@ -192,20 +194,20 @@ class PlannerViewModel @Inject constructor(
             _uiState.update { it.copy(isGeneratingPlan = true, aiPlan = null, aiPlanError = null) }
 
             val balance = _uiState.value.volumeBalance
-            val focus = if (balance != null) {
-                "My volume balance is: " +
-                        "Push=${(balance.push * 100).toInt()}%, " +
-                        "Pull=${(balance.pull * 100).toInt()}%, " +
-                        "Legs=${(balance.legs * 100).toInt()}%. "
-            } else ""
+            val prompt = buildString {
+                appendLine("## Task")
+                appendLine("Plan today's gym workout for an intermediate lifter.")
+                if (balance != null) {
+                    appendLine("Favor the area with the smallest share of recent volume.")
+                    appendLine()
+                    appendLine("## Volume split, last 4 weeks")
+                    appendLine("- Push: ${(balance.push * 100).toInt()}%")
+                    appendLine("- Pull: ${(balance.pull * 100).toInt()}%")
+                    append("- Legs: ${(balance.legs * 100).toInt()}%")
+                }
+            }.trim()
 
-            val prompt = "Create a structured gym workout plan for today. " +
-                    focus +
-                    "I am an intermediate lifter. " +
-                    "Format it clearly with Exercise, Sets, and Reps. " +
-                    "Keep it under 6 exercises."
-
-            val result = aiClient.generateWorkoutPlan(prompt)
+            val result = aiClient.generate(AiPrompt(prompt, AiTask.PLAN))
 
             _uiState.update { it.copy(isGeneratingPlan = false) }
 

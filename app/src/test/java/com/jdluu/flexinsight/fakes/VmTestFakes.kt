@@ -7,6 +7,8 @@ import com.jdluu.flexinsight.core.network.NetworkState
 import com.jdluu.flexinsight.domain.ai.AiContextProvider
 import com.jdluu.flexinsight.domain.ai.AiContextSnapshot
 import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
+import com.jdluu.flexinsight.domain.ai.AiPreparation
+import com.jdluu.flexinsight.domain.ai.AiPrompt
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
 import com.jdluu.flexinsight.domain.cache.CacheCleaner
 import com.jdluu.flexinsight.domain.health.HealthConnectDataSource
@@ -50,6 +52,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -362,18 +365,18 @@ class OneShotFakeAiClient(
     var available: Boolean = false,
     var response: Result<String> = Result.Success("AI says hi")
 ) : FlexAIClient {
+    /** The text of every prompt sent, in order. */
     val prompts = mutableListOf<String>()
+    val sentPrompts = mutableListOf<AiPrompt>()
 
-    override suspend fun isAvailable(): Boolean = available
-    override suspend fun getFeatureStatus(): AiFeatureStatus = AiFeatureStatus.Ready
-    override suspend fun prepareModel(): Result<Unit> = Result.Success(Unit)
-    override suspend fun generateResponse(prompt: String, history: List<Pair<String, String>>): Result<String> {
-        prompts += prompt
+    override suspend fun getFeatureStatus(): AiFeatureStatus =
+        if (available) AiFeatureStatus.Ready else AiFeatureStatus.Unavailable
+    override suspend fun modelName(): String? = null
+    override fun prepare(): Flow<AiPreparation> = flowOf(AiPreparation.Ready)
+    override suspend fun generate(prompt: AiPrompt): Result<String> {
+        prompts += prompt.text
+        sentPrompts += prompt
         return response
     }
-    override suspend fun generateWorkoutPlan(prompt: String): Result<String> {
-        prompts += prompt
-        return response
-    }
-    override fun generateResponseStream(prompt: String, history: List<Pair<String, String>>) = flow<String> { }
+    override fun generateStream(prompt: AiPrompt): Flow<String> = emptyFlow()
 }

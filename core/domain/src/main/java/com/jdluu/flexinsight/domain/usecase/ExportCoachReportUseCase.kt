@@ -1,5 +1,7 @@
 package com.jdluu.flexinsight.domain.usecase
 
+import com.jdluu.flexinsight.domain.ai.AiTask
+import com.jdluu.flexinsight.domain.ai.AiPrompt
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
 import com.jdluu.flexinsight.domain.repository.StatsQueryRepository
@@ -46,8 +48,13 @@ class ExportCoachReportUseCase @Inject constructor(
 
         val context = buildAiContextUseCase().text
         if (aiClient.isAvailable()) {
-            val prompt = "$context\n\nWrite a 3-paragraph weekly coaching summary based on this data. Be specific."
-            when (val ai = aiClient.generateResponse(prompt)) {
+            val prompt = AiPrompt(
+                text = "## Task\nWrite this week's coaching summary in 3 paragraphs: what went well, " +
+                    "what to watch, and one change for next week.",
+                task = AiTask.REPORT,
+                context = context
+            )
+            when (val ai = aiClient.generate(prompt)) {
                 is Result.Success -> {
                     sb.appendLine("## AI Coach Notes")
                     sb.appendLine(ai.data)

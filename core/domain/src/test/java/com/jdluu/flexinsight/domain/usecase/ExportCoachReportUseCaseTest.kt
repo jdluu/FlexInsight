@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.domain.usecase
 
+import com.jdluu.flexinsight.domain.ai.AiTask
 import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.domain.ai.AiContextProvider
@@ -147,9 +148,9 @@ class ExportCoachReportUseCaseTest {
 
         useCase()()
 
-        assertEquals(
-            "AI CONTEXT\n\nWrite a 3-paragraph weekly coaching summary based on this data. Be specific.",
-            aiClient.prompts.single()
-        )
+        val prompt = aiClient.sentPrompts.single()
+        assertEquals(AiTask.REPORT, prompt.task)
+        assertEquals("AI CONTEXT", prompt.context)
+        assertTrue(prompt.text.startsWith("## Task\nWrite this week's coaching summary in 3 paragraphs"))
     }
 }

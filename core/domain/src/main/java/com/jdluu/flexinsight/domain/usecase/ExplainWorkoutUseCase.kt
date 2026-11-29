@@ -1,5 +1,7 @@
 package com.jdluu.flexinsight.domain.usecase
 
+import com.jdluu.flexinsight.domain.ai.AiTask
+import com.jdluu.flexinsight.domain.ai.AiPrompt
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
 import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
@@ -16,7 +18,10 @@ class ExplainWorkoutUseCase @Inject constructor(
 
         val exercises = workoutQueryRepository.getExercisesByWorkoutId(workoutId)
         val sb = StringBuilder()
-        sb.appendLine("Explain this completed workout:")
+        sb.appendLine("## Task")
+        sb.appendLine("Explain this completed workout in 3 parts: highlights, progression against the training data, and one tip.")
+        sb.appendLine()
+        sb.appendLine("## Workout")
         sb.appendLine("Title: ${workout.name}")
         exercises.forEach { ex ->
             sb.appendLine("Exercise: ${ex.name}")
@@ -26,8 +31,7 @@ class ExplainWorkoutUseCase @Inject constructor(
         }
 
         val context = buildAiContextUseCase(userQuery = workout.name ?: "workout").text
-        val prompt = "$context\n\n${sb}\n\nProvide a concise analysis: highlights, progression, and one actionable tip."
 
-        return aiClient.generateResponse(prompt)
+        return aiClient.generate(AiPrompt(text = sb.toString().trim(), task = AiTask.REPORT, context = context))
     }
 }

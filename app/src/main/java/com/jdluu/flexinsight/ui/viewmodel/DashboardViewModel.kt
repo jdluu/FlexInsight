@@ -1,5 +1,7 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.ai.AiTask
+import com.jdluu.flexinsight.domain.ai.AiPrompt
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
@@ -290,9 +292,9 @@ class DashboardViewModel @Inject constructor(
 
         _uiState.update { it.copy(isGeneratingInsight = true) }
 
-        val prompt = "Give $userName a 1-sentence strength-training tip. They have trained " +
-            "$sessionsThisWeek times this week. Be specific and plain, with no pressure or guilt."
-        val result = aiClient.generateResponse(prompt)
+        val prompt = "## Task\nGive $userName one strength-training tip for today.\n\n" +
+            "## Data\nSessions this week: $sessionsThisWeek"
+        val result = aiClient.generate(AiPrompt(prompt, AiTask.INSIGHT))
 
         _uiState.update { it.copy(isGeneratingInsight = false) }
 

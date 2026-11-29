@@ -7,7 +7,13 @@ import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.core.errors.Result
 import com.jdluu.flexinsight.core.logger.AppLogger
 import com.jdluu.flexinsight.domain.ai.AiContextSnapshot
+import com.jdluu.flexinsight.core.errors.ApiError
 import com.jdluu.flexinsight.domain.ai.AiFeatureStatus
+import com.jdluu.flexinsight.domain.ai.AiGenerationException
+import com.jdluu.flexinsight.domain.ai.AiPreparation
+import com.jdluu.flexinsight.domain.ai.AiPrompt
+import com.jdluu.flexinsight.domain.ai.AiTask
+import com.jdluu.flexinsight.domain.ai.AiTurn
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
 import com.jdluu.flexinsight.domain.sync.HevySyncSource
 import com.jdluu.flexinsight.domain.sync.SyncCompleteListener
@@ -66,63 +72,41 @@ class AITrainerViewModel @Inject constructor(
     private fun checkAiAvailability() {
         viewModelScope.launch {
             val status = aiClient.getFeatureStatus()
-            val statusMessage = status.toUserMessage()
+            if (status == AiFeatureStatus.Unavailable) {
+                val message = status.toUserMessage()
+                _uiState.update {
+                    it.copy(
+                        isAiAvailable = false,
+                        isPreparingModel = false,
+                        aiStatusMessage = message,
+                        messages = listOf(ChatMessage("ai", message, false))
+                    )
+                }
+                return@launch
+            }
 
-            when (status) {
-                AiFeatureStatus.Ready, AiFeatureStatus.Downloadable -> {
-                    _uiState.update {
-                        it.copy(
-                            isPreparingModel = true,
-                            aiStatusMessage = statusMessage
-                        )
+            _uiState.update { it.copy(isPreparingModel = true, aiStatusMessage = status.toUserMessage()) }
+            aiClient.prepare().collect { step ->
+                when (step) {
+                    is AiPreparation.Downloading -> _uiState.update {
+                        it.copy(isAiAvailable = false, aiStatusMessage = step.toUserMessage())
                     }
-                    when (val prepared = aiClient.prepareModel()) {
-                        is Result.Success -> {
-                            _uiState.update {
-                                it.copy(
-                                    isAiAvailable = true,
-                                    isPreparingModel = false,
-                                    aiStatusMessage = null
-                                )
-                            }
-                            syncHevyDataThenGreet()
+                    AiPreparation.Ready -> {
+                        _uiState.update {
+                            it.copy(isAiAvailable = true, isPreparingModel = false, aiStatusMessage = null)
                         }
-                        is Result.Error -> {
-                            _uiState.update {
-                                it.copy(
-                                    isAiAvailable = false,
-                                    isPreparingModel = false,
-                                    aiStatusMessage = prepared.error.message,
-                                    messages = listOf(
-                                        ChatMessage(
-                                            "ai",
-                                            prepared.error.message,
-                                            false
-                                        )
-                                    )
-                                )
-                            }
+                        syncHevyDataThenGreet()
+                    }
+                    is AiPreparation.Failed -> {
+                        val message = step.error.toUserMessage()
+                        _uiState.update {
+                            it.copy(
+                                isAiAvailable = false,
+                                isPreparingModel = false,
+                                aiStatusMessage = message,
+                                messages = listOf(ChatMessage("ai", message, false))
+                            )
                         }
-                    }
-                }
-                AiFeatureStatus.Downloading -> {
-                    _uiState.update {
-                        it.copy(
-                            isAiAvailable = false,
-                            isPreparingModel = true,
-                            aiStatusMessage = statusMessage,
-                            messages = listOf(ChatMessage("ai", statusMessage, false))
-                        )
-                    }
-                }
-                AiFeatureStatus.Unavailable -> {
-                    _uiState.update {
-                        it.copy(
-                            isAiAvailable = false,
-                            isPreparingModel = false,
-                            aiStatusMessage = statusMessage,
-                            messages = listOf(ChatMessage("ai", statusMessage, false))
-                        )
                     }
                 }
             }
@@ -181,19 +165,16 @@ class AITrainerViewModel @Inject constructor(
             )
         }
 
-        val greetingPrompt = buildString {
-            append(snapshot.text)
-            append("\n\n")
-            if (snapshot.hasWorkoutData) {
-                append("Based on this user's real Hevy training data above, greet them by name and reference something specific from their recent training.")
-            } else if (!snapshot.hasApiKey) {
-                append("The user has not connected Hevy yet. Greet them and explain they need to add their Hevy API key in Settings for personalized coaching.")
-            } else {
-                append("Hevy is connected but no workouts are synced yet. Greet them and suggest syncing from Settings.")
-            }
+        val greetingPrompt = when {
+            snapshot.hasWorkoutData ->
+                "Greet the user by name in 2 sentences and mention one specific thing from their recent training."
+            !snapshot.hasApiKey ->
+                "Greet the user in 2 sentences. Say that adding a Hevy API key in Settings lets you coach from their workouts."
+            else ->
+                "Greet the user in 2 sentences. Say that no Hevy workouts have synced yet and suggest syncing from Settings."
         }
 
-        val result = aiClient.generateResponse(greetingPrompt)
+        val result = aiClient.generate(AiPrompt(text = greetingPrompt, task = AiTask.CHAT, context = snapshot.text))
         _uiState.update { it.copy(isTyping = false) }
 
         if (result is Result.Success) {
@@ -233,38 +214,32 @@ class AITrainerViewModel @Inject constructor(
                 }
             }
 
-            val history = mutableListOf<Pair<String, String>>()
-            systemContext?.let { ctx ->
-                history.add("user" to "System Context:\n$ctx")
-                history.add("model" to "Understood. I will coach using only this Hevy data and say when something is not available.")
+            // Every message before the one just sent; the new one goes in as the prompt.
+            val history = _uiState.value.messages.dropLast(1).map { msg ->
+                AiTurn(if (msg.sender == "user") AiTurn.Role.USER else AiTurn.Role.MODEL, msg.text)
             }
-
-            _uiState.value.messages.forEach { msg ->
-                val role = if (msg.sender == "user") "user" else "model"
-                history.add(role to msg.text)
-            }
+            val prompt = AiPrompt(text = text, task = AiTask.CHAT, context = systemContext, history = history)
 
             var currentMessageStarted = false
             val fullResponseBuilder = StringBuilder()
 
             try {
-                aiClient.generateResponseStream(text, history).collect { chunk ->
-                    if (chunk.startsWith("Error:")) {
-                        _uiState.update { it.copy(isTyping = false, error = chunk) }
-                    } else {
-                        fullResponseBuilder.append(chunk)
-                        val currentText = fullResponseBuilder.toString()
+                aiClient.generateStream(prompt).collect { chunk ->
+                    fullResponseBuilder.append(chunk)
+                    val currentText = fullResponseBuilder.toString()
 
-                        if (!currentMessageStarted) {
-                            _uiState.update { it.copy(isTyping = false) }
-                            addMessage(ChatMessage("ai", currentText, false))
-                            currentMessageStarted = true
-                        } else {
-                            updateLastMessage(currentText)
-                        }
+                    if (!currentMessageStarted) {
+                        _uiState.update { it.copy(isTyping = false) }
+                        addMessage(ChatMessage("ai", currentText, false))
+                        currentMessageStarted = true
+                    } else {
+                        updateLastMessage(currentText)
                     }
                 }
+            } catch (e: AiGenerationException) {
+                _uiState.update { it.copy(isTyping = false, error = e.error.toUserMessage()) }
             } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
                 AppLogger.e("Failed to generate stream response", e, TAG)
                 _uiState.update { it.copy(isTyping = false, error = e.message) }
                 if (!currentMessageStarted) {
@@ -328,6 +303,28 @@ class AITrainerViewModel @Inject constructor(
         AiFeatureStatus.Downloading -> "Gemini Nano is downloading. This may take a few minutes on first use."
         AiFeatureStatus.Unavailable ->
             "On-device AI isn't available on this device. Test on a supported physical phone with Gemini Nano (AICore). Debug builds can enable stub responses under Settings → Debug AI UI stubs — that does not validate real Nano."
+    }
+
+    private fun AiPreparation.Downloading.toUserMessage(): String {
+        val percent = fraction?.let { " ${(it * 100).toInt()}%" }.orEmpty()
+        return "Downloading Gemini Nano$percent. This happens once and can take a few minutes."
+    }
+
+    private fun ApiError.toUserMessage(): String {
+        val reason = (this as? ApiError.OnDeviceAi)?.reason ?: return message
+        return when (reason) {
+            ApiError.OnDeviceAi.Reason.UNSUPPORTED -> AiFeatureStatus.Unavailable.toUserMessage()
+            ApiError.OnDeviceAi.Reason.NOT_DOWNLOADED,
+            ApiError.OnDeviceAi.Reason.DOWNLOADING -> AiFeatureStatus.Downloading.toUserMessage()
+            ApiError.OnDeviceAi.Reason.NOT_ENOUGH_STORAGE -> "Gemini Nano needs more free storage to download."
+            ApiError.OnDeviceAi.Reason.NEEDS_SYSTEM_UPDATE -> "Update Android and Google system services to use Gemini Nano."
+            ApiError.OnDeviceAi.Reason.BUSY -> "On-device AI is busy with another request. Try again in a moment."
+            ApiError.OnDeviceAi.Reason.QUOTA_EXCEEDED -> "On-device AI has hit its battery limit for now. Try again later."
+            ApiError.OnDeviceAi.Reason.BACKGROUND_BLOCKED -> "Keep FlexInsight open while the coach replies."
+            ApiError.OnDeviceAi.Reason.REQUEST_TOO_LARGE -> "That conversation is too long for on-device AI. Start a shorter question."
+            ApiError.OnDeviceAi.Reason.EMPTY_RESPONSE,
+            ApiError.OnDeviceAi.Reason.FAILED -> "The coach couldn't answer that. Try again."
+        }
     }
 
     companion object {

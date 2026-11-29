@@ -1,5 +1,7 @@
 package com.jdluu.flexinsight.ui.viewmodel
 
+import com.jdluu.flexinsight.domain.ai.AiTask
+import com.jdluu.flexinsight.domain.ai.AiPrompt
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
@@ -206,12 +208,11 @@ class HistoryViewModel @Inject constructor(
 
         _uiState.update { it.copy(isGeneratingTrend = true) }
 
-        val prompt = "Analyze my gym progress. " +
-                "Total workouts: $count. " +
-                "Total Volume: ${(stats.totalVolume / 1000).toInt()}k kg. " +
-                "Write a 1-sentence factual summary of my training consistency. No motivational quotes."
+        val prompt = "## Task\nSummarize this lifter's training consistency in one factual sentence.\n\n" +
+                "## Data\n- Workouts logged: $count\n" +
+                "- Total volume: ${(stats.totalVolume / 1000).toInt()}k kg"
 
-        val result = aiClient.generateResponse(prompt)
+        val result = aiClient.generate(AiPrompt(prompt, AiTask.INSIGHT))
 
         _uiState.update { it.copy(isGeneratingTrend = false) }
 
