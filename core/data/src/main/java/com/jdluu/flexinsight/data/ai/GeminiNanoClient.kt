@@ -4,9 +4,11 @@ import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
 import com.google.mlkit.genai.common.DownloadStatus
+import com.google.mlkit.genai.common.ExperimentalGenAiApi
 import com.google.mlkit.genai.common.FeatureStatus
 import com.google.mlkit.genai.common.GenAiException
 import com.google.mlkit.genai.prompt.Content
+import com.google.mlkit.genai.prompt.Feature
 import com.google.mlkit.genai.prompt.GenerateContentRequest
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.GenerativeModel
@@ -84,8 +86,7 @@ class GeminiNanoClient @Inject constructor(
     private var model: GenerativeModel? = null
     private var isWarmedUp = false
     private var tokenLimit: Int? = null
-    private var systemPromptSupported: Boolean? = null
-    private var structuredOutputSupported: Boolean? = null
+    private var availableFeatures: Set<Int>? = null
 
     /** The last readiness seen from AICore; null until the first check. */
     private val observedStatus = MutableStateFlow<AiFeatureStatus?>(null)
@@ -260,6 +261,9 @@ class GeminiNanoClient @Inject constructor(
         }
     }
 
+    // Structured output (Feature.STRUCTURED_OUTPUT, generateTypedContentRequest) is marked
+    // @ExperimentalGenAiApi in genai-prompt 1.0.0 GA; fallback to plain-text parsing remains below.
+    @OptIn(ExperimentalGenAiApi::class)
     override suspend fun generatePlan(prompt: AiPrompt): Result<AiWorkoutPlan> = withContext(dispatcherProvider.io) {
         if (isStubbed()) return@withContext Result.Success(AiWorkoutPlan.parse(stubReply(prompt)))
         ensureReady()?.let { return@withContext Result.Error(it) }
@@ -269,9 +273,7 @@ class GeminiNanoClient @Inject constructor(
                 val generativeModel = model()
                 val request = buildFittedRequest(generativeModel, prompt)
                     ?: return@withLock Result.Error(ApiError.OnDeviceAi(Reason.REQUEST_TOO_LARGE))
-                val structured = structuredOutputSupported
-                    ?: runCatching { generativeModel.isStructuredOutputFeatureAvailable() }.getOrDefault(false)
-                        .also { structuredOutputSupported = it }
+                val structured = hasFeature(generativeModel, Feature.STRUCTURED_OUTPUT)
 
                 val plan = if (structured) {
                     val candidate = retryWhileBusy {
@@ -330,10 +332,16 @@ class GeminiNanoClient @Inject constructor(
         }
     }.flowOn(dispatcherProvider.io)
 
+    private suspend fun hasFeature(generativeModel: GenerativeModel, feature: Int): Boolean {
+        val features = availableFeatures
+            ?: runCatching { generativeModel.getAvailableFeatures().toSet() }
+                .getOrDefault(emptySet())
+                .also { availableFeatures = it }
+        return feature in features
+    }
+
     private suspend fun buildFittedRequest(generativeModel: GenerativeModel, prompt: AiPrompt): GenerateContentRequest? {
-        val useSystemInstruction = systemPromptSupported
-            ?: runCatching { generativeModel.isSystemPromptAvailable() }.getOrDefault(false)
-                .also { systemPromptSupported = it }
+        val useSystemInstruction = hasFeature(generativeModel, Feature.SYSTEM_PROMPT)
         val limit = tokenLimit
             ?: runCatching { generativeModel.getTokenLimit() }.getOrNull()?.takeIf { it > 0 }
                 .let { it ?: DEFAULT_TOKEN_LIMIT }
@@ -358,6 +366,9 @@ class GeminiNanoClient @Inject constructor(
         return buildRequest(fitted, useSystemInstruction)
     }
 
+    // PromptPrefix on GenerateContentRequest.Builder is marked @ExperimentalGenAiApi in
+    // genai-prompt 1.0.0 GA and is used to cache fixed training-data context across turns.
+    @OptIn(ExperimentalGenAiApi::class)
     private fun buildRequest(prompt: AiPrompt, useSystemInstruction: Boolean): GenerateContentRequest {
         val instruction = AiInstructions.forTask(prompt.task)
         val contents = prompt.history.map { turn ->
