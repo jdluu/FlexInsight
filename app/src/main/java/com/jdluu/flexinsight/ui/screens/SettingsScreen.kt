@@ -131,15 +131,17 @@ fun SettingsScreen(
                     .padding(paddingValues)
                     .background(MaterialTheme.colorScheme.background),
                 contentPadding = PaddingValues(top = 16.dp, bottom = 72.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp)
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                item {
-                    NetworkStatusIndicator(
-                        networkState = uiState.networkState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                    )
+                if (uiState.networkState is com.jdluu.flexinsight.core.network.NetworkState.Unavailable) {
+                    item {
+                        NetworkStatusIndicator(
+                            networkState = uiState.networkState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                        )
+                    }
                 }
 
                 item {
@@ -166,32 +168,45 @@ fun SettingsScreen(
 
                 item {
                     SectionTitle(stringResource(id = R.string.settings_section_integrations))
-                    ApiKeySection(
-                        hasApiKey = uiState.hasApiKey,
-                        onApiKeyClick = { showApiKeyDialog = true }
-                    )
-                    IntegrationItem(
-                        name = stringResource(id = R.string.settings_item_health_connect),
-                        description = if (uiState.healthConnectEnabled) {
-                            stringResource(R.string.settings_health_connected)
-                        } else if (uiState.healthConnectAvailable) {
-                            stringResource(id = R.string.settings_item_health_connect_desc)
-                        } else {
-                            stringResource(R.string.settings_health_unavailable)
-                        },
-                        icon = Icons.Default.Favorite,
-                        iconColor = MaterialTheme.colorScheme.error,
-                        isConnected = uiState.healthConnectEnabled,
-                        isToggle = true,
-                        toggleState = uiState.healthConnectEnabled,
-                        onToggleChange = { enabled ->
-                            if (enabled && uiState.healthConnectAvailable) {
-                                showHealthPermissionsExplain = true
+                    SettingsSectionCard {
+                        ApiKeySection(
+                            hasApiKey = uiState.hasApiKey,
+                            onApiKeyClick = { showApiKeyDialog = true }
+                        )
+                        SettingsDivider()
+                        IntegrationItem(
+                            name = stringResource(id = R.string.settings_item_health_connect),
+                            description = if (uiState.healthConnectEnabled) {
+                                stringResource(R.string.settings_health_connected)
+                            } else if (uiState.healthConnectAvailable) {
+                                stringResource(id = R.string.settings_item_health_connect_desc)
                             } else {
-                                viewModel.setHealthConnectEnabled(false)
+                                stringResource(R.string.settings_health_unavailable)
+                            },
+                            icon = Icons.Default.Favorite,
+                            iconColor = MaterialTheme.colorScheme.error,
+                            isConnected = uiState.healthConnectEnabled,
+                            isToggle = true,
+                            toggleState = uiState.healthConnectEnabled,
+                            onToggleChange = { enabled ->
+                                if (enabled && uiState.healthConnectAvailable) {
+                                    showHealthPermissionsExplain = true
+                                } else {
+                                    viewModel.setHealthConnectEnabled(false)
+                                }
                             }
+                        )
+                        if (uiState.healthConnectEnabled) {
+                            SettingsDivider()
+                            ToggleItem(
+                                title = stringResource(R.string.settings_health_write),
+                                icon = Icons.Default.FitnessCenter,
+                                checked = uiState.healthConnectWriteEnabled,
+                                onToggleChange = { viewModel.setHealthConnectWriteEnabled(it) },
+                                subtitle = stringResource(R.string.settings_health_write_desc)
+                            )
                         }
-                    )
+                    }
                     if (uiState.healthConnectAvailable) {
                         TextButton(
                             onClick = { showHealthPermissionsInfo = true },
@@ -200,141 +215,147 @@ fun SettingsScreen(
                             Text(stringResource(R.string.settings_health_view_permissions))
                         }
                     }
-                    if (uiState.healthConnectEnabled) {
+                }
+
+                item {
+                    SectionTitle(stringResource(id = R.string.settings_section_preferences))
+                    SettingsSectionCard {
+                        PreferenceItem(
+                            title = stringResource(id = R.string.settings_item_theme),
+                            icon = Icons.Default.DarkMode,
+                            value = uiState.theme,
+                            onClick = { showThemeDialog = true }
+                        )
+                        SettingsDivider()
                         ToggleItem(
-                            title = stringResource(R.string.settings_health_write),
-                            icon = Icons.Default.FitnessCenter,
-                            checked = uiState.healthConnectWriteEnabled,
-                            onToggleChange = { viewModel.setHealthConnectWriteEnabled(it) },
-                            subtitle = stringResource(R.string.settings_health_write_desc)
+                            title = stringResource(id = R.string.settings_item_units),
+                            icon = Icons.Default.Straighten,
+                            checked = uiState.units == "Metric",
+                            onToggleChange = { isMetric ->
+                                viewModel.updateUnits(if (isMetric) "Metric" else "Imperial")
+                            }
+                        )
+                        SettingsDivider()
+                        PreferenceItem(
+                            title = stringResource(id = R.string.settings_item_weekly_goal),
+                            icon = Icons.Default.EmojiEvents,
+                            value = pluralStringResource(
+                                id = R.plurals.settings_item_weekly_goal_value,
+                                count = uiState.weeklyGoal,
+                                uiState.weeklyGoal
+                            ),
+                            isHighlighted = true,
+                            onClick = { showWeeklyGoalDialog = true }
+                        )
+                        SettingsDivider()
+                        ToggleItem(
+                            title = stringResource(id = R.string.settings_item_notifications),
+                            icon = Icons.Default.Notifications,
+                            checked = uiState.notificationsEnabled,
+                            onToggleChange = { isEnabled ->
+                                viewModel.updateNotificationsEnabled(isEnabled)
+                            }
                         )
                     }
                 }
 
                 item {
-                    SectionTitle(stringResource(id = R.string.settings_section_preferences))
-                    PreferenceItem(
-                        title = stringResource(id = R.string.settings_item_theme),
-                        icon = Icons.Default.DarkMode,
-                        value = uiState.theme,
-                        onClick = { showThemeDialog = true }
-                    )
-                    ToggleItem(
-                        title = stringResource(id = R.string.settings_item_units),
-                        icon = Icons.Default.Straighten,
-                        checked = uiState.units == "Metric",
-                        onToggleChange = { isMetric ->
-                            viewModel.updateUnits(if (isMetric) "Metric" else "Imperial")
-                        }
-                    )
-                    PreferenceItem(
-                        title = stringResource(id = R.string.settings_item_weekly_goal),
-                        icon = Icons.Default.EmojiEvents,
-                        value = pluralStringResource(
-                            id = R.plurals.settings_item_weekly_goal_value,
-                            count = uiState.weeklyGoal,
-                            uiState.weeklyGoal
-                        ),
-                        isHighlighted = true,
-                        onClick = { showWeeklyGoalDialog = true }
-                    )
-                    ToggleItem(
-                        title = stringResource(id = R.string.settings_item_notifications),
-                        icon = Icons.Default.Notifications,
-                        checked = uiState.notificationsEnabled,
-                        onToggleChange = { isEnabled ->
-                            viewModel.updateNotificationsEnabled(isEnabled)
-                        }
-                    )
-                }
-
-                item {
                     SectionTitle(stringResource(id = R.string.settings_section_data_privacy))
-                    PreferenceItem(
-                        title = exportReportTitle,
-                        icon = Icons.Default.Download,
-                        value = null,
-                        onClick = {
-                            scope.launch {
-                                val report = viewModel.exportCoachReport()
-                                val intent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_SUBJECT, exportSubject)
-                                    putExtra(Intent.EXTRA_TEXT, report)
-                                }
-                                try {
-                                    context.startActivity(Intent.createChooser(intent, exportReportTitle))
-                                } catch (_: Exception) {
-                                    snackbarHostState.showSnackbar(exportFailedMessage)
+                    SettingsSectionCard {
+                        PreferenceItem(
+                            title = exportReportTitle,
+                            icon = Icons.Default.Download,
+                            value = null,
+                            onClick = {
+                                scope.launch {
+                                    val report = viewModel.exportCoachReport()
+                                    val intent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_SUBJECT, exportSubject)
+                                        putExtra(Intent.EXTRA_TEXT, report)
+                                    }
+                                    try {
+                                        context.startActivity(Intent.createChooser(intent, exportReportTitle))
+                                    } catch (_: Exception) {
+                                        snackbarHostState.showSnackbar(exportFailedMessage)
+                                    }
                                 }
                             }
-                        }
-                    )
-                    PreferenceItem(
-                        title = stringResource(id = R.string.settings_item_clear_cache),
-                        icon = Icons.Default.Delete,
-                        value = null,
-                        isDestructive = true,
-                        onClick = { showClearCacheDialog = true }
-                    )
+                        )
+                        SettingsDivider()
+                        PreferenceItem(
+                            title = stringResource(id = R.string.settings_item_clear_cache),
+                            icon = Icons.Default.Delete,
+                            value = null,
+                            isDestructive = true,
+                            onClick = { showClearCacheDialog = true }
+                        )
+                    }
                 }
 
                 item {
                     SectionTitle(stringResource(id = R.string.settings_section_help_feedback))
-                    PreferenceItem(
-                        title = contactSupportTitle,
-                        icon = Icons.Default.Email,
-                        value = null,
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_SENDTO).apply {
-                                data = "mailto:".toUri()
-                                putExtra(Intent.EXTRA_EMAIL, arrayOf(supportEmail))
-                                putExtra(Intent.EXTRA_SUBJECT, supportSubject)
+                    SettingsSectionCard {
+                        PreferenceItem(
+                            title = contactSupportTitle,
+                            icon = Icons.Default.Email,
+                            value = null,
+                            onClick = {
+                                val intent = Intent(Intent.ACTION_SENDTO).apply {
+                                    data = "mailto:".toUri()
+                                    putExtra(Intent.EXTRA_EMAIL, arrayOf(supportEmail))
+                                    putExtra(Intent.EXTRA_SUBJECT, supportSubject)
+                                }
+                                try {
+                                    context.startActivity(Intent.createChooser(intent, contactSupportTitle))
+                                } catch (_: Exception) {
+                                    scope.launch { snackbarHostState.showSnackbar(supportNoAppMessage) }
+                                }
                             }
-                            try {
-                                context.startActivity(Intent.createChooser(intent, contactSupportTitle))
-                            } catch (_: Exception) {
-                                scope.launch { snackbarHostState.showSnackbar(supportNoAppMessage) }
+                        )
+                        SettingsDivider()
+                        PreferenceItem(
+                            title = stringResource(id = R.string.settings_item_documentation),
+                            icon = Icons.Default.Description,
+                            value = null,
+                            onClick = {
+                                val intent = Intent(Intent.ACTION_VIEW, "https://github.com/jdluu/FlexInsight".toUri())
+                                try {
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {
+                                    scope.launch { snackbarHostState.showSnackbar(browserNoAppMessage) }
+                                }
                             }
-                        }
-                    )
-                    PreferenceItem(
-                        title = stringResource(id = R.string.settings_item_documentation),
-                        icon = Icons.Default.Description,
-                        value = null,
-                        onClick = {
-                            val intent = Intent(Intent.ACTION_VIEW, "https://github.com/jdluu/FlexInsight".toUri())
-                            try {
-                                context.startActivity(intent)
-                            } catch (_: Exception) {
-                                scope.launch { snackbarHostState.showSnackbar(browserNoAppMessage) }
-                            }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 if (BuildConfig.DEBUG) {
                     item {
                         SectionTitle(stringResource(id = R.string.settings_section_developer))
-                        ToggleItem(
-                            title = stringResource(id = R.string.settings_item_force_ai),
-                            subtitle = stringResource(id = R.string.settings_item_force_ai_subtitle),
-                            icon = Icons.Default.Build,
-                            checked = uiState.forceAiEnable,
-                            onToggleChange = { viewModel.updateForceAiEnable(it) }
-                        )
+                        SettingsSectionCard {
+                            ToggleItem(
+                                title = stringResource(id = R.string.settings_item_force_ai),
+                                subtitle = stringResource(id = R.string.settings_item_force_ai_subtitle),
+                                icon = Icons.Default.Build,
+                                checked = uiState.forceAiEnable,
+                                onToggleChange = { viewModel.updateForceAiEnable(it) }
+                            )
+                        }
                     }
                 }
 
                 item {
                     SectionTitle(stringResource(id = R.string.settings_section_about))
-                    PreferenceItem(
-                        title = stringResource(id = R.string.settings_item_version),
-                        icon = Icons.Default.Info,
-                        value = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                        isValueOnly = true,
-                        onClick = {}
-                    )
+                    SettingsSectionCard {
+                        PreferenceItem(
+                            title = stringResource(id = R.string.settings_item_version),
+                            icon = Icons.Default.Info,
+                            value = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                            isValueOnly = true,
+                            onClick = {}
+                        )
+                    }
                 }
             }
         }

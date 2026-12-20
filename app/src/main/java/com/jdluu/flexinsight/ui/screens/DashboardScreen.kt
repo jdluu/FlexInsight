@@ -93,16 +93,18 @@ fun DashboardScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 14.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                contentPadding = PaddingValues(top = 14.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                item {
-                    NetworkStatusIndicator(
-                        networkState = uiState.networkState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                    )
+                if (uiState.networkState is com.jdluu.flexinsight.core.network.NetworkState.Unavailable) {
+                    item {
+                        NetworkStatusIndicator(
+                            networkState = uiState.networkState,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                        )
+                    }
                 }
 
                 if (error != null) {
@@ -147,26 +149,18 @@ fun DashboardScreen(
                     )
                 }
 
-                // Below fold: Last Session, Last Session Delta, Training Load, AI Note, 4-week Muscle Focus
+                // Below fold: Last Session + inline Delta, Training Load, AI Note, 4-week Muscle Focus
                 item {
                     LastSessionAnalysisCard(
                         workout = uiState.latestWorkout,
                         stats = uiState.latestWorkoutStats,
+                        delta = uiState.lastSessionDelta,
                         useMetric = useMetric,
                         onClick = {
                             uiState.latestWorkout?.id?.let(onNavigateToWorkoutDetail)
-                        }
+                        },
+                        onAskCoach = onNavigateToAITrainer
                     )
-                }
-
-                uiState.lastSessionDelta?.let { delta ->
-                    item {
-                        LastSessionDeltaCard(
-                            delta = delta,
-                            onOpenWorkoutDetail = onNavigateToWorkoutDetail,
-                            onAskCoach = onNavigateToAITrainer
-                        )
-                    }
                 }
 
                 if (uiState.trainingLoad != null) {

@@ -22,7 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jdluu.flexinsight.R
 import com.jdluu.flexinsight.domain.model.PlannedWorkout
-import com.jdluu.flexinsight.ui.components.EmptyStateIllustration
+import com.jdluu.flexinsight.ui.components.PlateCard
 import com.jdluu.flexinsight.ui.components.PlateSectionHeader
 import com.jdluu.flexinsight.ui.components.PlateStatusPill
 import com.jdluu.flexinsight.ui.theme.FlexTheme
@@ -66,43 +66,70 @@ fun WorkoutListSection(
         }
 
         if (selectedDayWorkouts.isEmpty()) {
-            EmptyStateIllustration(
-                icon = Icons.Default.EventAvailable,
-                title = stringResource(id = R.string.planner_list_empty_title),
-                description = stringResource(
-                    id = if (isAiAvailable) {
-                        R.string.planner_list_empty_desc
-                    } else {
-                        R.string.planner_list_empty_desc_no_ai
+            PlateCard(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentPadding = PaddingValues(16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.EventAvailable,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.planner_list_empty_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(
+                                id = if (isAiAvailable) {
+                                    R.string.planner_list_empty_desc
+                                } else {
+                                    R.string.planner_list_empty_desc_no_ai
+                                }
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                ),
-                action = if (isAiAvailable) {
-                    {
-                        Button(
-                            onClick = onGeneratePlan,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            shape = MaterialTheme.shapes.small,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(id = R.string.action_ai_generate_plan),
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
-                    }
-                } else {
-                    null
                 }
-            )
+                if (isAiAvailable) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = onGeneratePlan,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                        shape = MaterialTheme.shapes.small,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(id = R.string.action_ai_generate_plan),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+            }
         } else {
             selectedDayWorkouts.forEach { workout ->
                 val isHigh = workout.intensity?.contains("High", ignoreCase = true) == true

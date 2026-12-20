@@ -82,16 +82,7 @@ fun RecommendedWorkoutCard(
     }
 
     PlateCard(containerColor = MaterialTheme.colorScheme.surface) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                text = stringResource(id = R.string.planner_insights_recommended_next),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = recommendation.first,
                 style = MaterialTheme.typography.titleMedium,
