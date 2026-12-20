@@ -3,6 +3,7 @@ package com.jdluu.flexinsight
 import androidx.compose.material3.SnackbarDuration
 import android.graphics.Color
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -51,7 +52,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.jdluu.flexinsight.ui.common.LocalSecureWindowController
 import com.jdluu.flexinsight.ui.common.LocalSnackbarHostState
+import com.jdluu.flexinsight.ui.common.SecureWindowController
 import com.jdluu.flexinsight.ui.components.CalibratedPlateBar
 import com.jdluu.flexinsight.ui.components.FlexBottomNavigation
 import com.jdluu.flexinsight.ui.navigation.FlexAppNavigation
@@ -80,6 +83,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
+            val secureWindowController = remember(this) {
+                SecureWindowController(::setWindowSecure)
+            }
 
             val darkTheme = when (uiState.theme) {
                 "Dark" -> true
@@ -102,16 +108,28 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            FlexInsightTheme(darkTheme = darkTheme) {
-                MainScreen(
-                    needsOnboarding = uiState.needsOnboarding,
-                    pendingNewWorkouts = uiState.pendingNewWorkouts,
-                    pendingDeletedWorkouts = uiState.pendingDeletedWorkouts,
-                    onNewWorkoutsAnnounced = mainViewModel::onNewWorkoutsAnnounced,
-                    onDeletedWorkoutsAnnounced = mainViewModel::onDeletedWorkoutsAnnounced,
-                    restTimerController = restTimerController
-                )
+            CompositionLocalProvider(
+                LocalSecureWindowController provides secureWindowController
+            ) {
+                FlexInsightTheme(darkTheme = darkTheme) {
+                    MainScreen(
+                        needsOnboarding = uiState.needsOnboarding,
+                        pendingNewWorkouts = uiState.pendingNewWorkouts,
+                        pendingDeletedWorkouts = uiState.pendingDeletedWorkouts,
+                        onNewWorkoutsAnnounced = mainViewModel::onNewWorkoutsAnnounced,
+                        onDeletedWorkoutsAnnounced = mainViewModel::onDeletedWorkoutsAnnounced,
+                        restTimerController = restTimerController
+                    )
+                }
             }
+        }
+    }
+
+    private fun setWindowSecure(secure: Boolean) {
+        if (secure) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
 }

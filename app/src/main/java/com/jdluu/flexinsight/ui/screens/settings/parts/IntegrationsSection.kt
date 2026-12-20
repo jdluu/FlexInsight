@@ -21,15 +21,15 @@ import com.jdluu.flexinsight.ui.theme.FlexTheme
 
 @Composable
 fun ApiKeySection(
-    apiKey: String?,
+    hasApiKey: Boolean,
     onApiKeyClick: () -> Unit
 ) {
     IntegrationItem(
         name = "Hevy API",
-        description = if (!apiKey.isNullOrBlank()) "Connected" else "Not configured",
+        description = if (hasApiKey) "Connected" else "Not configured",
         icon = Icons.Default.FitnessCenter,
         iconColor = MaterialTheme.colorScheme.primary,
-        isConnected = !apiKey.isNullOrBlank(),
+        isConnected = hasApiKey,
         onClick = onApiKeyClick
     )
 }

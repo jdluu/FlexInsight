@@ -65,12 +65,18 @@ class OnboardingViewModelTest {
     }
 
     @Test
+    fun `setup forces api key step when no key exists even if prefs say later step`() = runTest {
+        preferences.setOnboardingStep(OnboardingStep.HEALTH.ordinal)
+        assertEquals(OnboardingStep.API_KEY, buildViewModel().uiState.value.step)
+    }
+
+    @Test
     fun `setup resumes where it stopped, skipping the key step when a key exists`() = runTest {
+        apiKeys.saveApiKey("hevy-valid-key")
         preferences.setOnboardingStep(OnboardingStep.HEALTH.ordinal)
         assertEquals(OnboardingStep.HEALTH, buildViewModel().uiState.value.step)
 
         preferences.setOnboardingStep(0)
-        apiKeys.saveApiKey("hevy-valid-key")
         assertEquals(OnboardingStep.SYNC, buildViewModel().uiState.value.step)
     }
 
@@ -110,7 +116,19 @@ class OnboardingViewModelTest {
     }
 
     @Test
+    fun `finish without api key forces api key step instead of completing`() = runTest {
+        val viewModel = buildViewModel()
+
+        viewModel.finish()
+
+        assertEquals(OnboardingStep.API_KEY, viewModel.uiState.value.step)
+        assertFalse(viewModel.uiState.value.isComplete)
+        assertFalse(preferences.onboardingCompleteFlow.value)
+    }
+
+    @Test
     fun `the ai check reports what the device says, and finishing completes setup`() = runTest {
+        apiKeys.saveApiKey("hevy-valid-key")
         aiClient.featureStatus = AiFeatureStatus.Unavailable
         val viewModel = buildViewModel()
 

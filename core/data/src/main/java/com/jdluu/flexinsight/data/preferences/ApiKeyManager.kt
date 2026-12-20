@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -32,7 +33,7 @@ private val Context.secureApiKeyDataStore: DataStore<Preferences> by preferences
     name = "secure_api_key_preferences"
 )
 
-private val Context.legacyApiKeyDataStore: DataStore<Preferences> by preferencesDataStore(
+internal val Context.legacyApiKeyDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "api_key_preferences"
 )
 
@@ -43,6 +44,7 @@ private val Context.legacyApiKeyDataStore: DataStore<Preferences> by preferences
 interface SecretKeyCipher {
     fun encrypt(plaintext: String): String
     fun decrypt(ciphertext: String): String?
+    fun deleteKey() {}
 }
 
 /**
@@ -81,6 +83,17 @@ class AndroidKeystoreAesGcmCipher(
         } catch (e: Exception) {
             AppLogger.w("Failed to decrypt stored API key; ignoring stale ciphertext", e, TAG)
             null
+        }
+    }
+
+    override fun deleteKey() {
+        try {
+            val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+            if (keyStore.containsAlias(keyAlias)) {
+                keyStore.deleteEntry(keyAlias)
+            }
+        } catch (e: Exception) {
+            AppLogger.w("Failed to delete Keystore key alias", e, TAG)
         }
     }
 
@@ -131,6 +144,7 @@ class ApiKeyManager @Inject constructor(
     private var migrationChecked = false
 
     override val apiKeyFlow: Flow<String?> = context.secureApiKeyDataStore.data
+        .onStart { migrateFromLegacyIfNeeded() }
         .map { preferences ->
             preferences[encryptedKeyPref]
                 ?.takeIf { it.isNotBlank() }
@@ -148,8 +162,9 @@ class ApiKeyManager @Inject constructor(
     }
 
     override suspend fun saveApiKey(apiKey: String) {
+        val trimmedKey = apiKey.trim()
         withContext(dispatcherProvider.io) {
-            val encrypted = cipher.encrypt(apiKey)
+            val encrypted = cipher.encrypt(trimmedKey)
             context.secureApiKeyDataStore.edit { preferences ->
                 preferences[encryptedKeyPref] = encrypted
             }
@@ -169,6 +184,7 @@ class ApiKeyManager @Inject constructor(
                 preferences.remove(legacyKeyPref)
             }
             context.deleteSharedPreferences(OBSOLETE_ENCRYPTED_PREFS_NAME)
+            cipher.deleteKey()
             migrationChecked = true
         }
     }
@@ -176,7 +192,7 @@ class ApiKeyManager @Inject constructor(
     override suspend fun hasApiKey(): Boolean = !getApiKey().isNullOrBlank()
 
     override fun isValidApiKeyFormat(apiKey: String): Boolean {
-        return apiKey.isNotBlank() && apiKey.length >= 10
+        return apiKey.length >= 10 && apiKey.none { it.isWhitespace() || it.isISOControl() }
     }
 
     private suspend fun migrateFromLegacyIfNeeded() {
@@ -187,6 +203,7 @@ class ApiKeyManager @Inject constructor(
                 val existingEncrypted = context.secureApiKeyDataStore.data.first()[encryptedKeyPref]
                 if (existingEncrypted.isNullOrBlank()) {
                     val legacyValue = context.legacyApiKeyDataStore.data.first()[legacyKeyPref]
+                        ?.trim()
                         ?.takeIf { it.isNotBlank() }
                     if (legacyValue != null) {
                         val encrypted = cipher.encrypt(legacyValue)

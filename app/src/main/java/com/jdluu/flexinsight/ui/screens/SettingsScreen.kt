@@ -167,7 +167,7 @@ fun SettingsScreen(
                 item {
                     SectionTitle(stringResource(id = R.string.settings_section_integrations))
                     ApiKeySection(
-                        apiKey = uiState.apiKey,
+                        hasApiKey = uiState.hasApiKey,
                         onApiKeyClick = { showApiKeyDialog = true }
                     )
                     IntegrationItem(
@@ -359,7 +359,6 @@ fun SettingsScreen(
 
     if (showApiKeyDialog) {
         ApiKeyDialog(
-            currentApiKey = uiState.apiKey,
             onDismiss = {
                 showApiKeyDialog = false
                 viewModel.clearApiKeyError()

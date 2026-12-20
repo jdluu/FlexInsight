@@ -21,6 +21,8 @@ import com.jdluu.flexinsight.ui.common.UiError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.jdluu.flexinsight.ui.common.UiText
@@ -32,7 +34,7 @@ import javax.inject.Inject
 data class SettingsUiState(
     val loadingState: LoadingState = LoadingState.Idle,
     val error: UiError? = null,
-    val apiKey: String? = null,
+    val hasApiKey: Boolean = false,
     val apiKeyError: UiText? = null,
     val profileInfo: ProfileInfo? = null,
     val weeklyGoal: Int = 5,
@@ -81,10 +83,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             loadSettingsData()
 
-            // Observe API key changes
-            apiKeyRepository.apiKeyFlow.collect { key ->
-                _uiState.update { it.copy(apiKey = key) }
-            }
+            // Observe API key availability without holding the secret in UI state
+            apiKeyRepository.apiKeyFlow
+                .map { !it.isNullOrBlank() }
+                .distinctUntilChanged()
+                .collect { hasKey ->
+                    _uiState.update { it.copy(hasApiKey = hasKey) }
+                }
         }
 
         viewModelScope.launch {
@@ -325,11 +330,12 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun validateAndSaveApiKey(key: String, onSuccess: () -> Unit = {}) {
-        if (apiKeyRepository.isValidApiKeyFormat(key)) {
+        val trimmedKey = key.trim()
+        if (apiKeyRepository.isValidApiKeyFormat(trimmedKey)) {
             viewModelScope.launch {
                 try {
-                    apiKeyRepository.saveApiKey(key)
-                    _uiState.update { it.copy(apiKey = key, apiKeyError = null) }
+                    apiKeyRepository.saveApiKey(trimmedKey)
+                    _uiState.update { it.copy(hasApiKey = true, apiKeyError = null) }
                     refresh()
                     onSuccess()
                 } catch (e: Exception) {
