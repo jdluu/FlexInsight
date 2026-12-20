@@ -2,6 +2,7 @@ package com.jdluu.flexinsight.ui.screens
 
 import com.jdluu.flexinsight.ui.components.recoveryLabelFor
 import com.jdluu.flexinsight.ui.components.EmptyStateIllustration
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -178,37 +179,43 @@ fun RecoveryScreen(
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = stringResource(id = R.string.recovery_composite_readiness),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "72-hour rolling tissue recovery window",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = "${uiState.overallRecoveryScore}%",
-                                style = PlateNumeralLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            PlateStatusPill(
-                                label = statusLabel,
-                                containerColor = pillBg,
-                                contentColor = pillFg
-                            )
-                        }
+                        Text(
+                            text = stringResource(id = R.string.recovery_composite_readiness),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        PlateStatusPill(
+                            label = statusLabel,
+                            containerColor = pillBg,
+                            contentColor = pillFg
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        Text(
+                            text = "${uiState.overallRecoveryScore}%",
+                            style = PlateNumeralLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "72h rolling window",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(bottom = 6.dp)
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -252,58 +259,83 @@ fun RecoveryScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     val displayGroups = MuscleGroup.entries.filter { it != MuscleGroup.CARDIO }
-                    FlowRow(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        displayGroups.forEach { group ->
-                            val value = uiState.muscleRecovery[group] ?: 1.0f
-                            val pct = (value * 100f).roundToInt().coerceIn(0, 100)
-                            val isSelected = uiState.selectedMuscle == group
-                            val groupColor = recoveryColorFor(value)
-                            FilterChip(
-                                selected = isSelected,
-                                onClick = { viewModel.selectMuscle(group) },
-                                shape = MaterialTheme.shapes.small,
-                                leadingIcon = {
-                                    Box(
+                        displayGroups.chunked(2).forEach { pair ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                pair.forEach { group ->
+                                    val value = uiState.muscleRecovery[group] ?: 1.0f
+                                    val pct = (value * 100f).roundToInt().coerceIn(0, 100)
+                                    val isSelected = uiState.selectedMuscle == group
+                                    val groupColor = recoveryColorFor(value)
+                                    Surface(
+                                        onClick = { viewModel.selectMuscle(group) },
                                         modifier = Modifier
-                                            .size(8.dp)
-                                            .background(groupColor, MaterialTheme.shapes.extraSmall)
-                                    )
-                                },
-                                label = {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.CenterVertically
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp),
+                                        shape = MaterialTheme.shapes.small,
+                                        color = if (isSelected) {
+                                            MaterialTheme.colorScheme.primaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainerLow
+                                        },
+                                        border = if (isSelected) {
+                                            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                                        } else {
+                                            null
+                                        },
+                                        tonalElevation = 0.dp
                                     ) {
-                                        Text(
-                                            text = group.displayName,
-                                            style = MaterialTheme.typography.labelMedium
-                                        )
-                                        Text(
-                                            text = "$pct%",
-                                            style = MonoMetricSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.weight(1f),
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(8.dp)
+                                                        .background(groupColor, MaterialTheme.shapes.extraSmall)
+                                                )
+                                                Text(
+                                                    text = group.displayName,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = if (isSelected) {
+                                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    },
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            Text(
+                                                text = "$pct%",
+                                                style = MonoMetricSmall,
+                                                color = if (isSelected) {
+                                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                }
+                                            )
+                                        }
                                     }
-                                },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    labelColor = MaterialTheme.colorScheme.onSurface,
-                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                ),
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = isSelected,
-                                    borderColor = FlexTheme.colors.hairline,
-                                    selectedBorderColor = MaterialTheme.colorScheme.primary,
-                                    borderWidth = 1.dp,
-                                    selectedBorderWidth = 1.5.dp
-                                )
-                            )
+                                }
+                                if (pair.size == 1) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
                         }
                     }
                 }

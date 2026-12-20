@@ -71,8 +71,6 @@ fun WeeklyVolumePlateCard(
         )
 
         Spacer(modifier = Modifier.height(14.dp))
-        HorizontalDivider(thickness = 1.dp, color = FlexTheme.colors.hairline)
-        Spacer(modifier = Modifier.height(12.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -134,7 +132,7 @@ private fun MetricColumn(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }

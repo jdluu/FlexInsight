@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jdluu.flexinsight.R
+import com.jdluu.flexinsight.domain.model.LastSessionDelta
 import com.jdluu.flexinsight.domain.model.PlannedWorkout
 import com.jdluu.flexinsight.domain.model.SingleWorkoutStats
 import com.jdluu.flexinsight.domain.model.Workout
@@ -37,6 +38,48 @@ fun NextSessionCard(
     onOpenPlanner: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (plannedWorkout == null) {
+        PlateCard(
+            modifier = modifier.padding(horizontal = 16.dp),
+            onClick = onOpenPlanner,
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.CalendarMonth,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = stringResource(id = R.string.dashboard_no_planned_today),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = stringResource(id = R.string.nav_planner),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    contentDescription = stringResource(id = R.string.dashboard_open_planner),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+        return
+    }
+
     PlateCard(
         modifier = modifier.padding(horizontal = 16.dp),
         onClick = onOpenPlanner,
@@ -61,73 +104,36 @@ fun NextSessionCard(
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        if (plannedWorkout != null) {
-            Text(
-                text = plannedWorkout.name,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+        Text(
+            text = plannedWorkout.name,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            plannedWorkout.intensity?.takeIf { it.isNotBlank() }?.let { intensity ->
+                PlateStatusPill(
+                    label = intensity,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+            PlateStatusPill(
+                label = "${plannedWorkout.duration}m · ${plannedWorkout.exerciseCount} exercises",
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                icon = Icons.Outlined.Schedule,
+                borderColor = FlexTheme.colors.hairline
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                plannedWorkout.intensity?.takeIf { it.isNotBlank() }?.let { intensity ->
-                    PlateStatusPill(
-                        label = intensity,
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-                PlateStatusPill(
-                    label = "${plannedWorkout.duration}m",
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    icon = Icons.Outlined.Schedule,
-                    borderColor = FlexTheme.colors.hairline
-                )
-                PlateStatusPill(
-                    label = "${plannedWorkout.exerciseCount} exercises",
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    borderColor = FlexTheme.colors.hairline
-                )
-            }
-        } else {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.CalendarMonth,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = stringResource(id = R.string.dashboard_no_planned_today),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Text(
-                    text = stringResource(id = R.string.dashboard_open_planner),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
         }
     }
 }
@@ -137,8 +143,10 @@ fun LastSessionAnalysisCard(
     workout: Workout?,
     stats: SingleWorkoutStats?,
     modifier: Modifier = Modifier,
+    delta: LastSessionDelta? = null,
     useMetric: Boolean = false,
-    onClick: () -> Unit = {}
+    onClick: () -> Unit = {},
+    onAskCoach: (() -> Unit)? = null
 ) {
     val dateFormatter = remember {
         DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault())
@@ -171,23 +179,12 @@ fun LastSessionAnalysisCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = stringResource(id = R.string.dashboard_last_session),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = workout.name ?: stringResource(id = R.string.workout_default_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = stringResource(id = R.string.dashboard_last_session),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
             Text(
                 text = dateFormatter.format(Instant.ofEpochMilli(workout.startTime)),
                 style = MonoMetricMedium,
@@ -195,9 +192,17 @@ fun LastSessionAnalysisCard(
             )
         }
 
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+            text = workout.name ?: stringResource(id = R.string.workout_default_title),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+
         Spacer(modifier = Modifier.height(14.dp))
-        HorizontalDivider(thickness = 1.dp, color = FlexTheme.colors.hairline)
-        Spacer(modifier = Modifier.height(12.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -220,26 +225,45 @@ fun LastSessionAnalysisCard(
             )
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
-        HorizontalDivider(thickness = 1.dp, color = FlexTheme.colors.hairline)
+        if (delta != null) {
+            Spacer(modifier = Modifier.height(14.dp))
+            HorizontalDivider(thickness = 1.dp, color = FlexTheme.colors.hairline)
+            Spacer(modifier = Modifier.height(12.dp))
+            SessionDeltaSection(delta = delta)
+        }
+
         Spacer(modifier = Modifier.height(12.dp))
+        HorizontalDivider(thickness = 1.dp, color = FlexTheme.colors.hairline)
+        Spacer(modifier = Modifier.height(8.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = stringResource(id = R.string.dashboard_view_details),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
-            )
+            TextButton(
+                onClick = onClick,
+                modifier = Modifier.heightIn(min = 48.dp),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    text = stringResource(id = R.string.dashboard_delta_inspect_session),
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+
+            if (onAskCoach != null) {
+                SessionAskCoachAction(
+                    workoutTitle = delta?.workoutTitle ?: workout.name.orEmpty(),
+                    onAskCoach = onAskCoach
+                )
+            }
         }
     }
 }

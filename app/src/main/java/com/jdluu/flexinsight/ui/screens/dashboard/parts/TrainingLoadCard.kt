@@ -84,32 +84,38 @@ fun TrainingLoadCard(
             barHeight = 8.dp
         )
 
-        Spacer(modifier = Modifier.height(10.dp))
+        if (score.cardioScore != null || score.sleepScore != null) {
+            Spacer(modifier = Modifier.height(10.dp))
 
-        @OptIn(ExperimentalLayoutApi::class)
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            PlateStatusPill(
-                label = stringResource(R.string.training_load_strength, score.hevyVolumeScore.toString()),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                borderColor = FlexTheme.colors.hairline
-            )
-            PlateStatusPill(
-                label = stringResource(R.string.training_load_cardio, score.cardioScore?.toString() ?: NO_VALUE),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                borderColor = FlexTheme.colors.hairline
-            )
-            PlateStatusPill(
-                label = stringResource(R.string.training_load_sleep, score.sleepScore?.toString() ?: NO_VALUE),
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                borderColor = FlexTheme.colors.hairline
-            )
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                PlateStatusPill(
+                    label = stringResource(R.string.training_load_strength, score.hevyVolumeScore.toString()),
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    borderColor = FlexTheme.colors.hairline
+                )
+                score.cardioScore?.let { cardio ->
+                    PlateStatusPill(
+                        label = stringResource(R.string.training_load_cardio, cardio.toString()),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        borderColor = FlexTheme.colors.hairline
+                    )
+                }
+                score.sleepScore?.let { sleep ->
+                    PlateStatusPill(
+                        label = stringResource(R.string.training_load_sleep, sleep.toString()),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        borderColor = FlexTheme.colors.hairline
+                    )
+                }
+            }
         }
     }
 }
@@ -146,6 +152,3 @@ fun DeloadBanner(
         }
     }
 }
-
-/** Shown for a training-load component with no data behind it. */
-private const val NO_VALUE = "—"

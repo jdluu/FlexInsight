@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.*
@@ -56,7 +57,7 @@ fun StatsGrid(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         StatCard(
             value = "$workoutCount",
@@ -86,7 +87,7 @@ fun StatCard(
 ) {
     PlateCard(
         modifier = modifier,
-        contentPadding = PaddingValues(14.dp)
+        contentPadding = PaddingValues(12.dp)
     ) {
         Text(
             text = value,
@@ -172,7 +173,11 @@ fun TotalVolumeCard(
                     else FlexTheme.colors.moderateContainer,
                     contentColor = if (positive) FlexTheme.colors.onRecoveredContainer
                     else FlexTheme.colors.onModerateContainer,
-                    icon = Icons.AutoMirrored.Filled.TrendingUp
+                    icon = if (positive) {
+                        Icons.AutoMirrored.Filled.TrendingUp
+                    } else {
+                        Icons.AutoMirrored.Filled.TrendingDown
+                    }
                 )
             }
         }

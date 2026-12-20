@@ -440,6 +440,7 @@
         <item quantity="other">+%1$d more</item>
     </plurals>
     <string name="dashboard_delta_undertrained_label">0 working sets (7d)</string>
+    <string name="dashboard_delta_undertrained_summary">0 working sets (7d): %1$s</string>
     <string name="dashboard_delta_all_muscles_hit">All primary muscle groups trained in the last 7 days</string>
     <string name="dashboard_delta_inspect_session">Inspect session</string>
     <string name="dashboard_delta_ask_coach">Ask Coach</string>

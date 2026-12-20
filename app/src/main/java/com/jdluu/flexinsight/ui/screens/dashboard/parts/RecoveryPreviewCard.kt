@@ -104,7 +104,7 @@ fun RecoveryPreviewCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         if (!hasTrainingHistory) {
             Text(
@@ -122,13 +122,13 @@ fun RecoveryPreviewCard(
             barHeight = 10.dp
         )
 
-        Spacer(modifier = Modifier.height(14.dp))
-        HorizontalDivider(thickness = 1.dp, color = FlexTheme.colors.hairline)
         Spacer(modifier = Modifier.height(12.dp))
+        HorizontalDivider(thickness = 1.dp, color = FlexTheme.colors.hairline)
+        Spacer(modifier = Modifier.height(10.dp))
 
         MuscleHeatmap(
             recoveryMap = muscleRecovery,
-            figureHeight = 136.dp
+            figureHeight = 114.dp
         )
     }
 }
