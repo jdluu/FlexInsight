@@ -58,10 +58,10 @@ class ErrorHandlerSecurityTest {
     }
 
     @Test
-    fun `handleHttpException for unhandled status code does not expose raw HTTP reason phrase`() {
+    fun `handleHttpException for unhandled status code 600 does not expose raw HTTP reason phrase`() {
         val rawResponse = Response.Builder()
-            .code(418)
-            .message("I'm a teapot / secret-gateway-node")
+            .code(600)
+            .message("Custom Error / secret-gateway-node")
             .protocol(Protocol.HTTP_1_1)
             .request(Request.Builder().url("https://api.hevyapp.com/v1/workouts").build())
             .build()
@@ -76,8 +76,29 @@ class ErrorHandlerSecurityTest {
         assertTrue(error is ApiError.Unknown)
         val unknown = error as ApiError.Unknown
         assertTrue(unknown.errorMessage.isNotBlank())
-        assertFalse(unknown.errorMessage.contains("teapot"))
+        assertFalse(unknown.errorMessage.contains("Custom Error"))
         assertFalse(unknown.errorMessage.contains("secret-gateway-node"))
         assertEquals(httpException, unknown.errorCause)
+    }
+
+    @Test
+    fun `handleHttpException for 418 returns ClientError Other without exposing raw reason phrase`() {
+        val rawResponse = Response.Builder()
+            .code(418)
+            .message("I'm a teapot / secret-gateway-node")
+            .protocol(Protocol.HTTP_1_1)
+            .request(Request.Builder().url("https://api.hevyapp.com/v1/workouts").build())
+            .build()
+        val retrofitResponse = retrofit2.Response.error<Any>(
+            "".toResponseBody("application/json".toMediaType()),
+            rawResponse
+        )
+        val httpException = HttpException(retrofitResponse)
+
+        val error = ErrorHandler.handleHttpException(httpException)
+
+        assertEquals(ApiError.ClientError.Other(418), error)
+        assertFalse(error.message.contains("teapot"))
+        assertFalse(error.message.contains("secret-gateway-node"))
     }
 }
