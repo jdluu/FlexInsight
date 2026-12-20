@@ -4,7 +4,10 @@ import android.content.Context
 import androidx.room.Room
 import com.jdluu.flexinsight.data.local.FlexDatabase
 import com.jdluu.flexinsight.data.local.MIGRATION_1_2
+import com.jdluu.flexinsight.data.local.MIGRATION_2_3
 import com.jdluu.flexinsight.data.local.dao.ExerciseDao
+import com.jdluu.flexinsight.data.local.dao.RoutineFolderDao
+import com.jdluu.flexinsight.data.local.dao.SavedPlanDao
 import com.jdluu.flexinsight.data.local.dao.SetDao
 import com.jdluu.flexinsight.data.local.dao.WorkoutDao
 import dagger.Module
@@ -28,7 +31,7 @@ object DatabaseModule {
             FlexDatabase::class.java,
             FlexDatabase.DATABASE_NAME
         )
-            .addMigrations(MIGRATION_1_2)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
     }
 
@@ -45,5 +48,15 @@ object DatabaseModule {
     @Provides
     fun provideSetDao(database: FlexDatabase): SetDao {
         return database.setDao()
+    }
+
+    @Provides
+    fun provideRoutineFolderDao(database: FlexDatabase): RoutineFolderDao {
+        return database.routineFolderDao()
+    }
+
+    @Provides
+    fun provideSavedPlanDao(database: FlexDatabase): SavedPlanDao {
+        return database.savedPlanDao()
     }
 }

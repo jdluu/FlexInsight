@@ -31,9 +31,11 @@ import com.jdluu.flexinsight.domain.sync.SyncStatusRepository
 import com.jdluu.flexinsight.widget.WidgetUpdater
 import com.jdluu.flexinsight.domain.calc.RecoveryScoreCalculator
 import com.jdluu.flexinsight.domain.model.DeloadAlert
+import com.jdluu.flexinsight.domain.model.LastSessionDelta
 import com.jdluu.flexinsight.domain.model.TrainingLoadScore
 import com.jdluu.flexinsight.domain.usecase.CalculateTrainingLoadUseCase
 import com.jdluu.flexinsight.domain.usecase.DetectDeloadUseCase
+import com.jdluu.flexinsight.domain.usecase.GetLastSessionDeltaUseCase
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,7 +71,8 @@ data class DashboardUiState(
     val todayPlannedWorkout: com.jdluu.flexinsight.domain.model.PlannedWorkout? = null,
     val weeklyGoalProgress: com.jdluu.flexinsight.domain.model.WeeklyGoalProgress? = null,
     val lastSyncAt: Long? = null,
-    val isSyncing: Boolean = false
+    val isSyncing: Boolean = false,
+    val lastSessionDelta: LastSessionDelta? = null
 ) {
     // Backward compatibility helper
     val isLoading: Boolean
@@ -91,6 +94,7 @@ class DashboardViewModel @Inject constructor(
     private val getMuscleRecoveryUseCase: com.jdluu.flexinsight.domain.usecase.GetMuscleRecoveryUseCase,
     private val calculateTrainingLoadUseCase: CalculateTrainingLoadUseCase,
     private val detectDeloadUseCase: DetectDeloadUseCase,
+    private val getLastSessionDeltaUseCase: GetLastSessionDeltaUseCase,
     private val syncStatusRepository: SyncStatusRepository,
     private val syncCompleteListener: SyncCompleteListener,
     private val widgetUpdater: WidgetUpdater
@@ -233,6 +237,12 @@ class DashboardViewModel @Inject constructor(
                             }.getOrNull()
                         }
 
+                        val lastSessionDeltaDeferred = async {
+                            runCatching { getLastSessionDeltaUseCase() }
+                                .onFailure { AppLogger.e("Failed to compute last session delta", it, TAG) }
+                                .getOrNull()
+                        }
+
                         // Await all results
                         val profileInfo = profileInfoDeferred.await()
                         val latestWorkoutStats = latestWorkoutStatsDeferred.await()
@@ -244,6 +254,7 @@ class DashboardViewModel @Inject constructor(
                         val deloadAlert = deloadDeferred.await()
                         val todayPlannedWorkout = todayPlannedDeferred.await()
                         val weeklyGoalProgress = weeklyGoalDeferred.await()
+                        val lastSessionDelta = lastSessionDeltaDeferred.await()
 
                         _uiState.update {
                             it.copy(
@@ -259,6 +270,7 @@ class DashboardViewModel @Inject constructor(
                                 deloadAlert = deloadAlert,
                                 todayPlannedWorkout = todayPlannedWorkout,
                                 weeklyGoalProgress = weeklyGoalProgress,
+                                lastSessionDelta = lastSessionDelta,
                                 error = syncError
                             )
                         }

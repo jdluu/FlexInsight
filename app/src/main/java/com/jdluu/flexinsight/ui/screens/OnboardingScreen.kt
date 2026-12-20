@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -20,11 +21,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jdluu.flexinsight.R
+import com.jdluu.flexinsight.ui.common.SecureScreenEffect
 import com.jdluu.flexinsight.ui.components.CalibratedPlateBar
 import com.jdluu.flexinsight.ui.components.PlateCard
 import com.jdluu.flexinsight.ui.components.PlateStatusPill
@@ -51,6 +55,8 @@ fun OnboardingScreen(
     LaunchedEffect(uiState.isComplete) {
         if (uiState.isComplete) onComplete()
     }
+
+    SecureScreenEffect(enabled = uiState.step == OnboardingStep.API_KEY)
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -165,6 +171,11 @@ private fun OnboardingStepApiKey(
             placeholder = { Text(stringResource(R.string.onboarding_api_key_placeholder)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                autoCorrectEnabled = false
+            ),
             isError = apiKeyError != null || (apiKey.isNotEmpty() && !isValid),
             supportingText = {
                 when {

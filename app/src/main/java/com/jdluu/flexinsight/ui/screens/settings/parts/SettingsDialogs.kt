@@ -1,5 +1,6 @@
 package com.jdluu.flexinsight.ui.screens.settings.parts
 
+import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -11,22 +12,28 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
 import com.jdluu.flexinsight.R
+import com.jdluu.flexinsight.ui.common.SecureScreenEffect
 import com.jdluu.flexinsight.ui.theme.FlexTheme
 
 @Composable
 fun ApiKeyDialog(
-    currentApiKey: String?,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
     error: String?
 ) {
-    var apiKeyText by remember { mutableStateOf(currentApiKey ?: "") }
-    val isValid = apiKeyText.isNotBlank() && apiKeyText.length >= 10
+    SecureScreenEffect()
+
+    var apiKeyText by remember { mutableStateOf("") }
+    val trimmedKey = apiKeyText.trim()
+    val isValid = trimmedKey.length >= 10 && trimmedKey.none { it.isWhitespace() || it.isISOControl() }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -41,6 +48,13 @@ fun ApiKeyDialog(
             )
         },
         text = {
+            val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+            DisposableEffect(dialogWindow) {
+                dialogWindow?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                onDispose {
+                    dialogWindow?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = stringResource(id = R.string.settings_dialog_api_key_desc),
@@ -53,6 +67,11 @@ fun ApiKeyDialog(
                     placeholder = { Text(stringResource(id = R.string.api_key_placeholder)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        autoCorrectEnabled = false
+                    ),
                     isError = (!isValid && apiKeyText.isNotEmpty()) || error != null,
                     supportingText = {
                         when {
@@ -69,14 +88,18 @@ fun ApiKeyDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSave(apiKeyText) },
-                enabled = isValid
+                onClick = { onSave(trimmedKey) },
+                enabled = isValid,
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(stringResource(id = R.string.save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
                 Text(stringResource(id = R.string.cancel))
             }
         }

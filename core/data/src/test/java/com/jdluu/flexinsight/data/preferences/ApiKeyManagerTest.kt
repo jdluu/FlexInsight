@@ -2,6 +2,8 @@ package com.jdluu.flexinsight.data.preferences
 
 import android.content.Context
 import android.util.Base64
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import com.jdluu.flexinsight.TestApplication
 import com.jdluu.flexinsight.core.dispatchers.TestDispatcherProvider
@@ -46,11 +48,11 @@ class ApiKeyManagerTest {
     }
 
     @Test
-    fun saveAndReadApiKey_roundTripsEncryptedValue() = runTest {
+    fun saveAndReadApiKey_roundTripsEncryptedValueAndTrimsInput() = runTest {
         assertFalse(manager.hasApiKey())
         assertNull(manager.getApiKey())
 
-        manager.saveApiKey("hevy_secret_key_123456")
+        manager.saveApiKey("  hevy_secret_key_123456  ")
 
         assertTrue(manager.hasApiKey())
         assertEquals("hevy_secret_key_123456", manager.getApiKey())
@@ -58,15 +60,34 @@ class ApiKeyManagerTest {
     }
 
     @Test
-    fun clearApiKey_removesStoredKeyAndResetsFlow() = runTest {
+    fun clearApiKey_removesStoredKeyDeletesKeystoreAliasAndResetsFlow() = runTest {
         manager.saveApiKey("hevy_secret_key_123456")
         assertTrue(manager.hasApiKey())
 
+        val deletesBefore = cipher.deleteKeyCalls
         manager.clearApiKey()
 
         assertFalse(manager.hasApiKey())
         assertNull(manager.getApiKey())
         assertNull(manager.apiKeyFlow.first())
+        assertEquals(deletesBefore + 1, cipher.deleteKeyCalls)
+    }
+
+    @Test
+    fun apiKeyFlow_migratesLegacyKeyOnFirstObservation() = runTest {
+        val legacyPref = stringPreferencesKey("api_key")
+        context.legacyApiKeyDataStore.edit { prefs ->
+            prefs[legacyPref] = "  legacy_hevy_key_123456  "
+        }
+
+        val freshManager = ApiKeyManager(
+            context = context,
+            dispatcherProvider = testDispatchers,
+            cipher = cipher
+        )
+
+        assertEquals("legacy_hevy_key_123456", freshManager.apiKeyFlow.first())
+        assertNull(context.legacyApiKeyDataStore.data.first()[legacyPref])
     }
 
     @Test
@@ -79,18 +100,29 @@ class ApiKeyManagerTest {
     }
 
     @Test
-    fun isValidApiKeyFormat_enforcesBlankAndLength() {
+    fun isValidApiKeyFormat_enforcesLengthAndRejectsWhitespaceOrControlChars() {
         assertFalse(manager.isValidApiKeyFormat(""))
         assertFalse(manager.isValidApiKeyFormat("   "))
         assertFalse(manager.isValidApiKeyFormat("short"))
+        assertFalse(manager.isValidApiKeyFormat("12345 67890"))
+        assertFalse(manager.isValidApiKeyFormat("12345\n67890"))
+        assertFalse(manager.isValidApiKeyFormat("12345\t67890"))
+        assertFalse(manager.isValidApiKeyFormat("12345\u000067890"))
+        assertFalse(manager.isValidApiKeyFormat(" 1234567890 "))
         assertTrue(manager.isValidApiKeyFormat("1234567890"))
+        assertTrue(manager.isValidApiKeyFormat("hevy_secret-key_123456"))
     }
 
     private class InMemoryAesGcmCipher : SecretKeyCipher {
         var failDecrypt = false
+        var deleteKeyCalls = 0
         private val secretKey: SecretKey = KeyGenerator.getInstance("AES").apply {
             init(256)
         }.generateKey()
+
+        override fun deleteKey() {
+            deleteKeyCalls++
+        }
 
         override fun encrypt(plaintext: String): String {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")

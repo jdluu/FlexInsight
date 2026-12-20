@@ -135,13 +135,16 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `api key changes are reflected in ui state`() = runTest {
+    fun `api key changes are reflected as boolean presence in ui state`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
+        assertFalse(viewModel.uiState.value.hasApiKey)
 
         apiKeys.apiKeyFlow.value = "hevy-key-123"
+        awaitUntil { viewModel.uiState.value.hasApiKey }
 
-        awaitUntil { viewModel.uiState.value.apiKey == "hevy-key-123" }
+        apiKeys.apiKeyFlow.value = null
+        awaitUntil { !viewModel.uiState.value.hasApiKey }
     }
 
     // endregion
@@ -230,14 +233,31 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `validateAndSaveApiKey stores valid keys and invokes callback`() = runTest {
+    fun `validateAndSaveApiKey rejects keys with internal whitespace`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)
         var successCallback = false
 
-        viewModel.validateAndSaveApiKey("hevy-valid-key") { successCallback = true }
+        viewModel.validateAndSaveApiKey("hevy valid key") { successCallback = true }
 
-        awaitUntil { viewModel.uiState.value.apiKey == "hevy-valid-key" }
+        viewModel.uiState.test {
+            val state = nextMatching { it.apiKeyError != null }
+            assertEquals(UiText.Resource(R.string.api_key_error_length), state.apiKeyError)
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertTrue(apiKeys.savedKeys.isEmpty())
+        assertFalse(successCallback)
+    }
+
+    @Test
+    fun `validateAndSaveApiKey trims and stores valid keys and invokes callback`() = runTest {
+        val viewModel = buildViewModel()
+        awaitInitialLoad(testScheduler, viewModel)
+        var successCallback = false
+
+        viewModel.validateAndSaveApiKey("  hevy-valid-key  ") { successCallback = true }
+
+        awaitUntil { viewModel.uiState.value.hasApiKey }
         assertEquals(listOf("hevy-valid-key"), apiKeys.savedKeys)
         assertTrue(successCallback)
         assertNull(viewModel.uiState.value.apiKeyError)

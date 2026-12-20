@@ -13,6 +13,7 @@ import com.jdluu.flexinsight.domain.model.ProfileInfo
 import com.jdluu.flexinsight.domain.model.WeeklyProgress
 import com.jdluu.flexinsight.domain.usecase.CalculateTrainingLoadUseCase
 import com.jdluu.flexinsight.domain.usecase.DetectDeloadUseCase
+import com.jdluu.flexinsight.domain.usecase.GetLastSessionDeltaUseCase
 import com.jdluu.flexinsight.domain.usecase.GetMuscleRecoveryUseCase
 import com.jdluu.flexinsight.domain.usecase.GetWeeklyProgressUseCase
 import com.jdluu.flexinsight.domain.usecase.GetWorkoutStatsUseCase
@@ -20,6 +21,7 @@ import com.jdluu.flexinsight.fakes.FakeSyncStatusRepository
 import com.jdluu.flexinsight.fakes.FakeUserPreferencesRepository
 import com.jdluu.flexinsight.fakes.OneShotFakeAiClient
 import com.jdluu.flexinsight.fakes.RecordingSyncCompleteListener
+import com.jdluu.flexinsight.fakes.ScriptableExerciseRepository
 import com.jdluu.flexinsight.fakes.ScriptableHevySyncSource
 import com.jdluu.flexinsight.fakes.ScriptableProfileRepository
 import com.jdluu.flexinsight.fakes.ScriptableStatsRepository
@@ -64,6 +66,7 @@ class DashboardViewModelTest {
     val mainDispatcher = MainDispatcherRule()
 
     private lateinit var workoutRepository: ScriptableWorkoutRepository
+    private lateinit var exerciseRepository: ScriptableExerciseRepository
     private lateinit var statsRepository: ScriptableStatsRepository
     private lateinit var profileRepository: ScriptableProfileRepository
     private lateinit var hevySyncSource: ScriptableHevySyncSource
@@ -80,6 +83,7 @@ class DashboardViewModelTest {
         workoutRepository = ScriptableWorkoutRepository().apply {
             recentWorkouts = listOf(TestDefaults.workout("w1", startTime = 2000L))
         }
+        exerciseRepository = ScriptableExerciseRepository()
         statsRepository = ScriptableStatsRepository().apply {
             workoutStats = TestDefaults.emptyStats.copy(totalWorkouts = 7)
             weeklyProgress = List(4) { week ->
@@ -128,6 +132,7 @@ class DashboardViewModelTest {
             getMuscleRecoveryUseCase = GetMuscleRecoveryUseCase(statsRepository),
             calculateTrainingLoadUseCase = CalculateTrainingLoadUseCase(statsRepository, healthConnectRepositoryStub()),
             detectDeloadUseCase = DetectDeloadUseCase(statsRepository, healthConnectRepositoryStub()),
+            getLastSessionDeltaUseCase = GetLastSessionDeltaUseCase(workoutRepository, exerciseRepository),
             syncStatusRepository = syncStatus,
             syncCompleteListener = syncListener,
             widgetUpdater = widgetUpdater
@@ -289,6 +294,57 @@ class DashboardViewModelTest {
         viewModel.uiState.test {
             val state = nextMatching { it.loadingState == LoadingState.Success }
             assertNull(state.todayPlannedWorkout)
+        }
+    }
+
+    @Test
+    fun `init populates lastSessionDelta when workouts exist`() = runTest {
+        val now = System.currentTimeMillis()
+        val dayMs = 24L * 60L * 60L * 1000L
+        val prior = TestDefaults.workout("w1", name = "Push A", startTime = now - 3 * dayMs)
+        val latest = TestDefaults.workout("w2", name = "Push B", startTime = now - dayMs)
+        workoutRepository.recentWorkouts = listOf(latest, prior)
+        workoutRepository.workouts = listOf(latest, prior)
+        workoutRepository.exercisesByWorkoutId = mapOf(
+            "w1" to listOf(
+                TestDefaults.exercise("e1-b", "w1", "Bench Press"),
+                TestDefaults.exercise("e1-o", "w1", "Overhead Press")
+            ),
+            "w2" to listOf(
+                TestDefaults.exercise("e2-b", "w2", "Bench Press"),
+                TestDefaults.exercise("e2-o", "w2", "Overhead Press")
+            )
+        )
+        workoutRepository.setsByExerciseId = mapOf(
+            "e1-b" to listOf(TestDefaults.set("s1", "e1-b", weight = 100.0, reps = 5)),
+            "e1-o" to listOf(TestDefaults.set("s2", "e1-o", weight = 60.0, reps = 5)),
+            "e2-b" to listOf(TestDefaults.set("s3", "e2-b", weight = 105.0, reps = 5)),
+            "e2-o" to listOf(TestDefaults.set("s4", "e2-o", weight = 55.0, reps = 5))
+        )
+        exerciseRepository.muscleGroupForExercise = { ex ->
+            when (ex.name) {
+                "Bench Press" -> "Chest"
+                "Overhead Press" -> "Shoulders"
+                else -> null
+            }
+        }
+
+        val viewModel = buildViewModel()
+        awaitInitialLoad(testScheduler, viewModel)
+
+        viewModel.uiState.test {
+            val state = nextMatching { it.loadingState == LoadingState.Success }
+            val delta = state.lastSessionDelta
+            assertNotNull(delta)
+            assertEquals("w2", delta?.workoutId)
+            assertEquals("Push B", delta?.workoutTitle)
+            assertEquals(1, delta?.prCount)
+            assertEquals(listOf("Bench Press"), delta?.topPrNames)
+            assertEquals(1, delta?.improvedCount)
+            assertEquals(listOf("Overhead Press"), delta?.stalledLifts)
+            assertTrue(MuscleGroup.CHEST !in delta!!.underTrainedMuscles)
+            assertTrue(MuscleGroup.SHOULDERS !in delta.underTrainedMuscles)
+            assertTrue(MuscleGroup.LEGS in delta.underTrainedMuscles)
         }
     }
 

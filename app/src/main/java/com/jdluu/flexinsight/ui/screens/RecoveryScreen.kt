@@ -15,6 +15,7 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -393,11 +394,20 @@ fun RecoveryScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Slider(
+                    val moodSliderState = rememberSliderState(
                         value = uiState.moodRating,
-                        onValueChange = { viewModel.updateMood(it) },
-                        valueRange = 0f..10f,
                         steps = 19,
+                        trackRange = 0f..10f
+                    )
+                    LaunchedEffect(uiState.moodRating) {
+                        if (moodSliderState.value != uiState.moodRating) {
+                            moodSliderState.value = uiState.moodRating
+                        }
+                    }
+
+                    Slider(
+                        state = moodSliderState,
+                        onValueChange = { viewModel.updateMood(it) },
                         colors = SliderDefaults.colors(
                             thumbColor = MaterialTheme.colorScheme.primary,
                             activeTrackColor = MaterialTheme.colorScheme.primary,

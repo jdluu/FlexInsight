@@ -74,13 +74,14 @@ class OnboardingViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            val hasApiKey = apiKeyRepository.hasApiKey()
             val saved = userPreferences.getOnboardingStep()
             val resumed = OnboardingStep.entries.getOrElse(saved) { OnboardingStep.AI }
-            // A key saved earlier means the first step is already done.
-            val step = if (resumed == OnboardingStep.API_KEY && apiKeyRepository.hasApiKey()) {
-                OnboardingStep.SYNC
-            } else {
-                resumed
+            // Never allow restored onboarding step prefs to bypass API key entry.
+            val step = when {
+                !hasApiKey -> OnboardingStep.API_KEY
+                resumed == OnboardingStep.API_KEY -> OnboardingStep.SYNC
+                else -> resumed
             }
             _uiState.update { it.copy(step = step, usesAiStubs = userPreferences.getForceAiEnable()) }
         }
@@ -147,6 +148,10 @@ class OnboardingViewModel @Inject constructor(
 
     fun finish() {
         viewModelScope.launch {
+            if (!apiKeyRepository.hasApiKey()) {
+                goTo(OnboardingStep.API_KEY)
+                return@launch
+            }
             userPreferences.setOnboardingStep(OnboardingStep.entries.size)
             userPreferences.setOnboardingComplete(true)
             _uiState.update { it.copy(isComplete = true) }

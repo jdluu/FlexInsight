@@ -147,7 +147,7 @@ fun DashboardScreen(
                     )
                 }
 
-                // Below fold: Last Session, Training Load, AI Note, 4-week Muscle Focus
+                // Below fold: Last Session, Last Session Delta, Training Load, AI Note, 4-week Muscle Focus
                 item {
                     LastSessionAnalysisCard(
                         workout = uiState.latestWorkout,
@@ -157,6 +157,16 @@ fun DashboardScreen(
                             uiState.latestWorkout?.id?.let(onNavigateToWorkoutDetail)
                         }
                     )
+                }
+
+                uiState.lastSessionDelta?.let { delta ->
+                    item {
+                        LastSessionDeltaCard(
+                            delta = delta,
+                            onOpenWorkoutDetail = onNavigateToWorkoutDetail,
+                            onAskCoach = onNavigateToAITrainer
+                        )
+                    }
                 }
 
                 if (uiState.trainingLoad != null) {

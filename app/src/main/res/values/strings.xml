@@ -418,4 +418,31 @@
     <string name="widget_week_sessions">This week</string>
     <string name="widget_recovery">Recovery</string>
     <string name="widget_next_session">Next: %1$s</string>
+
+    <!-- Dashboard Session Delta -->
+    <string name="dashboard_session_delta_title">Session Delta</string>
+    <plurals name="dashboard_delta_pr_count">
+        <item quantity="one">%1$d PR</item>
+        <item quantity="other">%1$d PRs</item>
+    </plurals>
+    <plurals name="dashboard_delta_improved_count">
+        <item quantity="one">%1$d lift up</item>
+        <item quantity="other">%1$d lifts up</item>
+    </plurals>
+    <plurals name="dashboard_delta_stalled_count">
+        <item quantity="one">%1$d lift down</item>
+        <item quantity="other">%1$d lifts down</item>
+    </plurals>
+    <string name="dashboard_delta_pr_lifts">PRs: %1$s</string>
+    <string name="dashboard_delta_stalled_lifts">Down vs prior: %1$s</string>
+    <plurals name="dashboard_delta_more_suffix">
+        <item quantity="one">+%1$d more</item>
+        <item quantity="other">+%1$d more</item>
+    </plurals>
+    <string name="dashboard_delta_undertrained_label">0 working sets (7d)</string>
+    <string name="dashboard_delta_all_muscles_hit">All primary muscle groups trained in the last 7 days</string>
+    <string name="dashboard_delta_inspect_session">Inspect session</string>
+    <string name="dashboard_delta_ask_coach">Ask Coach</string>
+    <string name="dashboard_delta_inspect_session_desc">Inspect %1$s session details</string>
+    <string name="dashboard_delta_ask_coach_desc">Ask Coach about %1$s</string>
 </resources>

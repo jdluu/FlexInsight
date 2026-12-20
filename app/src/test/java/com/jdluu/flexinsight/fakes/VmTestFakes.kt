@@ -259,13 +259,15 @@ class ScriptableRoutineRepository : RoutineRepository {
 class ScriptableExerciseRepository : ExerciseRepository {
     var allExercises: List<Exercise> = emptyList()
     var templateNameMapping: Result<Map<String, String>> = Result.Success(emptyMap())
+    var muscleGroupForExercise: (Exercise) -> String? = { null }
 
     override fun invalidateApiService() {}
     override suspend fun getExerciseTemplateMapping(): Result<Map<String, String>> =
         templateNameMapping
     override suspend fun getExerciseTemplateNameMapping(): Result<Map<String, String>> =
         templateNameMapping
-    override suspend fun getMuscleGroupForExercise(exercise: Exercise): String? = null
+    override suspend fun getMuscleGroupForExercise(exercise: Exercise): String? =
+        muscleGroupForExercise(exercise)
     override fun getExercisesByWorkoutId(workoutId: String): Flow<List<Exercise>> =
         flowOf(allExercises.filter { it.workoutId == workoutId })
     override fun getAllExercises(): Flow<List<Exercise>> = flowOf(allExercises)
@@ -323,7 +325,7 @@ fun healthConnectRepositoryStub(
     coEvery { writeWorkoutsToHealthConnect(any()) } returns 0
 }
 
-/** In-memory [ApiKeyRepository] using the production format rule (non-blank, 10+ characters). */
+/** In-memory [ApiKeyRepository] using the production format rule (10+ non-whitespace/control chars). */
 class FakeApiKeyRepository : ApiKeyRepository {
     override val apiKeyFlow = MutableStateFlow<String?>(null)
     val savedKeys = mutableListOf<String>()
@@ -331,13 +333,15 @@ class FakeApiKeyRepository : ApiKeyRepository {
     override suspend fun hasApiKey(): Boolean = !apiKeyFlow.value.isNullOrBlank()
     override suspend fun getApiKey(): String? = apiKeyFlow.value
     override suspend fun saveApiKey(apiKey: String) {
-        savedKeys += apiKey
-        apiKeyFlow.value = apiKey
+        val trimmed = apiKey.trim()
+        savedKeys += trimmed
+        apiKeyFlow.value = trimmed
     }
     override suspend fun clearApiKey() {
         apiKeyFlow.value = null
     }
-    override fun isValidApiKeyFormat(apiKey: String): Boolean = apiKey.isNotBlank() && apiKey.length >= 10
+    override fun isValidApiKeyFormat(apiKey: String): Boolean =
+        apiKey.length >= 10 && apiKey.none { it.isWhitespace() || it.isISOControl() }
 }
 
 /** In-memory [SyncStatusRepository]; tests set the flows directly. */
