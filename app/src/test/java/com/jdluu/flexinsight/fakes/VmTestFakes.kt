@@ -259,13 +259,15 @@ class ScriptableRoutineRepository : RoutineRepository {
 class ScriptableExerciseRepository : ExerciseRepository {
     var allExercises: List<Exercise> = emptyList()
     var templateNameMapping: Result<Map<String, String>> = Result.Success(emptyMap())
+    var muscleGroupForExercise: (Exercise) -> String? = { null }
 
     override fun invalidateApiService() {}
     override suspend fun getExerciseTemplateMapping(): Result<Map<String, String>> =
         templateNameMapping
     override suspend fun getExerciseTemplateNameMapping(): Result<Map<String, String>> =
         templateNameMapping
-    override suspend fun getMuscleGroupForExercise(exercise: Exercise): String? = null
+    override suspend fun getMuscleGroupForExercise(exercise: Exercise): String? =
+        muscleGroupForExercise(exercise)
     override fun getExercisesByWorkoutId(workoutId: String): Flow<List<Exercise>> =
         flowOf(allExercises.filter { it.workoutId == workoutId })
     override fun getAllExercises(): Flow<List<Exercise>> = flowOf(allExercises)
