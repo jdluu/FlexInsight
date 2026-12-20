@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jdluu.flexinsight.R
+import com.jdluu.flexinsight.domain.ai.PromptBudget
 import com.jdluu.flexinsight.ui.theme.FlexTheme
 import com.jdluu.flexinsight.ui.theme.MonoMetricSmall
 
@@ -132,7 +133,7 @@ fun ChatInput(
             ) {
                 TextField(
                     value = text,
-                    onValueChange = onTextChange,
+                    onValueChange = { onTextChange(it.take(PromptBudget.MAX_USER_MESSAGE_CHARS)) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = enabled,
                     placeholder = {

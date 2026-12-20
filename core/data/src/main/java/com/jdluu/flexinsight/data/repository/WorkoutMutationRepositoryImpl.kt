@@ -115,7 +115,7 @@ class WorkoutMutationRepositoryImpl(
                 }
             }
         } catch (e: Exception) {
-            AppLogger.e("Failed to check remote count during sync: ${e.message}")
+            AppLogger.e("Failed to check remote count during sync (${e::class.simpleName})", tag = TAG)
         }
 
         val isIncrementalSync = mostRecentSynced != null && !shouldForceFullSync
@@ -136,7 +136,7 @@ class WorkoutMutationRepositoryImpl(
             var page = 1
             var hasMore = true
 
-            while (hasMore) {
+            while (hasMore && page <= MAX_PAGES) {
                 val response = apiService.getWorkouts(page, HevyPageSize.DEFAULT)
 
                 if (!response.isSuccessful) {
@@ -151,7 +151,7 @@ class WorkoutMutationRepositoryImpl(
 
                 workoutsList.forEach { persistWorkout(it) }
 
-                hasMore = page < paginatedResponse.pageCount
+                hasMore = paginatedResponse.pageCount > 0 && page < paginatedResponse.pageCount && page < MAX_PAGES
                 page++
             }
 
@@ -186,7 +186,7 @@ class WorkoutMutationRepositoryImpl(
             var page = 1
             var hasMore = true
 
-            while (hasMore) {
+            while (hasMore && page <= MAX_PAGES) {
                 val response = apiService.getWorkoutEvents(
                     page = page,
                     pageSize = HevyPageSize.DEFAULT,
@@ -226,7 +226,7 @@ class WorkoutMutationRepositoryImpl(
                 }
                 fetchAndSaveWorkoutDetails(apiService, idsWithoutBody.distinct())
 
-                hasMore = page < eventsResponse.pageCount
+                hasMore = eventsResponse.pageCount > 0 && page < eventsResponse.pageCount && page < MAX_PAGES
                 page++
             }
 
@@ -273,10 +273,10 @@ class WorkoutMutationRepositoryImpl(
                                     persistWorkout(fullWorkout)
                                 }
                             } else {
-                                AppLogger.e("Failed to fetch details for workout $workoutId")
+                                AppLogger.e("Failed to fetch workout details (HTTP ${detailResponse.code()})", tag = TAG)
                             }
                         } catch (e: Exception) {
-                            AppLogger.e("Exception fetching details for workout $workoutId: ${e.message}")
+                            AppLogger.e("Exception fetching workout details (${e::class.simpleName})", tag = TAG)
                         }
                     }
                 }
@@ -333,6 +333,7 @@ class WorkoutMutationRepositoryImpl(
     companion object {
         private const val TAG = "WorkoutSync"
         private const val SYNC_DETAIL_CONCURRENCY = 3
+        private const val MAX_PAGES = 200
 
         private const val EVENT_CREATED = "created"
         private const val EVENT_UPDATED = "updated"

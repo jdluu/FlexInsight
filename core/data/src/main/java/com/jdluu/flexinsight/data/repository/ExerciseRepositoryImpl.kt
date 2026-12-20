@@ -138,7 +138,7 @@ class ExerciseRepositoryImpl(
             var hasMore = true
             val allTemplates = mutableListOf<ExerciseTemplateResponse>()
 
-            while (hasMore) {
+            while (hasMore && page <= MAX_PAGES) {
                 val response = apiService.getExerciseTemplates(page, HevyPageSize.EXERCISE_TEMPLATES)
                 if (!response.isSuccessful) {
                     val error = ErrorHandler.handleHttpException(retrofit2.HttpException(response))
@@ -147,8 +147,10 @@ class ExerciseRepositoryImpl(
 
                 val paginatedResponse = response.body()
                     ?: return Result.error(ApiError.Unknown("Empty response body"))
-                paginatedResponse.exerciseTemplates?.let { allTemplates.addAll(it) }
-                hasMore = page < paginatedResponse.pageCount
+                val templates = paginatedResponse.exerciseTemplates
+                if (templates.isNullOrEmpty()) break
+                allTemplates.addAll(templates)
+                hasMore = paginatedResponse.pageCount > 0 && page < paginatedResponse.pageCount && page < MAX_PAGES
                 page++
             }
 
@@ -232,6 +234,10 @@ class ExerciseRepositoryImpl(
     }
 
     override suspend fun getExerciseHistory(templateId: String): Result<ExerciseHistory> {
+        if (templateId.isBlank()) {
+            return Result.error(ApiError.ClientError.BadRequest)
+        }
+
         val apiServiceResult = getApiService()
         if (apiServiceResult is Result.Error) {
             return Result.error(apiServiceResult.error)
@@ -259,5 +265,9 @@ class ExerciseRepositoryImpl(
             val error = ErrorHandler.handleError(e)
             Result.error(error)
         }
+    }
+
+    private companion object {
+        const val MAX_PAGES = 200
     }
 }

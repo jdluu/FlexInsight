@@ -18,6 +18,7 @@ import com.jdluu.flexinsight.domain.ai.AiPrompt
 import com.jdluu.flexinsight.domain.ai.AiTask
 import com.jdluu.flexinsight.domain.ai.AiTurn
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
+import com.jdluu.flexinsight.domain.ai.PromptBudget
 import com.jdluu.flexinsight.domain.preferences.ApiKeyStatusSource
 import com.jdluu.flexinsight.domain.repository.WorkoutQueryRepository
 import com.jdluu.flexinsight.domain.sync.HevySyncSource
@@ -70,6 +71,7 @@ class AITrainerViewModel @Inject constructor(
 
     /** The training data sent as cached context; rebuilt only after a sync. */
     private var trainingContext: String? = null
+    private var isSendingMessage = false
 
     init {
         // The header reports synced Hevy data whether or not this phone can run the model.
@@ -194,7 +196,8 @@ class AITrainerViewModel @Inject constructor(
                 // The greeting opens the chat even when a question was sent while it was being written.
                 is Result.Success -> state.copy(
                     isTyping = false,
-                    messages = listOf(ChatMessage(ChatMessage.SENDER_AI, result.data)) + state.messages
+                    messages = (listOf(ChatMessage(ChatMessage.SENDER_AI, result.data)) + state.messages)
+                        .takeLast(MAX_CHAT_HISTORY)
                 )
                 is Result.Error -> state.copy(isTyping = false, error = result.error.toUiText())
             }
@@ -202,13 +205,14 @@ class AITrainerViewModel @Inject constructor(
     }
 
     fun sendMessage(text: String) {
-        val question = text.trim()
-        if (question.isEmpty() || !_uiState.value.isAiAvailable) return
+        val question = text.trim().take(PromptBudget.MAX_USER_MESSAGE_CHARS)
+        if (question.isEmpty() || !_uiState.value.isAiAvailable || _uiState.value.isTyping || isSendingMessage) return
 
         // Every message before this one; the new question goes in as the prompt, not a turn.
         val history = _uiState.value.messages.map { msg ->
             AiTurn(if (msg.isUser) AiTurn.Role.USER else AiTurn.Role.MODEL, msg.text)
         }
+        isSendingMessage = true
         addMessage(ChatMessage(ChatMessage.SENDER_USER, question))
         _uiState.update { it.copy(isTyping = true, error = null) }
 
@@ -243,6 +247,7 @@ class AITrainerViewModel @Inject constructor(
                 AppLogger.e("Coach reply failed", e, TAG)
                 _uiState.update { it.copy(error = UiText.Resource(R.string.coach_error_failed)) }
             } finally {
+                isSendingMessage = false
                 _uiState.update { it.copy(isTyping = false) }
             }
         }
@@ -270,12 +275,13 @@ class AITrainerViewModel @Inject constructor(
     }
 
     private fun addMessage(message: ChatMessage) {
-        _uiState.update { it.copy(messages = it.messages + message) }
+        _uiState.update { it.copy(messages = (it.messages + message).takeLast(MAX_CHAT_HISTORY)) }
     }
 
     companion object {
         private const val TAG = "AITrainerViewModel"
         private const val FRESH_SYNC_MILLIS = 10 * 60 * 1000L
+        const val MAX_CHAT_HISTORY = 100
     }
 }
 

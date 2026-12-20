@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import com.jdluu.flexinsight.ui.common.UiText
 import com.jdluu.flexinsight.ui.utils.safeLaunch
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
 data class SettingsUiState(
@@ -196,9 +197,11 @@ class SettingsViewModel @Inject constructor(
 
     /** Asks the device whether Gemini Nano is usable, rather than assuming it is. */
     fun syncData() {
+        if (_uiState.value.isSyncing) return
+        _uiState.update { it.copy(syncState = LoadingState.Loading, syncError = null) }
+
         viewModelScope.launch {
             try {
-                _uiState.update { it.copy(syncState = LoadingState.Loading, syncError = null) }
                 when (val result = hevySyncSource.syncAll()) {
                     is com.jdluu.flexinsight.core.errors.Result.Success -> {
                         syncCompleteListener.onSyncComplete()
@@ -216,6 +219,8 @@ class SettingsViewModel @Inject constructor(
                 }
                 // Reload profile info after sync (silent refresh)
                 loadSettingsData(isRefresh = true)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 val apiError = ErrorHandler.handleError(e)
                 _uiState.update {
@@ -229,6 +234,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun updateWeeklyGoal(goal: Int) {
+        if (goal !in MIN_WEEKLY_GOAL..MAX_WEEKLY_GOAL) return
         viewModelScope.launch {
             try {
                 userPreferences.setWeeklyGoal(goal)
@@ -245,6 +251,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun updateTheme(theme: String) {
+        if (theme !in ALLOWED_THEMES) return
         safeLaunch(onError = { apiError ->
             _uiState.update { it.copy(error = UiError.fromApiError(apiError)) }
         }) {
@@ -254,6 +261,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun updateUnits(units: String) {
+        if (units !in ALLOWED_UNITS) return
         safeLaunch(onError = { apiError ->
             _uiState.update { it.copy(error = UiError.fromApiError(apiError)) }
         }) {
@@ -290,15 +298,17 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun updateDisplayName(name: String) {
+        val sanitized = name.trim().take(MAX_DISPLAY_NAME_LENGTH)
+        if (sanitized.isEmpty()) return
         safeLaunch(onError = { apiError ->
             _uiState.update { it.copy(error = UiError.fromApiError(apiError)) }
         }) {
-            userPreferences.setDisplayName(name)
+            userPreferences.setDisplayName(sanitized)
             // Update local state immediately for responsiveness
             _uiState.update { state ->
                 val currentProfile = state.profileInfo
                 if (currentProfile != null) {
-                    state.copy(profileInfo = currentProfile.copy(displayName = name))
+                    state.copy(profileInfo = currentProfile.copy(displayName = sanitized))
                 } else {
                     state
                 }
@@ -358,5 +368,10 @@ class SettingsViewModel @Inject constructor(
 
     companion object {
         private const val TAG = "SettingsViewModel"
+        private const val MIN_WEEKLY_GOAL = 1
+        private const val MAX_WEEKLY_GOAL = 7
+        private const val MAX_DISPLAY_NAME_LENGTH = 60
+        private val ALLOWED_THEMES = setOf("System", "Light", "Dark")
+        private val ALLOWED_UNITS = setOf("Metric", "Imperial")
     }
 }

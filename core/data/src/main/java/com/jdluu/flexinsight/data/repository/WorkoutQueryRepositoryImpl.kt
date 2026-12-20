@@ -63,6 +63,10 @@ class WorkoutQueryRepositoryImpl(
     }
 
     override suspend fun getWorkoutById(workoutId: String): Result<Workout> {
+        if (workoutId.isBlank()) {
+            return Result.error(ApiError.ClientError.BadRequest)
+        }
+
         val cached = workoutDao.getWorkoutById(workoutId)
         if (cached != null) {
             return Result.success(EntityMapper.toDomain(cached))

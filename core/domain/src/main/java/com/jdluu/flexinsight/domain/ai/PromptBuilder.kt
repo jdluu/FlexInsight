@@ -197,8 +197,8 @@ class PromptBuilder @Inject constructor() {
     }
 
     private fun appendProfile(sb: StringBuilder, profile: ProfileInput) {
-        sb.appendLine("- Name: ${profile.displayName}")
-        sb.appendLine("- Preferred units: ${profile.units}")
+        sb.appendLine("- Name: ${PromptSanitizer.sanitizeField(profile.displayName, PromptSanitizer.MAX_DISPLAY_NAME_LENGTH)}")
+        sb.appendLine("- Preferred units: ${PromptSanitizer.sanitizeField(profile.units)}")
         sb.appendLine("- Weekly frequency goal: ${profile.weeklyGoalSessions} sessions")
         profile.memberSinceMillis?.let {
             val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.getDefault())
@@ -220,7 +220,7 @@ class PromptBuilder @Inject constructor() {
         }
 
         summary.weeklyGoal?.let { goal ->
-            sb.appendLine("- This week: ${goal.completed}/${goal.target} workouts (${goal.status})")
+            sb.appendLine("- This week: ${goal.completed}/${goal.target} workouts (${PromptSanitizer.sanitizeField(goal.status)})")
         }
     }
 
@@ -233,9 +233,10 @@ class PromptBuilder @Inject constructor() {
             .withZone(ZoneId.systemDefault())
 
         recent.forEachIndexed { index, workout ->
-            sb.appendLine("${index + 1}. ${dateFormat.format(Instant.ofEpochMilli(workout.startTimeMillis))}: ${workout.name}")
+            val safeWorkoutName = workout.name?.let { PromptSanitizer.sanitizeField(it) }
+            sb.appendLine("${index + 1}. ${dateFormat.format(Instant.ofEpochMilli(workout.startTimeMillis))}: $safeWorkoutName")
             workout.exercises.forEach { exercise ->
-                sb.append("   * ${exercise.name}: ")
+                sb.append("   * ${PromptSanitizer.sanitizeField(exercise.name)}: ")
                 sb.appendLine(formatSets(exercise.sets, weightUnit))
             }
         }
@@ -256,7 +257,9 @@ class PromptBuilder @Inject constructor() {
             .withZone(ZoneId.systemDefault())
         prs.forEach { pr ->
             val date = dateFormat.format(Instant.ofEpochMilli(pr.dateMillis))
-            sb.appendLine("- ${pr.exerciseName} (${pr.muscleGroup}): ${formatWeight(pr.weightKg, weightUnit)} on $date")
+            val safeExercise = PromptSanitizer.sanitizeField(pr.exerciseName)
+            val safeMuscle = PromptSanitizer.sanitizeField(pr.muscleGroup)
+            sb.appendLine("- $safeExercise ($safeMuscle): ${formatWeight(pr.weightKg, weightUnit)} on $date")
         }
     }
 
@@ -293,8 +296,8 @@ class PromptBuilder @Inject constructor() {
             sb.appendLine()
             sb.appendLine("Saved Hevy routines:")
             routines.take(8).forEach { routine ->
-                val names = routine.exerciseNames?.joinToString { it } ?: "—"
-                sb.appendLine("- ${routine.name}: $names")
+                val names = routine.exerciseNames?.joinToString { PromptSanitizer.sanitizeField(it) } ?: "—"
+                sb.appendLine("- ${PromptSanitizer.sanitizeField(routine.name)}: $names")
             }
         }
 
@@ -302,7 +305,8 @@ class PromptBuilder @Inject constructor() {
             sb.appendLine()
             sb.appendLine("Planned for today:")
             planned.forEach { p ->
-                sb.appendLine("- ${p.name} (${p.intensity ?: "planned"})")
+                val safeIntensity = p.intensity?.let { PromptSanitizer.sanitizeField(it) } ?: "planned"
+                sb.appendLine("- ${PromptSanitizer.sanitizeField(p.name)} ($safeIntensity)")
             }
         }
     }
@@ -312,7 +316,8 @@ class PromptBuilder @Inject constructor() {
 
         val fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.getDefault())
             .withZone(ZoneId.systemDefault())
-        sb.appendLine("- Latest session: ${fmt.format(Instant.ofEpochMilli(latest.startTimeMillis))}, ${latest.name}")
+        val safeName = latest.name?.let { PromptSanitizer.sanitizeField(it) }
+        sb.appendLine("- Latest session: ${fmt.format(Instant.ofEpochMilli(latest.startTimeMillis))}, $safeName")
     }
 
     /** Returns true when any lookup was rendered (mirrors the live-API flag). */
@@ -326,20 +331,22 @@ class PromptBuilder @Inject constructor() {
         sb.appendLine("Recent history for the lifts in this question:")
 
         for (lookup in lookups) {
+            val safeExerciseName = PromptSanitizer.sanitizeField(lookup.exerciseName)
             when (val outcome = lookup.outcome) {
                 is ExerciseHistoryOutcome.Success -> {
                     val entries = outcome.entries.take(5)
                     if (entries.isEmpty()) {
-                        sb.appendLine("- ${lookup.exerciseName}: no history entries")
+                        sb.appendLine("- $safeExerciseName: no history entries")
                         continue
                     }
-                    sb.appendLine("- ${lookup.exerciseName}:")
+                    sb.appendLine("- $safeExerciseName:")
                     entries.forEach { entry ->
                         sb.appendLine("  ${formatHistoryEntry(entry, weightUnit)}")
                     }
                 }
                 is ExerciseHistoryOutcome.Failure -> {
-                    sb.appendLine("- ${lookup.exerciseName}: history unavailable (${outcome.reason})")
+                    val safeReason = outcome.reason?.let { PromptSanitizer.sanitizeField(it) }
+                    sb.appendLine("- $safeExerciseName: history unavailable ($safeReason)")
                 }
             }
         }

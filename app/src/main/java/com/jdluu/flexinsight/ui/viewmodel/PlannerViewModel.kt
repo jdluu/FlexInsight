@@ -36,6 +36,7 @@ import com.jdluu.flexinsight.ui.common.UiText
 import com.jdluu.flexinsight.ui.utils.safeLaunch
 import com.jdluu.flexinsight.core.errors.Result
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
 /**
@@ -198,38 +199,46 @@ class PlannerViewModel @Inject constructor(
      * Plans today's workout from the user's own exercises, volume split and recovery.
      */
     fun generateAIWorkout() {
+        if (_uiState.value.isGeneratingPlan) return
+        _uiState.update { it.copy(isGeneratingPlan = true, aiPlan = null, aiPlanError = null) }
+
         viewModelScope.launch {
-            if (!aiClient.isAvailable()) {
-                _uiState.update { it.copy(aiPlanError = UiText.Resource(R.string.planner_ai_unavailable)) }
-                return@launch
-            }
+            try {
+                if (!aiClient.isAvailable()) {
+                    _uiState.update { it.copy(aiPlanError = UiText.Resource(R.string.planner_ai_unavailable)) }
+                    return@launch
+                }
 
-            _uiState.update { it.copy(isGeneratingPlan = true, aiPlan = null, aiPlanError = null) }
-
-            val request = buildWorkoutPlanPrompt()
-            // Anything the model named that is not one of the user's exercises cannot be saved.
-            val result = when (val generated = aiClient.generatePlan(request.prompt)) {
-                is Result.Success -> request.validate(generated.data).also { plan ->
-                    val dropped = generated.data.exercises.size - plan.exercises.size
-                    if (dropped > 0) {
-                        AppLogger.d("Dropped $dropped planned exercises that were not in the user's list", TAG)
+                val request = buildWorkoutPlanPrompt()
+                // Anything the model named that is not one of the user's exercises cannot be saved.
+                val result = when (val generated = aiClient.generatePlan(request.prompt)) {
+                    is Result.Success -> request.validate(generated.data).also { plan ->
+                        val dropped = generated.data.exercises.size - plan.exercises.size
+                        if (dropped > 0) {
+                            AppLogger.d("Dropped $dropped planned exercises that were not in the user's list", TAG)
+                        }
+                    }.let { plan ->
+                        if (plan.exercises.isEmpty()) Result.Error(ApiError.OnDeviceAi(ApiError.OnDeviceAi.Reason.EMPTY_RESPONSE))
+                        else Result.Success(plan)
                     }
-                }.let { plan ->
-                    if (plan.exercises.isEmpty()) Result.Error(ApiError.OnDeviceAi(ApiError.OnDeviceAi.Reason.EMPTY_RESPONSE))
-                    else Result.Success(plan)
+                    is Result.Error -> generated
                 }
-                is Result.Error -> generated
-            }
 
-            _uiState.update { it.copy(isGeneratingPlan = false) }
-
-            when (result) {
-                is Result.Success -> {
-                    _uiState.update { it.copy(aiPlan = result.data) }
+                when (result) {
+                    is Result.Success -> {
+                        _uiState.update { it.copy(aiPlan = result.data) }
+                    }
+                    is Result.Error -> {
+                        _uiState.update { it.copy(aiPlanError = UiText.Resource(R.string.planner_ai_plan_failed)) }
+                    }
                 }
-                is Result.Error -> {
-                    _uiState.update { it.copy(aiPlanError = UiText.Resource(R.string.planner_ai_plan_failed)) }
-                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RuntimeException) {
+                AppLogger.e("AI workout plan generation failed (${e::class.simpleName})", tag = TAG)
+                _uiState.update { it.copy(aiPlanError = UiText.Resource(R.string.planner_ai_plan_failed)) }
+            } finally {
+                _uiState.update { it.copy(isGeneratingPlan = false) }
             }
         }
     }
@@ -241,44 +250,54 @@ class PlannerViewModel @Inject constructor(
      * @param title The routine title shown in Hevy.
      */
     fun pushRoutineToHevy(title: String) {
+        if (_uiState.value.saveToHevyStatus == SaveToHevyStatus.Saving) return
         val plan = _uiState.value.aiPlan ?: return
 
+        _uiState.update {
+            it.copy(saveToHevyStatus = SaveToHevyStatus.Saving)
+        }
+
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(saveToHevyStatus = SaveToHevyStatus.Saving)
-            }
-
-            val templateNames = when (val mapping = exerciseRepository.getExerciseTemplateNameMapping()) {
-                is Result.Success -> mapping.data
-                else -> emptyMap()
-            }
-            val resolver: (String) -> String? = { name ->
-                ExerciseTemplateMatcher.resolveTemplateId(name, templateNames)
-            }
-            val parseResult = AiRoutineParser.toDraft(plan = plan, title = title, templateIdResolver = resolver)
-
-            val draft = parseResult.draft
-            if (draft == null) {
-                _uiState.update {
-                    it.copy(saveToHevyStatus = SaveToHevyStatus.NothingMatched(parseResult.unmatchedExercises))
+            try {
+                val templateNames = when (val mapping = exerciseRepository.getExerciseTemplateNameMapping()) {
+                    is Result.Success -> mapping.data
+                    else -> emptyMap()
                 }
-                return@launch
-            }
+                val resolver: (String) -> String? = { name ->
+                    ExerciseTemplateMatcher.resolveTemplateId(name, templateNames)
+                }
+                val parseResult = AiRoutineParser.toDraft(plan = plan, title = title, templateIdResolver = resolver)
 
-            val result = routineRepository.createRoutine(draft)
+                val draft = parseResult.draft
+                if (draft == null) {
+                    _uiState.update {
+                        it.copy(saveToHevyStatus = SaveToHevyStatus.NothingMatched(parseResult.unmatchedExercises))
+                    }
+                    return@launch
+                }
 
-            _uiState.update { state ->
-                when (result) {
-                    is Result.Success -> state.copy(
-                        saveToHevyStatus = SaveToHevyStatus.Success(
-                            routineId = result.data,
-                            matchedCount = parseResult.matchedExercises.size,
-                            unmatchedNames = parseResult.unmatchedExercises
+                val result = routineRepository.createRoutine(draft)
+
+                _uiState.update { state ->
+                    when (result) {
+                        is Result.Success -> state.copy(
+                            saveToHevyStatus = SaveToHevyStatus.Success(
+                                routineId = result.data,
+                                matchedCount = parseResult.matchedExercises.size,
+                                unmatchedNames = parseResult.unmatchedExercises
+                            )
                         )
-                    )
-                    is Result.Error -> state.copy(
-                        saveToHevyStatus = SaveToHevyStatus.Error(result.error.message)
-                    )
+                        is Result.Error -> state.copy(
+                            saveToHevyStatus = SaveToHevyStatus.Error(result.error.message)
+                        )
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: RuntimeException) {
+                AppLogger.e("Failed to push routine (${e::class.simpleName})", tag = TAG)
+                _uiState.update {
+                    it.copy(saveToHevyStatus = SaveToHevyStatus.Error("Unable to save routine"))
                 }
             }
         }

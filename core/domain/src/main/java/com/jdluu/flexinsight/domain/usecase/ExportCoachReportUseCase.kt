@@ -59,7 +59,7 @@ class ExportCoachReportUseCase @Inject constructor(
                     sb.appendLine("## AI Coach Notes")
                     sb.appendLine(ai.data)
                 }
-                is Result.Error -> sb.appendLine("## AI Coach Notes\nUnavailable (${ai.error.message})")
+                is Result.Error -> sb.appendLine("## AI Coach Notes\nUnavailable")
             }
         }
 

@@ -25,6 +25,7 @@ import com.jdluu.flexinsight.ui.theme.FlexTheme
 
 @Composable
 fun QuickActionChips(
+    enabled: Boolean = true,
     onSelectPrompt: (String) -> Unit = {}
 ) {
     val quickActions = listOf(
@@ -45,7 +46,7 @@ fun QuickActionChips(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .clip(MaterialTheme.shapes.small)
-                    .clickable { onSelectPrompt(text) },
+                    .clickable(enabled = enabled) { onSelectPrompt(text) },
                 shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, FlexTheme.colors.hairline)

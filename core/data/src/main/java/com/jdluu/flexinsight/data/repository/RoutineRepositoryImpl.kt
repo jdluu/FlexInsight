@@ -80,7 +80,7 @@ class RoutineRepositoryImpl(
                 emptyMap()
             }
 
-            while (hasMore) {
+            while (hasMore && page <= MAX_PAGES) {
                 val response = apiService.getRoutines(page, HevyPageSize.DEFAULT)
 
                 if (response.isSuccessful) {
@@ -89,11 +89,13 @@ class RoutineRepositoryImpl(
                     )
                     // List entries are complete routines (exercises and sets included), so
                     // there is no per-routine detail request.
-                    paginatedResponse.routines.orEmpty().forEach { routineResponse ->
+                    val routines = paginatedResponse.routines
+                    if (routines.isNullOrEmpty()) break
+                    routines.forEach { routineResponse ->
                         allRoutines.add(RoutineMapper.toRoutine(routineResponse, exerciseTemplateMapping))
                     }
 
-                    hasMore = page < paginatedResponse.pageCount
+                    hasMore = paginatedResponse.pageCount > 0 && page < paginatedResponse.pageCount && page < MAX_PAGES
                     page++
                 } else {
                     val error = ErrorHandler.handleHttpException(
@@ -128,6 +130,10 @@ class RoutineRepositoryImpl(
     }
 
     override suspend fun getRoutineById(routineId: String): Result<Routine> {
+        if (routineId.isBlank()) {
+            return Result.error(ApiError.ClientError.BadRequest)
+        }
+
         val routines = getRoutines().first()
         val routine = routines.firstOrNull { it.id == routineId }
 
@@ -200,7 +206,7 @@ class RoutineRepositoryImpl(
             var hasMore = true
             val allFolders = mutableListOf<RoutineFolder>()
 
-            while (hasMore) {
+            while (hasMore && page <= MAX_PAGES) {
                 val response = apiService.getRoutineFolders(page, HevyPageSize.DEFAULT)
 
                 if (response.isSuccessful) {
@@ -208,10 +214,10 @@ class RoutineRepositoryImpl(
                         ApiError.Unknown("Empty response body")
                     )
 
-                    paginatedResponse.folders?.let { folders ->
-                        allFolders.addAll(folders.map { RoutineMapper.toRoutineFolder(it) })
-                    }
-                    hasMore = page < paginatedResponse.pageCount
+                    val folders = paginatedResponse.folders
+                    if (folders.isNullOrEmpty()) break
+                    allFolders.addAll(folders.map { RoutineMapper.toRoutineFolder(it) })
+                    hasMore = paginatedResponse.pageCount > 0 && page < paginatedResponse.pageCount && page < MAX_PAGES
                     page++
                 } else {
                     val error = ErrorHandler.handleHttpException(retrofit2.HttpException(response))
@@ -229,6 +235,9 @@ class RoutineRepositoryImpl(
     }
 
     override suspend fun createRoutine(draft: CreateRoutineDraft): Result<String> {
+        val validatedDraft = sanitizeAndValidateDraft(draft)
+            ?: return Result.error(ApiError.ClientError.BadRequest)
+
         val apiServiceResult = getApiService()
         if (apiServiceResult is Result.Error) {
             return Result.error(apiServiceResult.error)
@@ -241,12 +250,12 @@ class RoutineRepositoryImpl(
         val service = (apiServiceResult as Result.Success).data
 
         return try {
-            val request = RoutineMapper.toCreateRoutineRequest(draft)
+            val request = RoutineMapper.toCreateRoutineRequest(validatedDraft)
             val response = service.createRoutine(request)
 
             if (response.isSuccessful) {
                 // Hevy created the routine whatever the body looks like; never report it failed.
-                val id = CreatedRoutine.idFrom(response.body()?.use { it.string() }).orEmpty()
+                val id = CreatedRoutine.idFrom(readLimitedBody(response.body())).orEmpty()
                 AppLogger.d("Created routine ${id.ifEmpty { "(id not in response)" }}")
                 cacheManager.invalidate(CacheKeys.ROUTINES)
                 Result.success(id)
@@ -263,5 +272,50 @@ class RoutineRepositoryImpl(
             val error = ErrorHandler.handleError(e)
             Result.error(error)
         }
+    }
+
+    private fun sanitizeAndValidateDraft(draft: CreateRoutineDraft): CreateRoutineDraft? {
+        val title = draft.title.trim()
+        if (title.isEmpty() || title.length > MAX_ROUTINE_TITLE_LENGTH) return null
+        if (draft.exercises.isEmpty()) return null
+
+        for (exercise in draft.exercises) {
+            if (exercise.exerciseTemplateId.isBlank()) return null
+            if (exercise.sets.isEmpty()) return null
+            for (set in exercise.sets) {
+                if (set.type !in ALLOWED_SET_TYPES) return null
+                val weightKg = set.weightKg
+                if (weightKg != null && (!weightKg.isFinite() || weightKg < 0.0)) return null
+                val reps = set.reps
+                if (reps != null && reps <= 0) return null
+            }
+        }
+        return draft.copy(title = title)
+    }
+
+    private fun readLimitedBody(body: okhttp3.ResponseBody?): String? {
+        if (body == null) return null
+        return body.use { responseBody ->
+            responseBody.byteStream().use { stream ->
+                val buffer = ByteArray(8192)
+                val out = java.io.ByteArrayOutputStream()
+                var total = 0
+                while (total < MAX_CREATE_RESPONSE_BYTES) {
+                    val toRead = minOf(buffer.size, MAX_CREATE_RESPONSE_BYTES - total)
+                    val read = stream.read(buffer, 0, toRead)
+                    if (read == -1) break
+                    out.write(buffer, 0, read)
+                    total += read
+                }
+                out.toString(Charsets.UTF_8.name())
+            }
+        }
+    }
+
+    private companion object {
+        const val MAX_PAGES = 200
+        const val MAX_ROUTINE_TITLE_LENGTH = 120
+        const val MAX_CREATE_RESPONSE_BYTES = 64 * 1024
+        val ALLOWED_SET_TYPES = setOf("normal", "warmup", "dropset", "failure")
     }
 }
