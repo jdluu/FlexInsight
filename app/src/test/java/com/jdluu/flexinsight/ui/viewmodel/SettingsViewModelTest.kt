@@ -281,6 +281,70 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `updateDisplayName trims whitespace ignores blanks and bounds overly long names`() = runTest {
+        val viewModel = buildViewModel()
+        awaitInitialLoad(testScheduler, viewModel)
+
+        viewModel.updateDisplayName("  Alex  ")
+        awaitUntil { userPreferences.getDisplayName() == "Alex" }
+
+        viewModel.updateDisplayName("   ")
+        testScheduler.advanceUntilIdle()
+        assertEquals("Alex", userPreferences.getDisplayName())
+        assertEquals("Alex", viewModel.uiState.value.profileInfo?.displayName)
+
+        viewModel.updateDisplayName("N".repeat(200))
+        testScheduler.advanceUntilIdle()
+        val stored = userPreferences.getDisplayName().orEmpty()
+        assertTrue("Expected display name length <= 60, got ${stored.length}", stored.length <= 60)
+        assertTrue(viewModel.uiState.value.profileInfo?.displayName != "N".repeat(200))
+    }
+
+    @Test
+    fun `updateWeeklyGoal enforces 1 to 7 range`() = runTest {
+        val viewModel = buildViewModel()
+        awaitInitialLoad(testScheduler, viewModel)
+
+        for (invalid in listOf(-1, 0, 8, 99)) {
+            viewModel.updateWeeklyGoal(invalid)
+            testScheduler.advanceUntilIdle()
+            val stored = userPreferences.getWeeklyGoal()
+            assertTrue("Expected weeklyGoal in 1..7 after $invalid, got $stored", stored in 1..7)
+            assertTrue("Expected UI weeklyGoal in 1..7 after $invalid", viewModel.uiState.value.weeklyGoal in 1..7)
+        }
+    }
+
+    @Test
+    fun `updateTheme and updateUnits enforce allowlists`() = runTest {
+        val viewModel = buildViewModel()
+        awaitInitialLoad(testScheduler, viewModel)
+
+        viewModel.updateTheme("NeonPink")
+        viewModel.updateUnits("Stones")
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("System", userPreferences.getTheme())
+        assertEquals("System", viewModel.uiState.value.theme)
+        assertEquals("Imperial", userPreferences.getUnits())
+        assertEquals("Imperial", viewModel.uiState.value.units)
+    }
+
+    @Test
+    fun `syncData ignores concurrent invocations while already syncing`() = runTest {
+        val viewModel = buildViewModel()
+        awaitInitialLoad(testScheduler, viewModel)
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        hevySyncSource.syncGate = gate
+
+        viewModel.syncData()
+        viewModel.syncData()
+        gate.complete(Unit)
+
+        awaitUntil { viewModel.uiState.value.syncState is LoadingState.Success }
+        assertEquals(1, hevySyncSource.syncCalls)
+    }
+
+    @Test
     fun `clearCache clears repository cache`() = runTest {
         val viewModel = buildViewModel()
         awaitInitialLoad(testScheduler, viewModel)

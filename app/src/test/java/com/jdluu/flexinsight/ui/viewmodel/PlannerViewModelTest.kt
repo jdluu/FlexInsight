@@ -346,6 +346,99 @@ class PlannerViewModelTest {
         assertEquals(SaveToHevyStatus.Idle, viewModel.uiState.value.saveToHevyStatus)
     }
 
+    @Test
+    fun `generateAIWorkout ignores concurrent call while isGeneratingPlan is true`() = runTest {
+        val planGate = kotlinx.coroutines.CompletableDeferred<Result<AiWorkoutPlan>>()
+        val gatedClient = object : com.jdluu.flexinsight.domain.ai.FlexAIClient by aiClient {
+            override suspend fun generatePlan(prompt: com.jdluu.flexinsight.domain.ai.AiPrompt): Result<AiWorkoutPlan> {
+                aiClient.prompts += prompt.text
+                return planGate.await()
+            }
+        }
+        val viewModel = mainDispatcher.track(
+            PlannerViewModel(
+                statsQueryRepository = statsRepository,
+                routineRepository = routineRepository,
+                exerciseRepository = exerciseRepository,
+                aiClient = gatedClient,
+                buildWorkoutPlanPrompt = BuildWorkoutPlanPromptUseCase(workoutRepository, statsRepository, exerciseRepository),
+                userPreferences = userPreferences
+            )
+        )
+        awaitReady(testScheduler, viewModel)
+        aiClient.available = true
+
+        viewModel.generateAIWorkout()
+        assertTrue(viewModel.uiState.value.isGeneratingPlan)
+        viewModel.generateAIWorkout()
+
+        planGate.complete(Result.Success(AiWorkoutPlan(listOf(AiWorkoutPlan.PlannedExercise("Bench Press", 3, 8)))))
+
+        assertEquals(1, aiClient.prompts.size)
+        assertFalse(viewModel.uiState.value.isGeneratingPlan)
+    }
+
+    @Test
+    fun `generateAIWorkout handles unexpected RuntimeException safely`() = runTest {
+        val throwingClient = object : com.jdluu.flexinsight.domain.ai.FlexAIClient by aiClient {
+            override suspend fun generatePlan(prompt: com.jdluu.flexinsight.domain.ai.AiPrompt): Result<AiWorkoutPlan> {
+                throw NumberFormatException("Simulated overflow")
+            }
+        }
+        val viewModel = mainDispatcher.track(
+            PlannerViewModel(
+                statsQueryRepository = statsRepository,
+                routineRepository = routineRepository,
+                exerciseRepository = exerciseRepository,
+                aiClient = throwingClient,
+                buildWorkoutPlanPrompt = BuildWorkoutPlanPromptUseCase(workoutRepository, statsRepository, exerciseRepository),
+                userPreferences = userPreferences
+            )
+        )
+        awaitReady(testScheduler, viewModel)
+        aiClient.available = true
+
+        viewModel.generateAIWorkout()
+
+        assertFalse(viewModel.uiState.value.isGeneratingPlan)
+        assertNull(viewModel.uiState.value.aiPlan)
+        assertEquals(UiText.Resource(R.string.planner_ai_plan_failed), viewModel.uiState.value.aiPlanError)
+    }
+
+    @Test
+    fun `pushRoutineToHevy ignores concurrent call while Saving`() = runTest {
+        val saveGate = kotlinx.coroutines.CompletableDeferred<Result<String>>()
+        val gatedRoutineRepo = object : com.jdluu.flexinsight.domain.repository.RoutineRepository by routineRepository {
+            override suspend fun createRoutine(draft: com.jdluu.flexinsight.domain.model.CreateRoutineDraft): Result<String> {
+                routineRepository.createdDrafts += draft
+                return saveGate.await()
+            }
+        }
+        val viewModel = mainDispatcher.track(
+            PlannerViewModel(
+                statsQueryRepository = statsRepository,
+                routineRepository = gatedRoutineRepo,
+                exerciseRepository = exerciseRepository,
+                aiClient = aiClient,
+                buildWorkoutPlanPrompt = BuildWorkoutPlanPromptUseCase(workoutRepository, statsRepository, exerciseRepository),
+                userPreferences = userPreferences
+            )
+        )
+        awaitReady(testScheduler, viewModel)
+        aiClient.response = Result.Success("Bench Press - 3x8")
+        exerciseRepository.templateNameMapping = Result.Success(mapOf("tpl-bench" to "Bench Press"))
+        generatePlan(viewModel)
+
+        viewModel.pushRoutineToHevy("My Plan")
+        assertTrue(viewModel.uiState.value.saveToHevyStatus is SaveToHevyStatus.Saving)
+        viewModel.pushRoutineToHevy("Duplicate Plan")
+
+        saveGate.complete(Result.Success("routine-1"))
+
+        assertEquals(1, routineRepository.createdDrafts.size)
+        assertTrue(viewModel.uiState.value.saveToHevyStatus is SaveToHevyStatus.Success)
+    }
+
     // endregion
 
     private fun plannedWorkout(id: String, name: String) = PlannedWorkout(
