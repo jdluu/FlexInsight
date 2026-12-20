@@ -91,7 +91,8 @@ class ExerciseTemplateMatcherTest {
             "weird-id" to "",
             "bench-id" to "Bench Press"
         )
-        assertNull(ExerciseTemplateMatcher.resolveTemplateId("Incline Bench Press", withEmptyTitle))
+        assertEquals("bench-id", ExerciseTemplateMatcher.resolveTemplateId("Incline Bench Press", withEmptyTitle))
+        assertNull(ExerciseTemplateMatcher.resolveTemplateId("Overhead Row", withEmptyTitle))
     }
 
     @Test
