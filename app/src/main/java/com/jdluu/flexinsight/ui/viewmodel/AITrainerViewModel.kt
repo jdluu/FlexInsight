@@ -206,7 +206,7 @@ class AITrainerViewModel @Inject constructor(
 
     fun sendMessage(text: String) {
         val question = text.trim().take(PromptBudget.MAX_USER_MESSAGE_CHARS)
-        if (question.isEmpty() || !_uiState.value.isAiAvailable || _uiState.value.isTyping || isSendingMessage) return
+        if (question.isEmpty() || !_uiState.value.isAiAvailable || isSendingMessage) return
 
         // Every message before this one; the new question goes in as the prompt, not a turn.
         val history = _uiState.value.messages.map { msg ->
