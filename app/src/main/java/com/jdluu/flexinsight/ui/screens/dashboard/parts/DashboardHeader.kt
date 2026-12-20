@@ -109,14 +109,20 @@ fun DashboardHeader(
                         }
                     }
                 }
-                IconButton(onClick = onOpenPlateRack) {
+                IconButton(
+                    onClick = onOpenPlateRack,
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                ) {
                     Icon(
                         imageVector = Icons.Outlined.FitnessCenter,
                         contentDescription = stringResource(id = R.string.content_desc_plate_rack),
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
-                IconButton(onClick = onProfileClick) {
+                IconButton(
+                    onClick = onProfileClick,
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                ) {
                     Icon(
                         imageVector = Icons.Outlined.Settings,
                         contentDescription = stringResource(id = R.string.nav_settings),

@@ -1,9 +1,11 @@
 package com.jdluu.flexinsight.ui.screens
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -166,7 +168,10 @@ class ScreenAccessibilityTest {
                     title = "No Workouts Yet",
                     description = "Sync your Hevy account to analyze recent training sessions.",
                     action = {
-                        Button(onClick = { actionClicks++ }) {
+                        Button(
+                            onClick = { actionClicks++ },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
                             Text("Sync Now")
                         }
                     }

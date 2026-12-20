@@ -89,13 +89,17 @@ fun ApiKeyDialog(
         confirmButton = {
             Button(
                 onClick = { onSave(trimmedKey) },
-                enabled = isValid
+                enabled = isValid,
+                modifier = Modifier.heightIn(min = 48.dp)
             ) {
                 Text(stringResource(id = R.string.save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
                 Text(stringResource(id = R.string.cancel))
             }
         }
