@@ -263,7 +263,7 @@ class HevyAiDataAccessor @Inject constructor(
                         )
                     }
                 )
-                is Result.Error -> PromptBuilder.ExerciseHistoryOutcome.Failure(reason = result.error.message)
+                is Result.Error -> PromptBuilder.ExerciseHistoryOutcome.Failure(reason = "unavailable")
             }
             PromptBuilder.ExerciseHistoryLookup(exerciseName = match.name, outcome = outcome)
         }

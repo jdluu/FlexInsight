@@ -32,8 +32,10 @@ import com.jdluu.flexinsight.domain.ai.AiTurn
 import com.jdluu.flexinsight.domain.ai.AiWorkoutPlan
 import com.jdluu.flexinsight.domain.ai.FlexAIClient
 import com.jdluu.flexinsight.domain.ai.PromptBudget
+import com.jdluu.flexinsight.domain.ai.PromptSanitizer
 import com.jdluu.flexinsight.domain.preferences.UserPreferencesRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
@@ -297,6 +299,11 @@ class GeminiNanoClient @Inject constructor(
         } catch (e: GenAiException) {
             AppLogger.e("Plan generation failed (code ${e.errorCode})", e, TAG)
             Result.Error(GenAiErrors.toApiError(e))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: RuntimeException) {
+            AppLogger.e("Plan generation failed unexpectedly (${e::class.simpleName})", tag = TAG)
+            Result.Error(ApiError.OnDeviceAi(Reason.FAILED, errorCause = e))
         }
     }
 
@@ -371,24 +378,26 @@ class GeminiNanoClient @Inject constructor(
     @OptIn(ExperimentalGenAiApi::class)
     private fun buildRequest(prompt: AiPrompt, useSystemInstruction: Boolean): GenerateContentRequest {
         val instruction = AiInstructions.forTask(prompt.task)
+        val safeContext = prompt.context?.let { PromptSanitizer.sanitizeTagInjection(it) }
+        val safePromptText = PromptSanitizer.sanitizeTagInjection(prompt.text)
         val contents = prompt.history.map { turn ->
             content(if (turn.role == AiTurn.Role.USER) Content.Role.USER else Content.Role.MODEL) {
-                text(turn.text)
+                text(PromptSanitizer.sanitizeTagInjection(turn.text))
             }
         } + content(Content.Role.USER) {
             text(
-                if (prompt.context == null && !useSystemInstruction) {
-                    "## Instructions\n$instruction\n\n## Request\n${prompt.text}"
+                if (safeContext == null && !useSystemInstruction) {
+                    "## Instructions\n$instruction\n\n## Request\n$safePromptText"
                 } else {
-                    prompt.text
+                    safePromptText
                 }
             )
         }
 
         return GenerateContentRequest.Builder(contents).apply {
-            if (prompt.context != null) {
+            if (safeContext != null) {
                 promptPrefix = PromptPrefix(
-                    "## Instructions\n$instruction\n\n## Training data\n<training_data>\n${prompt.context}\n</training_data>\n\n"
+                    "## Instructions\n$instruction\n\n## Training data\n<training_data>\n$safeContext\n</training_data>\n\n"
                 )
             } else if (useSystemInstruction) {
                 systemInstruction = SystemInstruction(instruction)

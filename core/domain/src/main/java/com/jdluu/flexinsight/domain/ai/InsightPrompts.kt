@@ -34,10 +34,10 @@ object InsightPrompts {
         }
         appendLine()
         if (latestSession != null) {
-            appendLine("- Latest workout: $latestSession, ${daysAgo(daysSinceLatest)}")
+            appendLine("- Latest workout: ${PromptSanitizer.sanitizeField(latestSession)}, ${daysAgo(daysSinceLatest)}")
         }
         appendLine("- Still recovering: ${readinessList(recovering)}")
-        append("- Planned for today: ${plannedToday ?: "nothing"}")
+        append("- Planned for today: ${plannedToday?.let { PromptSanitizer.sanitizeField(it) } ?: "nothing"}")
     }
 
     /** One recovery recommendation, prioritized by the least recovered muscle groups. */
@@ -55,7 +55,7 @@ object InsightPrompts {
         appendLine("## Data")
         appendLine("- Overall readiness: $overallPercent%")
         appendLine("- Least recovered: ${readinessList(recovering)}")
-        if (loadScore != null) appendLine("- Weekly training load: $loadScore/100 (${loadLabel.orEmpty()})")
+        if (loadScore != null) appendLine("- Weekly training load: $loadScore/100 (${loadLabel?.let { PromptSanitizer.sanitizeField(it) }.orEmpty()})")
         sleepHoursLastNight?.let { appendLine("- Sleep last night: ${String.format(Locale.US, "%.1f", it)} hours") }
         append("- Self-rated readiness: $selfRating/10")
     }
@@ -72,13 +72,13 @@ object InsightPrompts {
         metric: Boolean
     ): String = buildString {
         appendLine("## Task")
-        appendLine("In one or two sentences, tell the user how $currentMonth compares with $previousMonth so far.")
+        appendLine("In one or two sentences, tell the user how ${PromptSanitizer.sanitizeField(currentMonth)} compares with ${PromptSanitizer.sanitizeField(previousMonth)} so far.")
         appendLine()
         appendLine("## Data")
-        appendLine("- Workouts: $currentMonth $workoutsCurrent, $previousMonth $workoutsPrevious")
+        appendLine("- Workouts: ${PromptSanitizer.sanitizeField(currentMonth)} $workoutsCurrent, ${PromptSanitizer.sanitizeField(previousMonth)} $workoutsPrevious")
         appendLine(
-            "- Volume lifted: $currentMonth ${weight(volumeKgCurrent, metric)}, " +
-                "$previousMonth ${weight(volumeKgPrevious, metric)}"
+            "- Volume lifted: ${PromptSanitizer.sanitizeField(currentMonth)} ${weight(volumeKgCurrent, metric)}, " +
+                "${PromptSanitizer.sanitizeField(previousMonth)} ${weight(volumeKgPrevious, metric)}"
         )
         append("- All-time workouts: $totalWorkouts")
     }
@@ -94,13 +94,13 @@ object InsightPrompts {
         appendLine("Reflect on this workout's intensity and volume in exactly 3 short lines, each starting with \"- \".")
         appendLine()
         appendLine("## Workout")
-        appendLine("- Name: $name")
+        appendLine("- Name: ${PromptSanitizer.sanitizeField(name)}")
         appendLine("- Duration: $durationMinutes min")
         exercises.forEach { ex ->
             val top = ex.topWeightKg?.takeIf { it > 0 }?.let { weightKg ->
                 ", top set ${weight(weightKg, metric)}" + (ex.topReps?.let { " x $it" } ?: "")
             }.orEmpty()
-            appendLine("- ${ex.name}: ${ex.sets} sets$top")
+            appendLine("- ${PromptSanitizer.sanitizeField(ex.name)}: ${ex.sets} sets$top")
         }
     }.trimEnd()
 
@@ -123,7 +123,7 @@ object InsightPrompts {
         appendLine("Choose only from the numbered list of the user's exercises.")
         appendLine()
         appendLine("## The user's exercises")
-        knownExercises.forEachIndexed { i, name -> appendLine("${i + 1}. $name") }
+        knownExercises.forEachIndexed { i, name -> appendLine("${i + 1}. ${PromptSanitizer.sanitizeField(name)}") }
         appendLine()
         appendLine("## Recent training")
         if (pushShare != null && pullShare != null && legsShare != null) {
@@ -133,7 +133,9 @@ object InsightPrompts {
     }
 
     private fun readinessList(muscles: List<MuscleReadiness>): String =
-        muscles.sortedBy { it.percent }.joinToString { "${it.name} ${it.percent}%" }.ifEmpty { "none" }
+        muscles.sortedBy { it.percent }
+            .joinToString { "${PromptSanitizer.sanitizeField(it.name)} ${it.percent}%" }
+            .ifEmpty { "none" }
 
     private fun daysAgo(days: Int?): String = when (days) {
         null -> "date unknown"

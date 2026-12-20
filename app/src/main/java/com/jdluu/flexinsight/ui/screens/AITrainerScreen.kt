@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jdluu.flexinsight.R
+import com.jdluu.flexinsight.domain.ai.PromptBudget
 import com.jdluu.flexinsight.ui.common.asString
 import com.jdluu.flexinsight.ui.screens.aitrainer.parts.*
 import com.jdluu.flexinsight.ui.viewmodel.AITrainerViewModel
@@ -91,7 +92,12 @@ fun AITrainerScreen(
 
         if (uiState.isAiAvailable && !uiState.isPreparingModel) {
             QuickActionChips(
-                onSelectPrompt = { prompt -> viewModel.sendMessage(prompt) }
+                enabled = !uiState.isTyping,
+                onSelectPrompt = { prompt ->
+                    if (!uiState.isTyping) {
+                        viewModel.sendMessage(prompt)
+                    }
+                }
             )
         }
 
@@ -124,14 +130,14 @@ fun AITrainerScreen(
 
         ChatInput(
             text = inputText,
-            onTextChange = { inputText = it },
+            onTextChange = { inputText = it.take(PromptBudget.MAX_USER_MESSAGE_CHARS) },
             onSend = {
-                if (inputText.isNotBlank()) {
+                if (inputText.isNotBlank() && !uiState.isTyping) {
                     viewModel.sendMessage(inputText)
                     inputText = ""
                 }
             },
-            enabled = uiState.isAiAvailable && !uiState.isPreparingModel
+            enabled = uiState.isAiAvailable && !uiState.isPreparingModel && !uiState.isTyping
         )
     }
 }

@@ -47,6 +47,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
 data class DashboardUiState(
@@ -326,15 +327,17 @@ class DashboardViewModel @Inject constructor(
     }
 
     fun sync() {
+        if (_uiState.value.isSyncing) return
+        _uiState.update {
+            it.copy(
+                loadingState = LoadingState.Loading,
+                isSyncing = true,
+                error = null
+            )
+        }
+
         viewModelScope.launch {
             try {
-                _uiState.update {
-                    it.copy(
-                        loadingState = LoadingState.Loading,
-                        isSyncing = true,
-                        error = null
-                    )
-                }
                 when (val result = hevySyncSource.syncAll()) {
                     is com.jdluu.flexinsight.core.errors.Result.Success -> {
                         // Records lastSyncAt, which triggers the reload collected in init.
@@ -346,6 +349,8 @@ class DashboardViewModel @Inject constructor(
                         loadDashboardData(syncError = UiError.fromApiError(result.error))
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 val apiError = ErrorHandler.handleError(e)
                 _uiState.update {

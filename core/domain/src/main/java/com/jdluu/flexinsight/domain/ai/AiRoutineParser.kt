@@ -29,11 +29,13 @@ object AiRoutineParser {
                 continue
             }
             matched.add(planned.name)
+            val safeSets = planned.sets.coerceAtLeast(1)
+            val safeReps = planned.reps.coerceAtLeast(1)
             exercises.add(
                 CreateRoutineExerciseDraft(
                     exerciseTemplateId = templateId,
-                    sets = (1..planned.sets).map {
-                        CreateRoutineSetDraft(type = "normal", weightKg = null, reps = planned.reps)
+                    sets = (1..safeSets).map {
+                        CreateRoutineSetDraft(type = "normal", weightKg = null, reps = safeReps)
                     }
                 )
             )

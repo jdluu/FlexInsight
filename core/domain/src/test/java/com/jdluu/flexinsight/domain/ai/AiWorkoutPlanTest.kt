@@ -43,4 +43,17 @@ class AiWorkoutPlanTest {
             AiWorkoutPlan(listOf(PlannedExercise("Bench Press", 3, 8))).asLines()
         )
     }
+
+    @Test
+    fun `parse skips huge digit strings exceeding Int MAX_VALUE without throwing NumberFormatException`() {
+        val plan = AiWorkoutPlan.parse(
+            """
+            Squat - 99999999999999 x 10
+            Bench Press - 3 x 99999999999999
+            Barbell Row - 4 x 8
+            """.trimIndent()
+        )
+
+        assertEquals(listOf(PlannedExercise("Barbell Row", 4, 8)), plan.exercises)
+    }
 }

@@ -35,7 +35,7 @@ object ErrorHandler {
                     ApiError.Unknown("Server response format error", throwable)
                 } else {
                     AppLogger.e("Unknown error", throwable, TAG)
-                    ApiError.Unknown(throwable.message ?: "Unknown error", throwable)
+                    ApiError.Unknown("Unexpected error", throwable)
                 }
             }
             is SocketTimeoutException -> ApiError.NetworkError.Timeout(30L)
@@ -44,7 +44,7 @@ object ErrorHandler {
             else -> {
                 AppLogger.e("Unknown error", throwable, TAG)
                 // ApiError.Unknown takes (errorMessage: String, errorCause: Throwable?)
-                ApiError.Unknown(throwable.message ?: "Unknown error", throwable)
+                ApiError.Unknown("Unexpected error", throwable)
             }
         }
     }
@@ -76,7 +76,7 @@ object ErrorHandler {
 
             else -> {
                 AppLogger.w("Unhandled HTTP code: $code", tag = TAG)
-                ApiError.Unknown("HTTP $code: $message", exception)
+                ApiError.Unknown("Unexpected HTTP status ($code)", exception)
             }
         }
     }

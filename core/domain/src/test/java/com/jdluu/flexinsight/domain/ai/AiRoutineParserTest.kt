@@ -67,4 +67,21 @@ class AiRoutineParserTest {
         assertEquals(listOf("Mystery Press", "Unknown Row"), result.unmatchedExercises)
         assertTrue(result.matchedExercises.isEmpty())
     }
+
+    @Test
+    fun `toDraft clamps non-positive sets and reps so sets are never empty`() {
+        val plan = AiWorkoutPlan(
+            listOf(
+                AiWorkoutPlan.PlannedExercise("Bench Press", sets = 0, reps = 0),
+                AiWorkoutPlan.PlannedExercise("Squat", sets = -3, reps = -5)
+            )
+        )
+
+        val result = AiRoutineParser.toDraft(plan, "Clamped Plan", resolver)
+
+        val draft = result.draft!!
+        assertEquals(2, draft.exercises.size)
+        assertTrue(draft.exercises.all { it.sets.isNotEmpty() })
+        assertTrue(draft.exercises.all { ex -> ex.sets.all { (it.reps ?: 0) >= 1 } })
+    }
 }

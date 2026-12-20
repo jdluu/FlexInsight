@@ -131,14 +131,16 @@ class ExportCoachReportUseCaseTest {
     }
 
     @Test
-    fun `ai error renders unavailable line with error message`() = runTest {
+    fun `ai error renders generic unavailable line without leaking raw error message`() = runTest {
         statsRepo.goalToReturn = WeeklyGoalProgress(0, 5, "Behind")
         aiClient.available = true
-        aiClient.response = Result.Error(ApiError.Unknown("model not ready"))
+        aiClient.response = Result.Error(ApiError.Unknown("secret-sql-table / internal stack"))
 
         val report = useCase()()
 
-        assertTrue(report.contains("## AI Coach Notes\nUnavailable (model not ready)\n"))
+        assertTrue(report.contains("## AI Coach Notes\nUnavailable"))
+        assertTrue(!report.contains("secret-sql-table"))
+        assertTrue(!report.contains("internal stack"))
     }
 
     @Test

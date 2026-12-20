@@ -173,9 +173,10 @@ class RecoveryViewModel @Inject constructor(
 
     fun updateNotes(notes: String) {
         notesEditedLocally = true
-        _uiState.update { it.copy(sorenessNotes = notes) }
+        val sanitized = notes.trim().take(MAX_NOTES_LENGTH)
+        _uiState.update { it.copy(sorenessNotes = sanitized) }
         prefsWriteChannel.trySend {
-            userPreferences.setRecoveryNotes(notes)
+            userPreferences.setRecoveryNotes(sanitized)
         }
     }
 
@@ -206,5 +207,9 @@ class RecoveryViewModel @Inject constructor(
         if (result is Result.Success) {
             _uiState.update { it.copy(aiInsight = result.data) }
         }
+    }
+
+    private companion object {
+        const val MAX_NOTES_LENGTH = 1_000
     }
 }

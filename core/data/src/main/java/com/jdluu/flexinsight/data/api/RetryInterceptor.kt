@@ -7,6 +7,7 @@ import java.net.SocketTimeoutException
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
+import java.util.Locale
 import java.util.concurrent.ThreadLocalRandom
 import kotlin.math.pow
 
@@ -15,7 +16,9 @@ import kotlin.math.pow
  * for transient errors.
  *
  * Retry strategy:
- * - Retries transient errors (network errors, 5xx server errors, 429 rate limits) up to [maxRetries] times
+ * - Retries idempotent requests (GET, HEAD, PUT, DELETE, OPTIONS) on transient errors
+ *   (network errors, 5xx server errors, 429 rate limits) up to [maxRetries] times
+ * - Never retries non-idempotent methods (such as POST)
  * - Honors HTTP `Retry-After` headers (delay-seconds or HTTP-date) when present on 429/503 responses
  * - Falls back to exponential backoff with bounded jitter: `min(maxDelayMillis, baseDelay * 2^attempt + jitter)`
  * - Does NOT retry authentication errors (401, 403) - fails immediately
@@ -33,19 +36,34 @@ class RetryInterceptor(
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
+        if (!isIdempotent(request.method)) {
+            return chain.proceed(request)
+        }
+
         var lastException: IOException? = null
 
         // Try the request up to maxRetries + 1 times (initial attempt + retries)
         for (attempt in 0..maxRetries) {
+            if (isCallCanceled(chain)) {
+                throw IOException("Canceled")
+            }
+
             try {
                 val response = chain.proceed(request)
 
                 // Check if we should retry based on response code
                 if (shouldRetry(response, attempt)) {
+                    if (isCallCanceled(chain)) {
+                        response.close()
+                        throw IOException("Canceled")
+                    }
                     val delay = resolveResponseDelayMillis(response, attempt)
                     response.close()
 
                     sleepBeforeRetry(delay)
+                    if (isCallCanceled(chain)) {
+                        throw IOException("Canceled")
+                    }
                     continue
                 }
 
@@ -56,18 +74,30 @@ class RetryInterceptor(
                 lastException = e
 
                 // Check if this is a retryable exception
-                if (!isRetryableException(e) || attempt >= maxRetries) {
+                if (!isRetryableException(e) || attempt >= maxRetries || isCallCanceled(chain)) {
                     throw e
                 }
 
                 // Calculate delay and wait
                 val delay = calculateBackoffDelay(attempt)
                 sleepBeforeRetry(delay)
+                if (isCallCanceled(chain)) {
+                    throw IOException("Canceled")
+                }
             }
         }
 
         // If we get here, all retries failed
         throw lastException ?: IOException("Request failed after $maxRetries retries")
+    }
+
+    private fun isIdempotent(method: String): Boolean =
+        method.uppercase(Locale.ROOT) in IDEMPOTENT_METHODS
+
+    private fun isCallCanceled(chain: Interceptor.Chain): Boolean = try {
+        chain.call().isCanceled()
+    } catch (_: RuntimeException) {
+        false
     }
 
     private fun sleepBeforeRetry(delayMillis: Long) {
@@ -125,11 +155,16 @@ class RetryInterceptor(
     internal fun parseRetryAfterMillis(headerValue: String?): Long? {
         val trimmed = headerValue?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         trimmed.toLongOrNull()?.let { seconds ->
-            return (seconds * 1000L).coerceIn(0L, maxDelayMillis)
+            if (seconds <= 0L) return null
+            val boundedMaxDelay = maxDelayMillis.coerceAtLeast(0L)
+            val maxSeconds = boundedMaxDelay / 1000L + if (boundedMaxDelay % 1000L > 0L) 1L else 0L
+            if (seconds >= maxSeconds) return boundedMaxDelay
+            return seconds * 1000L
         }
         return try {
             val targetMillis = Instant.from(DateTimeFormatter.RFC_1123_DATE_TIME.parse(trimmed)).toEpochMilli()
-            (targetMillis - clockMillis()).coerceIn(0L, maxDelayMillis)
+            val delta = targetMillis - clockMillis()
+            if (delta <= 0L) null else delta.coerceAtMost(maxDelayMillis.coerceAtLeast(0L))
         } catch (_: DateTimeParseException) {
             null
         }
@@ -143,5 +178,9 @@ class RetryInterceptor(
         val base = (baseDelayMillis * multiplier).toLong().coerceAtMost(maxDelayMillis)
         val jitter = (base * jitterRatio.coerceAtLeast(0.0) * randomFraction().coerceIn(0.0, 1.0)).toLong()
         return (base + jitter).coerceAtMost(maxDelayMillis)
+    }
+
+    companion object {
+        private val IDEMPOTENT_METHODS = setOf("GET", "HEAD", "PUT", "DELETE", "OPTIONS")
     }
 }

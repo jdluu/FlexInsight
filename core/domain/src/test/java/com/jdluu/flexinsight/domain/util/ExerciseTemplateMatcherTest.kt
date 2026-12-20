@@ -63,7 +63,7 @@ class ExerciseTemplateMatcherTest {
 
     @Test
     fun `template name contained inside longer query resolves either direction`() {
-        assertEquals("bench-id", ExerciseTemplateMatcher.resolveTemplateId("Barbell", mapping))
+        assertEquals("bench-id", ExerciseTemplateMatcher.resolveTemplateId("Bench", mapping))
     }
 
     @Test
@@ -84,16 +84,15 @@ class ExerciseTemplateMatcherTest {
     // ---- Quirks worth pinning down ----
 
     @Test
-    fun `empty template title acts as wildcard substring match`() {
+    fun `empty template title is ignored rather than matching everything`() {
         // Exact matching runs first, so a true exact hit still wins over an empty title:
         assertEquals("bench-id", ExerciseTemplateMatcher.resolveTemplateId("Bench Press", linkedMapOf("weird-id" to "", "bench-id" to "Bench Press")))
-        // For non-exact queries the ""-title entry matches everything via contains("")
-        // NOTE: possibly unintended - an empty stored title shadows real templates on substring passes
         val withEmptyTitle = linkedMapOf(
             "weird-id" to "",
             "bench-id" to "Bench Press"
         )
-        assertEquals("weird-id", ExerciseTemplateMatcher.resolveTemplateId("Incline Bench Press", withEmptyTitle))
+        assertEquals("bench-id", ExerciseTemplateMatcher.resolveTemplateId("Incline Bench Press", withEmptyTitle))
+        assertNull(ExerciseTemplateMatcher.resolveTemplateId("Overhead Row", withEmptyTitle))
     }
 
     @Test

@@ -22,8 +22,8 @@ data class AiWorkoutPlan(val exercises: List<PlannedExercise>) {
         fun parse(text: String): AiWorkoutPlan = AiWorkoutPlan(
             text.lines().mapNotNull { line ->
                 LINE.find(line.trim())?.let { match ->
-                    val sets = match.groupValues[2].toInt()
-                    val reps = match.groupValues[3].toInt()
+                    val sets = match.groupValues[2].toIntOrNull() ?: return@mapNotNull null
+                    val reps = match.groupValues[3].toIntOrNull() ?: return@mapNotNull null
                     PlannedExercise(match.groupValues[1].trim(), sets.coerceIn(1, MAX_SETS), reps.coerceIn(1, MAX_REPS))
                 }
             }.take(MAX_EXERCISES)

@@ -326,6 +326,56 @@ class AITrainerViewModelTest {
         assertTrue(aiClient.streamPrompts.isEmpty())
     }
 
+    @Test
+    fun `concurrent sendMessage is ignored while isTyping is true`() = runTest {
+        val streamGate = CompletableDeferred<Unit>()
+        val gatedClient = object : FlexAIClient by aiClient {
+            override fun generateStream(prompt: AiPrompt) = kotlinx.coroutines.flow.flow {
+                aiClient.streamPrompts += prompt
+                streamGate.await()
+                emit("First reply")
+            }
+        }
+        val viewModel = buildViewModel(client = gatedClient)
+
+        viewModel.sendMessage("First question")
+        assertTrue(viewModel.uiState.value.isTyping)
+
+        viewModel.sendMessage("Concurrent second question")
+        streamGate.complete(Unit)
+
+        val messages = viewModel.uiState.value.messages
+        assertFalse(messages.any { it.text == "Concurrent second question" })
+        assertEquals(1, aiClient.streamPrompts.size)
+    }
+
+    @Test
+    fun `oversized sendMessage is bounded or rejected`() = runTest {
+        val viewModel = buildViewModel()
+        val oversized = "x".repeat(5_000)
+
+        viewModel.sendMessage(oversized)
+
+        val userMessages = viewModel.uiState.value.messages.filter { it.isUser }
+        assertTrue(userMessages.all { it.text.length <= 2_000 })
+        assertTrue(aiClient.streamPrompts.none { it.text.contains("x".repeat(2_001)) })
+    }
+
+    @Test
+    fun `retained in-memory chat history is bounded`() = runTest {
+        val viewModel = buildViewModel()
+        aiClient.streamChunks = listOf("ok")
+
+        repeat(120) { index ->
+            viewModel.sendMessage("Question $index")
+        }
+
+        assertTrue(
+            "Expected bounded message history <= 100, got ${viewModel.uiState.value.messages.size}",
+            viewModel.uiState.value.messages.size <= 100
+        )
+    }
+
     // endregion
 
     // region refreshHevySync (Turbine state emissions)

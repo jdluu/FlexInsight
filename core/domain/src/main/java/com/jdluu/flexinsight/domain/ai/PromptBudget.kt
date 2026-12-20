@@ -15,6 +15,8 @@ object PromptBudget {
 
     private const val MAX_CONTEXT_PASSES = 3
 
+    const val MAX_USER_MESSAGE_CHARS = 2_000
+
     const val TRUNCATION_MARK = "\n[older data left out to fit the on-device limit]"
 
     /** Returns the fitted prompt, or null when even the bare question does not fit. */
@@ -23,7 +25,11 @@ object PromptBudget {
         tokenLimit: Int,
         countTokens: suspend (AiPrompt) -> Int
     ): AiPrompt? {
-        var current = prompt
+        var current = if (prompt.text.length > MAX_USER_MESSAGE_CHARS) {
+            prompt.copy(text = prompt.text.take(MAX_USER_MESSAGE_CHARS))
+        } else {
+            prompt
+        }
         var tokens = countTokens(current)
         if (tokens <= tokenLimit) return current
 

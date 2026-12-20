@@ -55,7 +55,7 @@ class HealthConnectRepository @Inject constructor(
         try {
             HealthConnectClient.getOrCreate(context)
         } catch (e: Exception) {
-            AppLogger.e("Health Connect client unavailable", e, TAG)
+            AppLogger.e("Health Connect client unavailable (${e::class.simpleName})", tag = TAG)
             null
         }
     }
@@ -155,7 +155,7 @@ class HealthConnectRepository @Inject constructor(
                     session.exerciseType != ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING
             }
         } catch (e: Exception) {
-            AppLogger.e("Failed reading Health Connect data", e, TAG)
+            AppLogger.e("Failed reading Health Connect data (${e::class.simpleName})", tag = TAG)
         }
 
         HealthConnectSnapshot(
@@ -200,7 +200,7 @@ class HealthConnectRepository @Inject constructor(
                 client.insertRecords(listOf(record))
                 written++
             } catch (e: Exception) {
-                AppLogger.w("Failed to write workout ${workout.id} to Health Connect", e, TAG)
+                AppLogger.w("Failed to write workout to Health Connect (${e::class.simpleName})", tag = TAG)
             }
         }
         written

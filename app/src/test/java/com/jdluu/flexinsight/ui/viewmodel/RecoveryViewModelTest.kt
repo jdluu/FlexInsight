@@ -161,6 +161,30 @@ class RecoveryViewModelTest {
     }
 
     @Test
+    fun `updateNotes bounds overly long notes`() = runTest {
+        val viewModel = buildViewModel()
+        awaitInitialLoad(testScheduler, viewModel)
+        viewModel.updateNotes("initial note")
+        awaitUntil("initial note persisted") {
+            userPreferences.recoveryNotesFlow.first() == "initial note"
+        }
+
+        val oversized = "S".repeat(2_500)
+        viewModel.updateNotes(oversized)
+        withContext(Dispatchers.IO) { delay(50) }
+
+        assertTrue(
+            "Expected UI sorenessNotes length <= 1000, got ${viewModel.uiState.value.sorenessNotes.length}",
+            viewModel.uiState.value.sorenessNotes.length <= 1_000
+        )
+        val saved = userPreferences.recoveryNotesFlow.first()
+        assertTrue(
+            "Expected persisted recovery notes length <= 1000, got ${saved.length}",
+            saved.length <= 1_000
+        )
+    }
+
+    @Test
     fun `ai coach note is generated when ai client is available`() = runTest {
         aiClient.available = true
         aiClient.response = Result.Success("Prioritize upper-body work while quads recover.")
