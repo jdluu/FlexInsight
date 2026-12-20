@@ -15,3 +15,10 @@ build/
 .kotlin/
 .impeccable/
 local.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+.env*
