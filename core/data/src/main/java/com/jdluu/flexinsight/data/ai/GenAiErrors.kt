@@ -23,7 +23,7 @@ internal object GenAiErrors {
 
     fun toApiError(e: GenAiException): ApiError.OnDeviceAi = ApiError.OnDeviceAi(
         reason = reasonFor(e.errorCode),
-        retryAfterMillis = e.retryDelay?.toMillis()?.takeIf { it > 0 },
+        retryAfterMillis = e.retryDelay.toMillis().takeIf { it > 0 },
         errorCause = e
     )
 }
@@ -44,7 +44,7 @@ internal suspend fun <T> retryWhileBusy(
             return block()
         } catch (e: GenAiException) {
             if (e.errorCode != GenAiException.ErrorCode.BUSY) throw e
-            delay(e.retryDelay?.toMillis()?.takeIf { it > 0 } ?: wait)
+            delay(e.retryDelay.toMillis().takeIf { it > 0 } ?: wait)
             wait *= 2
         }
     }

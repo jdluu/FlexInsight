@@ -65,7 +65,11 @@
     <string name="recovery_rested_count">%1$d / %2$d</string>
     <string name="recovery_rested_label">rested</string>
     <string name="recovery_window_subtitle">72h post-session rest</string>
-    <string name="dashboard_muscle_focus_sets">%1$d sets · %2$s</string>
+    <string name="dashboard_muscle_focus_title">4-Week Muscle Focus</string>
+    <plurals name="dashboard_muscle_focus_sets">
+        <item quantity="one">%1$d set · %2$s</item>
+        <item quantity="other">%1$d sets · %2$s</item>
+    </plurals>
     <string name="history_trend_4w_badge">4w: %1$s</string>
     <string name="recovery_no_history_value">No data</string>
     <string name="recovery_no_history_hint">Readiness appears after your first Hevy workout syncs.</string>
@@ -177,21 +181,21 @@
     <string name="dashboard_next_session">Next Planned Session</string>
     <string name="dashboard_weekly_volume">Weekly Volume</string>
     <string name="dashboard_quick_insight">Coach Note</string>
-    <string name="dashboard_view_details">Tap for full breakdown</string>
     <string name="dashboard_no_workouts_title">No Workouts Yet</string>
     <string name="dashboard_no_workouts_desc">Start your training log by completing your first workout in Hevy and syncing.</string>
     <string name="dashboard_no_planned_today">No session scheduled today</string>
     <string name="dashboard_open_planner">Open Planner</string>
 
     <!-- Planner Insights -->
-    <string name="planner_insights_recommended_next">Recommended Next</string>
-    <string name="planner_insights_high_confidence">High Confidence</string>
     <string name="planner_insights_active_recovery_title">Active Recovery</string>
     <string name="planner_insights_active_recovery_desc">Keep tracking your workouts to get personalized recommendations.</string>
     <string name="planner_insights_recovery_yoga_title">Light Recovery</string>
     <string name="planner_insights_recovery_yoga_desc">Most primary muscle groups were trained in the last 24 hours. Keep today light.</string>
     <string name="planner_insights_focus_area_title">Focus on %1$s</string>
-    <string name="planner_insights_focus_area_desc">%1$d sets in 4 weeks (%2$s) — rested and ready for extra volume.</string>
+    <plurals name="planner_insights_focus_area_desc">
+        <item quantity="one">%1$d set in 4 weeks (%2$s) — rested and ready for extra volume.</item>
+        <item quantity="other">%1$d sets in 4 weeks (%2$s) — rested and ready for extra volume.</item>
+    </plurals>
     <string name="planner_insights_balanced_title">Balanced Training</string>
     <string name="planner_insights_balanced_desc">Your volume distribution looks good. Continue with your current routine.</string>
     <string name="action_generate_optimized_plan">Generate Optimized Plan</string>
@@ -425,7 +429,6 @@
     <string name="widget_next_session">Next: %1$s</string>
 
     <!-- Dashboard Session Delta -->
-    <string name="dashboard_session_delta_title">Session Delta</string>
     <plurals name="dashboard_delta_pr_count">
         <item quantity="one">%1$d PR</item>
         <item quantity="other">%1$d PRs</item>
@@ -444,11 +447,8 @@
         <item quantity="one">+%1$d more</item>
         <item quantity="other">+%1$d more</item>
     </plurals>
-    <string name="dashboard_delta_undertrained_label">0 working sets (7d)</string>
     <string name="dashboard_delta_undertrained_summary">0 working sets (7d): %1$s</string>
-    <string name="dashboard_delta_all_muscles_hit">All primary muscle groups trained in the last 7 days</string>
     <string name="dashboard_delta_inspect_session">Inspect session</string>
     <string name="dashboard_delta_ask_coach">Ask Coach</string>
-    <string name="dashboard_delta_inspect_session_desc">Inspect %1$s session details</string>
     <string name="dashboard_delta_ask_coach_desc">Ask Coach about %1$s</string>
 </resources>

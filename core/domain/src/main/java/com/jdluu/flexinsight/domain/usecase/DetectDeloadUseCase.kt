@@ -22,7 +22,7 @@ class DetectDeloadUseCase @Inject constructor(
         val shouldDeload = volumeRising && sessionsHigh && (poorSleep || lowRestingHr)
 
         val message = if (shouldDeload) {
-            "Volume is up ${trend?.percentageChange?.let { "%.0f".format(it) } ?: ""}% while recovery signals are down. " +
+            "Volume is up ${"%.0f".format(trend.percentageChange)}% while recovery signals are down. " +
                 "Consider a deload week: reduce intensity 30–40% and prioritize sleep."
         } else {
             ""

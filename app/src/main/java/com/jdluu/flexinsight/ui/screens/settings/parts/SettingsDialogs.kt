@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
@@ -16,7 +17,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import com.jdluu.flexinsight.R
@@ -31,7 +31,8 @@ fun ApiKeyDialog(
 ) {
     SecureScreenEffect()
 
-    var apiKeyText by remember { mutableStateOf("") }
+    val apiKeyState = rememberTextFieldState()
+    val apiKeyText = apiKeyState.text.toString()
     val trimmedKey = apiKeyText.trim()
     val isValid = trimmedKey.length >= 10 && trimmedKey.none { it.isWhitespace() || it.isISOControl() }
 
@@ -60,14 +61,11 @@ fun ApiKeyDialog(
                     text = stringResource(id = R.string.settings_dialog_api_key_desc),
                     style = MaterialTheme.typography.bodyMedium
                 )
-                OutlinedTextField(
-                    value = apiKeyText,
-                    onValueChange = { apiKeyText = it },
+                OutlinedSecureTextField(
+                    state = apiKeyState,
                     label = { Text(stringResource(id = R.string.api_key_label)) },
                     placeholder = { Text(stringResource(id = R.string.api_key_placeholder)) },
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
                         autoCorrectEnabled = false

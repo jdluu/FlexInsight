@@ -76,18 +76,7 @@ fun HistoryAnalysisScreen(
                 HorizontalDivider(thickness = 1.dp, color = FlexTheme.colors.hairline)
                 Spacer(modifier = Modifier.height(14.dp))
 
-                val recoveryMap = uiState.muscleGroupProgress.mapNotNull { progress ->
-                    val strength = when (progress.intensity) {
-                        "HI" -> 0.2f
-                        "MD", "MED" -> 0.5f
-                        else -> 0.9f
-                    }
-                    val enumVal = runCatching {
-                        MuscleGroup.valueOf(progress.muscleGroup.uppercase())
-                    }.getOrNull()
-                    if (enumVal != null) enumVal to strength else null
-                }.toMap()
-
+                val recoveryMap = uiState.muscleRecovery
                 if (recoveryMap.isNotEmpty()) {
                     MuscleHeatmap(
                         recoveryMap = recoveryMap,
