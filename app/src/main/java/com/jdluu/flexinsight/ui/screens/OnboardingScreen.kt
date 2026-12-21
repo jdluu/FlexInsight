@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -22,7 +24,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -159,19 +160,29 @@ private fun OnboardingStepApiKey(
     isValid: Boolean,
     onSave: () -> Unit
 ) {
+    val apiKeyState = rememberTextFieldState(initialText = apiKey)
+    LaunchedEffect(apiKey) {
+        if (apiKeyState.text.toString() != apiKey) {
+            apiKeyState.setTextAndPlaceCursorAtEnd(apiKey)
+        }
+    }
+    LaunchedEffect(apiKeyState.text) {
+        val current = apiKeyState.text.toString()
+        if (current != apiKey) {
+            onApiKeyChange(current)
+        }
+    }
+
     OnboardingCard(
         icon = Icons.Default.Key,
         title = stringResource(R.string.onboarding_connect_hevy),
         subtitle = stringResource(R.string.onboarding_api_key_desc)
     ) {
-        OutlinedTextField(
-            value = apiKey,
-            onValueChange = onApiKeyChange,
+        OutlinedSecureTextField(
+            state = apiKeyState,
             label = { Text(stringResource(R.string.onboarding_api_key_label)) },
             placeholder = { Text(stringResource(R.string.onboarding_api_key_placeholder)) },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Password,
                 autoCorrectEnabled = false

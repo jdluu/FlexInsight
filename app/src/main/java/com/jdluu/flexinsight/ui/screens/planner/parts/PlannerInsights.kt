@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -93,8 +94,9 @@ fun RecommendedWorkoutCard(
         restedTarget != null -> {
             val focusArea = restedTarget.muscleGroup
             stringResource(id = R.string.planner_insights_focus_area_title, focusArea) to
-                stringResource(
-                    id = R.string.planner_insights_focus_area_desc,
+                pluralStringResource(
+                    id = R.plurals.planner_insights_focus_area_desc,
+                    count = restedTarget.sets,
                     restedTarget.sets,
                     VolumeCalculator.weeklySetsPerWeekLabel(restedTarget.sets)
                 )

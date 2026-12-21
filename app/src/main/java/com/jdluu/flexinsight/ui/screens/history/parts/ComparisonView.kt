@@ -21,6 +21,7 @@ import com.jdluu.flexinsight.ui.utils.UnitConverter
 import com.jdluu.flexinsight.ui.viewmodel.ComparisonData
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ComparisonView(
     data: ComparisonData,
@@ -32,10 +33,11 @@ fun ComparisonView(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = stringResource(id = R.string.history_comparison_period_title),
@@ -56,8 +58,8 @@ fun ComparisonView(
 
         ComparisonCard(
             title = stringResource(id = R.string.history_comparison_total_volume),
-            currentValue = formatVolume(data.totalVolumeCurrent, useMetric),
-            previousValue = formatVolume(data.totalVolumePrevious, useMetric),
+            currentValue = UnitConverter.formatVolume(data.totalVolumeCurrent, useMetric),
+            previousValue = UnitConverter.formatVolume(data.totalVolumePrevious, useMetric),
             unit = UnitConverter.getWeightUnit(useMetric),
             deltaPercent = percentDelta(data.totalVolumeCurrent, data.totalVolumePrevious)
         )
@@ -170,13 +172,4 @@ private fun ComparisonCard(
 private fun percentDelta(current: Double, previous: Double): Int? {
     if (previous <= 0.0) return null
     return (((current - previous) / previous) * 100.0).toInt()
-}
-
-private fun formatVolume(volume: Double, useMetric: Boolean): String {
-    val converted = UnitConverter.convertVolume(volume, useMetric)
-    return if (converted >= 1000) {
-        String.format(Locale.US, "%.1fk", converted / 1000.0)
-    } else {
-        converted.toInt().toString()
-    }
 }

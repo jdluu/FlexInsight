@@ -66,14 +66,11 @@ fun SyncStatusIndicator(
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                val timeAgo = formatTimeAgo(syncState.timestamp)
-                if (timeAgo != null) {
-                    Text(
-                        text = timeAgo,
-                        style = MonoMetricSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = formatTimeAgo(syncState.timestamp),
+                    style = MonoMetricSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
         is SyncState.Error -> {

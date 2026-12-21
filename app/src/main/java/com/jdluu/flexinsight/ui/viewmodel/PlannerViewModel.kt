@@ -27,6 +27,8 @@ import com.jdluu.flexinsight.domain.ai.FlexAIClient
 import com.jdluu.flexinsight.domain.util.ExerciseTemplateMatcher
 import com.jdluu.flexinsight.ui.common.LoadingState
 import com.jdluu.flexinsight.ui.common.UiError
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -120,59 +122,73 @@ class PlannerViewModel @Inject constructor(
                 )
             }
 
-            // The goal the user set in Settings; without it the Planner always measured against 5.
-            val weeklyGoalProgress = runCatching {
-                statsQueryRepository.getWeeklyGoalProgress(userPreferences.getWeeklyGoal())
-            }
-                .getOrNull()
-            val weekCalendarData = runCatching { statsQueryRepository.getWeekCalendarData() }
-                .getOrDefault(emptyList())
-            val routinesRequest = runCatching { routineRepository.getRoutines().first() }
-                .getOrDefault(emptyList())
-            val routineFolders = runCatching {
-                (routineRepository.getRoutineFolders() as? Result.Success)?.data ?: emptyList()
-            }.getOrDefault(emptyList())
-            val volumeBalance = runCatching { statsQueryRepository.getVolumeBalance(weeks = 4) }
-                .getOrNull()
-            val muscleGroupProgress = runCatching { statsQueryRepository.getMuscleGroupProgress(weeks = 4) }
-                .getOrDefault(emptyList())
-            val muscleRecovery = runCatching { statsQueryRepository.getMuscleRecoveryStatus() }
-                .getOrDefault(emptyMap())
-
-            var selectedDayWorkouts = emptyList<PlannedWorkout>()
-            var selectedDayIndex = _uiState.value.selectedDayIndex
-
-            if (selectedDayIndex == 0 && weekCalendarData.isNotEmpty()) {
-                val today = System.currentTimeMillis()
-                val todayIndex = weekCalendarData.indexOfFirst { dayInfo ->
-                    val dayStart = dayInfo.timestamp
-                    val dayEnd = dayStart + 24 * 60 * 60 * 1000
-                    today in dayStart until dayEnd
+            coroutineScope {
+                // The goal the user set in Settings; without it the Planner always measured against 5.
+                val weeklyGoalDeferred = async {
+                    runCatching { statsQueryRepository.getWeeklyGoalProgress(userPreferences.getWeeklyGoal()) }.getOrNull()
                 }
-                if (todayIndex >= 0) selectedDayIndex = todayIndex
-            }
+                val weekCalendarDeferred = async {
+                    runCatching { statsQueryRepository.getWeekCalendarData() }.getOrDefault(emptyList())
+                }
+                val routinesDeferred = async {
+                    runCatching { routineRepository.getRoutines().first() }.getOrDefault(emptyList())
+                }
+                val foldersDeferred = async {
+                    runCatching { (routineRepository.getRoutineFolders() as? Result.Success)?.data ?: emptyList() }.getOrDefault(emptyList())
+                }
+                val balanceDeferred = async {
+                    runCatching { statsQueryRepository.getVolumeBalance(weeks = 4) }.getOrNull()
+                }
+                val progressDeferred = async {
+                    runCatching { statsQueryRepository.getMuscleGroupProgress(weeks = 4) }.getOrDefault(emptyList())
+                }
+                val recoveryDeferred = async {
+                    runCatching { statsQueryRepository.getMuscleRecoveryStatus() }.getOrDefault(emptyMap())
+                }
 
-            if (weekCalendarData.isNotEmpty() && selectedDayIndex < weekCalendarData.size) {
-                selectedDayWorkouts = runCatching {
-                    val selectedDay = weekCalendarData[selectedDayIndex]
-                    statsQueryRepository.getPlannedWorkoutsForDay(selectedDay.timestamp)
-                }.getOrDefault(emptyList())
-            }
+                val weeklyGoalProgress = weeklyGoalDeferred.await()
+                val weekCalendarData = weekCalendarDeferred.await()
+                val routinesRequest = routinesDeferred.await()
+                val routineFolders = foldersDeferred.await()
+                val volumeBalance = balanceDeferred.await()
+                val muscleGroupProgress = progressDeferred.await()
+                val muscleRecovery = recoveryDeferred.await()
 
-            _uiState.update {
-                it.copy(
-                    loadingState = LoadingState.Success,
-                    weeklyGoalProgress = weeklyGoalProgress,
-                    weekCalendarData = weekCalendarData,
-                    selectedDayIndex = selectedDayIndex,
-                    selectedDayWorkouts = selectedDayWorkouts,
-                    routines = routinesRequest,
-                    routineFolders = routineFolders,
-                    volumeBalance = volumeBalance,
-                    muscleGroupProgress = muscleGroupProgress,
-                    muscleRecovery = muscleRecovery,
-                    error = null
-                )
+                var selectedDayWorkouts = emptyList<PlannedWorkout>()
+                var selectedDayIndex = _uiState.value.selectedDayIndex
+
+                if (selectedDayIndex == 0 && weekCalendarData.isNotEmpty()) {
+                    val today = System.currentTimeMillis()
+                    val todayIndex = weekCalendarData.indexOfFirst { dayInfo ->
+                        val dayStart = dayInfo.timestamp
+                        val dayEnd = dayStart + 24 * 60 * 60 * 1000
+                        today in dayStart until dayEnd
+                    }
+                    if (todayIndex >= 0) selectedDayIndex = todayIndex
+                }
+
+                if (weekCalendarData.isNotEmpty() && selectedDayIndex < weekCalendarData.size) {
+                    selectedDayWorkouts = runCatching {
+                        val selectedDay = weekCalendarData[selectedDayIndex]
+                        statsQueryRepository.getPlannedWorkoutsForDay(selectedDay.timestamp)
+                    }.getOrDefault(emptyList())
+                }
+
+                _uiState.update {
+                    it.copy(
+                        loadingState = LoadingState.Success,
+                        weeklyGoalProgress = weeklyGoalProgress,
+                        weekCalendarData = weekCalendarData,
+                        selectedDayIndex = selectedDayIndex,
+                        selectedDayWorkouts = selectedDayWorkouts,
+                        routines = routinesRequest,
+                        routineFolders = routineFolders,
+                        volumeBalance = volumeBalance,
+                        muscleGroupProgress = muscleGroupProgress,
+                        muscleRecovery = muscleRecovery,
+                        error = null
+                    )
+                }
             }
         }
     }
