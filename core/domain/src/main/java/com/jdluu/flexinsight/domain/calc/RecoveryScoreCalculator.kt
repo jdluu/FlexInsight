@@ -31,10 +31,49 @@ object RecoveryScoreCalculator {
         }
 
     /**
-     * Average recovery across groups scaled to 0-100. An empty map yields 0.
+     * Primary strength entries in [recovery], excluding [MuscleGroup.CARDIO] unless the map
+     * holds only cardio. Prevents inactive cardio tracking from distorting strength readiness.
      */
-    fun overallRecoveryScore(recovery: Map<MuscleGroup, Float>): Int =
-        (recovery.values.average() * 100).toInt().coerceIn(0, 100)
+    fun strengthEntries(recovery: Map<MuscleGroup, Float>): List<Map.Entry<MuscleGroup, Float>> {
+        if (recovery.isEmpty()) return emptyList()
+        val strength = recovery.entries.filter { it.key != MuscleGroup.CARDIO }
+        return strength.ifEmpty { recovery.entries.toList() }
+    }
+
+    /**
+     * Average recovery across strength muscle groups scaled to 0-100. An empty map yields 0.
+     */
+    fun overallRecoveryScore(recovery: Map<MuscleGroup, Float>): Int {
+        val entries = strengthEntries(recovery)
+        if (entries.isEmpty()) return 0
+        return (entries.map { it.value }.average() * 100).toInt().coerceIn(0, 100)
+    }
+
+    /** Count of strength muscle groups currently meeting [ReadinessBand.READY]. */
+    fun restedGroupCount(recovery: Map<MuscleGroup, Float>): Int =
+        strengthEntries(recovery).count { readinessBand(it.value) == ReadinessBand.READY }
+
+    /** Composite [ReadinessBand] computed from strength muscle groups. */
+    fun overallReadinessBand(recovery: Map<MuscleGroup, Float>): ReadinessBand =
+        readinessBand(overallRecoveryScore(recovery) / 100f)
+
+    /**
+     * Human-readable rest duration derived from an elapsed recovery fraction inside [recoveryWindowMs].
+     * Replaces synthetic percentage precision with real time since the muscle was last trained.
+     */
+    fun restElapsedLabel(
+        fraction: Float,
+        recoveryWindowMs: Long = RECOVERY_WINDOW_MS
+    ): String {
+        val clamped = fraction.coerceIn(0f, 1f)
+        val totalHours = ((recoveryWindowMs / (60L * 60L * 1000L)).toFloat() * clamped).toInt()
+        return when {
+            clamped >= 1.0f -> "3d+"
+            totalHours >= 24 -> "${totalHours / 24}d"
+            totalHours >= 1 -> "${totalHours}h"
+            else -> "Today"
+        }
+    }
 
     /** Recovery fraction below which a muscle group or overall readiness reads as fatigued. */
     const val FATIGUED_BELOW = 0.35f

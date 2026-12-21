@@ -110,6 +110,7 @@ class StatsQueryRepositoryBatchTest {
         val recovery = repo.getMuscleRecoveryStatus()
 
         assertEquals(2, planned.size)
+        assertEquals("Medium Intensity", planned.first().intensity)
         assertEquals(2, muscleProgress.size)
         assertEquals(1, prDetails.size)
         assertTrue(recovery.isNotEmpty())

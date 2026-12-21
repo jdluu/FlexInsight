@@ -52,7 +52,7 @@
     <string name="ai_status_downloading">Gemini Nano is downloading. The coach will be ready when it finishes.</string>
     <string name="ai_status_unavailable">This phone doesn\'t support Gemini Nano, so the coach is unavailable. Everything else works.</string>
     <string name="ai_status_debug_stubs">Debug AI stubs are on. Replies are placeholders, not Gemini Nano.</string>
-    <string name="training_load_strength">Strength %1$s</string>
+    <string name="training_load_strength">Goal pace %1$s%%</string>
     <string name="training_load_cardio">Cardio %1$s</string>
     <string name="training_load_sleep">Sleep %1$s</string>
     <string name="dashboard_metric_week_volume">Week volume</string>
@@ -61,7 +61,12 @@
     <string name="recovery_status_fatigued">Fatigued</string>
     <string name="recovery_status_moderate">Moderate</string>
     <string name="recovery_status_ready">Ready</string>
-    <string name="recovery_legend_ready">Ready 70%+</string>
+    <string name="recovery_legend_ready">Rested 2d+</string>
+    <string name="recovery_rested_count">%1$d / %2$d</string>
+    <string name="recovery_rested_label">rested</string>
+    <string name="recovery_window_subtitle">72h post-session rest</string>
+    <string name="dashboard_muscle_focus_sets">%1$d sets · %2$s</string>
+    <string name="history_trend_4w_badge">4w: %1$s</string>
     <string name="recovery_no_history_value">No data</string>
     <string name="recovery_no_history_hint">Readiness appears after your first Hevy workout syncs.</string>
 
@@ -183,10 +188,10 @@
     <string name="planner_insights_high_confidence">High Confidence</string>
     <string name="planner_insights_active_recovery_title">Active Recovery</string>
     <string name="planner_insights_active_recovery_desc">Keep tracking your workouts to get personalized recommendations.</string>
-    <string name="planner_insights_recovery_yoga_title">Active Recovery Yoga</string>
-    <string name="planner_insights_recovery_yoga_desc">Based on your high intensity load, a lighter session will optimize recovery.</string>
+    <string name="planner_insights_recovery_yoga_title">Light Recovery</string>
+    <string name="planner_insights_recovery_yoga_desc">Most primary muscle groups were trained in the last 24 hours. Keep today light.</string>
     <string name="planner_insights_focus_area_title">Focus on %1$s</string>
-    <string name="planner_insights_focus_area_desc">Your %1$s volume is lower. Consider adding more exercises targeting this area.</string>
+    <string name="planner_insights_focus_area_desc">%1$d sets in 4 weeks (%2$s) — rested and ready for extra volume.</string>
     <string name="planner_insights_balanced_title">Balanced Training</string>
     <string name="planner_insights_balanced_desc">Your volume distribution looks good. Continue with your current routine.</string>
     <string name="action_generate_optimized_plan">Generate Optimized Plan</string>

@@ -168,7 +168,10 @@ fun TotalVolumeCard(
             if (volumeTrend != null && volumeTrend.percentageChange != 0.0) {
                 val positive = volumeTrend.percentageChange >= 0.0
                 PlateStatusPill(
-                    label = formatPercentageChange(volumeTrend.percentageChange),
+                    label = stringResource(
+                        R.string.history_trend_4w_badge,
+                        formatPercentageChange(volumeTrend.percentageChange)
+                    ),
                     containerColor = if (positive) FlexTheme.colors.recoveredContainer
                     else FlexTheme.colors.moderateContainer,
                     contentColor = if (positive) FlexTheme.colors.onRecoveredContainer

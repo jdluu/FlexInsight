@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jdluu.flexinsight.R
+import com.jdluu.flexinsight.domain.calc.VolumeCalculator
 import com.jdluu.flexinsight.domain.model.MuscleGroupProgress
 import com.jdluu.flexinsight.ui.components.CalibratedPlateBar
 import com.jdluu.flexinsight.ui.components.PlateCard
@@ -124,7 +125,11 @@ fun MuscleGroupProgressSection(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "${progress.sets} sets · ${progress.intensity}",
+                            text = stringResource(
+                                R.string.dashboard_muscle_focus_sets,
+                                progress.sets,
+                                VolumeCalculator.weeklySetsPerWeekLabel(progress.sets)
+                            ),
                             style = MonoMetricSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

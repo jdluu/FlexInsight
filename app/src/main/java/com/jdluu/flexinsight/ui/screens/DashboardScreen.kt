@@ -163,9 +163,10 @@ fun DashboardScreen(
                     )
                 }
 
-                if (uiState.trainingLoad != null) {
+                val load = uiState.trainingLoad
+                if (load != null && (load.cardioScore != null || load.sleepScore != null)) {
                     item {
-                        TrainingLoadCard(score = uiState.trainingLoad)
+                        TrainingLoadCard(score = load)
                     }
                 }
 

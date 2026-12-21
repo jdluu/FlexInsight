@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jdluu.flexinsight.R
+import com.jdluu.flexinsight.domain.calc.RecoveryScoreCalculator
 import com.jdluu.flexinsight.domain.model.MuscleGroup
 import com.jdluu.flexinsight.ui.components.CalibratedPlateBar
 import com.jdluu.flexinsight.ui.components.ErrorBanner
@@ -198,18 +199,22 @@ fun RecoveryScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
+                    val strengthEntries = RecoveryScoreCalculator.strengthEntries(uiState.muscleRecovery)
+                    val restedCount = RecoveryScoreCalculator.restedGroupCount(uiState.muscleRecovery)
+                    val totalGroups = strengthEntries.size.coerceAtLeast(1)
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.Bottom
                     ) {
                         Text(
-                            text = "${uiState.overallRecoveryScore}%",
+                            text = stringResource(R.string.recovery_rested_count, restedCount, totalGroups),
                             style = PlateNumeralLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "72h rolling window",
+                            text = "${stringResource(R.string.recovery_rested_label)} · ${stringResource(R.string.recovery_window_subtitle)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
@@ -270,7 +275,7 @@ fun RecoveryScreen(
                             ) {
                                 pair.forEach { group ->
                                     val value = uiState.muscleRecovery[group] ?: 1.0f
-                                    val pct = (value * 100f).roundToInt().coerceIn(0, 100)
+                                    val restLabel = RecoveryScoreCalculator.restElapsedLabel(value)
                                     val isSelected = uiState.selectedMuscle == group
                                     val groupColor = recoveryColorFor(value)
                                     Surface(
@@ -321,7 +326,7 @@ fun RecoveryScreen(
                                                 )
                                             }
                                             Text(
-                                                text = "$pct%",
+                                                text = restLabel,
                                                 style = MonoMetricSmall,
                                                 color = if (isSelected) {
                                                     MaterialTheme.colorScheme.onPrimaryContainer
@@ -482,10 +487,11 @@ fun RecoveryScreen(
                 }
             }
 
-            // 5. Training Load Breakdown (when available)
-            if (uiState.trainingLoad != null) {
+            // 5. Training Load Breakdown (only when Health Connect contributes cardio or sleep)
+            val load = uiState.trainingLoad
+            if (load != null && (load.cardioScore != null || load.sleepScore != null)) {
                 item {
-                    TrainingLoadCard(score = uiState.trainingLoad)
+                    TrainingLoadCard(score = load)
                 }
             }
 

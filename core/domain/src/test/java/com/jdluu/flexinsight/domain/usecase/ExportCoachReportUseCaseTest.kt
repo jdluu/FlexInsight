@@ -85,7 +85,7 @@ class ExportCoachReportUseCaseTest {
                 "\n" +
                 "## Training load\n" +
                 "- Overall: 60/100 (Moderate load)\n" + // volume only: no Health Connect data to blend in
-                "- Hevy volume 60/100\n" +
+                "- Goal pace 60%\n" +
                 "\n" +
                 "## Recent PRs\n" +
                 "- Bench Press: 100.0 kg\n" +

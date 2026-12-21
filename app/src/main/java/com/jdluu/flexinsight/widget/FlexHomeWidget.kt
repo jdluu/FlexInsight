@@ -154,7 +154,7 @@ class FlexHomeWidget : GlanceAppWidget() {
                         )
                         WidgetStat(
                             label = context.getString(R.string.widget_recovery),
-                            value = if (hasSynced) "$recovery%" else "—",
+                            value = if (hasSynced) statusLabel else "—",
                             valueColor = recoveryAccent,
                             modifier = GlanceModifier.defaultWeight()
                         )
