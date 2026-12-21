@@ -77,9 +77,9 @@ object VolumeCalculator {
     }
 
     /**
-     * Volume split across push, pull, legs, and cardio categories. Matching is a
-     * case-insensitive substring check evaluated in that order; when no categorized
-     * volume exists the split defaults to quarters.
+     * Volume split across push, pull, legs, and cardio categories weighted by working sets so heavy
+     * lower-body barbell tonnage does not distort split ratios; falls back to raw volume only when
+     * no set counts are recorded. When no categorized work exists, defaults to quarters.
      */
     fun volumeBalance(muscleGroupProgress: List<MuscleGroupProgress>): VolumeBalance {
         val pushGroups = setOf("Chest", "Shoulders", "Triceps")
@@ -87,6 +87,10 @@ object VolumeCalculator {
         val legsGroups = setOf("Legs", "Quads", "Hamstrings", "Glutes", "Calves")
         val cardioGroups = setOf("Cardio")
 
+        var pushSets = 0.0
+        var pullSets = 0.0
+        var legsSets = 0.0
+        var cardioSets = 0.0
         var pushVolume = 0.0
         var pullVolume = 0.0
         var legsVolume = 0.0
@@ -95,16 +99,37 @@ object VolumeCalculator {
         muscleGroupProgress.forEach { progress ->
             val group = progress.muscleGroup
             when {
-                pushGroups.any { group.contains(it, ignoreCase = true) } -> pushVolume += progress.volume
-                pullGroups.any { group.contains(it, ignoreCase = true) } -> pullVolume += progress.volume
-                legsGroups.any { group.contains(it, ignoreCase = true) } -> legsVolume += progress.volume
-                cardioGroups.any { group.contains(it, ignoreCase = true) } -> cardioVolume += progress.volume
+                pushGroups.any { group.contains(it, ignoreCase = true) } -> {
+                    pushSets += progress.sets
+                    pushVolume += progress.volume
+                }
+                pullGroups.any { group.contains(it, ignoreCase = true) } -> {
+                    pullSets += progress.sets
+                    pullVolume += progress.volume
+                }
+                legsGroups.any { group.contains(it, ignoreCase = true) } -> {
+                    legsSets += progress.sets
+                    legsVolume += progress.volume
+                }
+                cardioGroups.any { group.contains(it, ignoreCase = true) } -> {
+                    cardioSets += progress.sets
+                    cardioVolume += progress.volume
+                }
             }
         }
 
-        val totalVolume = pushVolume + pullVolume + legsVolume + cardioVolume
+        val totalSets = pushSets + pullSets + legsSets + cardioSets
+        if (totalSets > 0.0) {
+            return VolumeBalance(
+                push = (pushSets / totalSets).toFloat(),
+                pull = (pullSets / totalSets).toFloat(),
+                legs = (legsSets / totalSets).toFloat(),
+                cardio = (cardioSets / totalSets).toFloat()
+            )
+        }
 
-        return if (totalVolume > 0) {
+        val totalVolume = pushVolume + pullVolume + legsVolume + cardioVolume
+        return if (totalVolume > 0.0) {
             VolumeBalance(
                 push = (pushVolume / totalVolume).toFloat(),
                 pull = (pullVolume / totalVolume).toFloat(),
@@ -114,5 +139,12 @@ object VolumeCalculator {
         } else {
             VolumeBalance(0.25f, 0.25f, 0.25f, 0.25f)
         }
+    }
+
+    /** Formats average weekly working sets over [weeks] (e.g. "23/wk", "<1/wk", "0/wk"). */
+    fun weeklySetsPerWeekLabel(totalSets: Int, weeks: Int = 4): String {
+        if (totalSets <= 0 || weeks <= 0) return "0/wk"
+        val perWeek = kotlin.math.round(totalSets.toDouble() / weeks).toInt()
+        return if (perWeek <= 0) "<1/wk" else "$perWeek/wk"
     }
 }

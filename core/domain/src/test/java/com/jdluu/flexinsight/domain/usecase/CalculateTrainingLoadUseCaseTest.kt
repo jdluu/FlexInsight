@@ -252,7 +252,7 @@ class CalculateTrainingLoadUseCaseTest {
         snapshot() // all fields null/zero -> hasData false
 
         assertEquals(
-            "Hevy volume 65/100",
+            "Goal pace 65%",
             CalculateTrainingLoadUseCase(statsRepo, healthRepo)().detail
         )
     }
@@ -263,7 +263,7 @@ class CalculateTrainingLoadUseCaseTest {
         snapshot(sleepHours = 7.5, steps = 5000L, cardioSessions = 2)
 
         assertEquals(
-            "Hevy volume 60/100, sleep 7.5h, steps 5000, 2 cardio sessions",
+            "Goal pace 60%, sleep 7.5h, steps 5000, 2 cardio sessions",
             CalculateTrainingLoadUseCase(statsRepo, healthRepo)().detail
         )
     }
@@ -277,7 +277,7 @@ class CalculateTrainingLoadUseCaseTest {
         snapshot(restingHr = 58L)
 
         assertEquals(
-            "Hevy volume 65/100",
+            "Goal pace 65%",
             CalculateTrainingLoadUseCase(statsRepo, healthRepo)().detail
         )
     }
@@ -288,7 +288,7 @@ class CalculateTrainingLoadUseCaseTest {
         snapshot(sleepHours = 8.0, steps = 12000L, cardioSessions = 0)
 
         assertEquals(
-            "Hevy volume 20/100, sleep 8.0h, steps 12000",
+            "Goal pace 20%, sleep 8.0h, steps 12000",
             CalculateTrainingLoadUseCase(statsRepo, healthRepo)().detail
         )
     }

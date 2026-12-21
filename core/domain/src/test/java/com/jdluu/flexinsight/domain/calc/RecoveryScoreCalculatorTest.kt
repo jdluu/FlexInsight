@@ -94,6 +94,38 @@ class RecoveryScoreCalculatorTest {
         assertEquals(100, RecoveryScoreCalculator.overallRecoveryScore(allRecovered))
     }
 
+    @Test
+    fun overall_ignoresInactiveCardioWhenStrengthGroupsExist() {
+        val status = mapOf(
+            MuscleGroup.CHEST to 0.50f,
+            MuscleGroup.BACK to 0.50f,
+            MuscleGroup.CARDIO to 1.0f
+        )
+        assertEquals(50, RecoveryScoreCalculator.overallRecoveryScore(status))
+    }
+
+    @Test
+    fun restedGroupCount_countsStrengthGroupsAtOrAboveReadyThreshold() {
+        val status = mapOf(
+            MuscleGroup.CHEST to 0.72f,
+            MuscleGroup.BACK to 0.72f,
+            MuscleGroup.LEGS to 0.40f,
+            MuscleGroup.ARMS to 0.20f,
+            MuscleGroup.CARDIO to 1.0f
+        )
+        assertEquals(2, RecoveryScoreCalculator.restedGroupCount(status))
+        assertEquals(4, RecoveryScoreCalculator.strengthEntries(status).size)
+    }
+
+    @Test
+    fun restElapsedLabel_rendersHonestDurationWithoutPercentages() {
+        assertEquals("Today", RecoveryScoreCalculator.restElapsedLabel(0f))
+        assertEquals("12h", RecoveryScoreCalculator.restElapsedLabel(12f / 72f))
+        assertEquals("1d", RecoveryScoreCalculator.restElapsedLabel(24f / 72f))
+        assertEquals("2d", RecoveryScoreCalculator.restElapsedLabel(52f / 72f))
+        assertEquals("3d+", RecoveryScoreCalculator.restElapsedLabel(1.0f))
+    }
+
     // ---- readinessBand ----
 
     @Test

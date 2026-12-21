@@ -149,7 +149,7 @@ class TrainingLoadCalculatorTest {
     @Test
     fun detail_omitsHealthPartsWhenNoData() {
         assertEquals(
-            "Hevy volume 65/100",
+            "Goal pace 65%",
             TrainingLoadCalculator.detail(65, hasHealthData = false, 7.5, 5000L, 2)
         )
     }
@@ -157,7 +157,7 @@ class TrainingLoadCalculatorTest {
     @Test
     fun detail_includesSleepStepsAndCardioWhenPresent() {
         assertEquals(
-            "Hevy volume 60/100, sleep 7.5h, steps 5000, 2 cardio sessions",
+            "Goal pace 60%, sleep 7.5h, steps 5000, 2 cardio sessions",
             TrainingLoadCalculator.detail(60, hasHealthData = true, 7.5, 5000L, 2)
         )
     }
@@ -166,7 +166,7 @@ class TrainingLoadCalculatorTest {
     fun detail_restingHeartRateAloneCountsAsDataButNeverAppears() {
         // hasHealthData=true with all optional segments null/zero renders the bare prefix
         assertEquals(
-            "Hevy volume 65/100",
+            "Goal pace 65%",
             TrainingLoadCalculator.detail(65, hasHealthData = true, null, null, 0)
         )
     }
@@ -174,7 +174,7 @@ class TrainingLoadCalculatorTest {
     @Test
     fun detail_omitsCardioSegmentWhenZeroSessions() {
         assertEquals(
-            "Hevy volume 20/100, sleep 8.0h, steps 12000",
+            "Goal pace 20%, sleep 8.0h, steps 12000",
             TrainingLoadCalculator.detail(20, hasHealthData = true, 8.0, 12000L, 0)
         )
     }

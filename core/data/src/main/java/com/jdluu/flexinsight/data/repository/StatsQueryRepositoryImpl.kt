@@ -236,11 +236,19 @@ class StatsQueryRepositoryImpl(
             val totalVolume = exercises.sumOf { exercise ->
                 VolumeCalculator.totalSetVolume(setsByExercise[exercise.id] ?: emptyList())
             }
+            val hasCardioExercise = exercises.isNotEmpty() && exercises.all { ex ->
+                MuscleGroup.fromString(exerciseRepository.getMuscleGroupForExercise(ex)) == MuscleGroup.CARDIO
+            }
+            val sessionLabel = when {
+                hasCardioExercise -> "Aerobic"
+                totalVolume > 5000.0 -> "High Intensity"
+                else -> "Medium Intensity"
+            }
             PlannedWorkout(
                 id = workout.id,
                 name = workout.name ?: "Workout",
                 duration = workout.endTime?.let { DurationCalculator.workoutDurationMinutes(workout) },
-                intensity = VolumeCalculator.absoluteIntensity(totalVolume),
+                intensity = sessionLabel,
                 isCompleted = workout.endTime != null,
                 routineId = workout.routineId,
                 exerciseCount = exercises.size

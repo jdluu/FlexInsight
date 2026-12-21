@@ -16,6 +16,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jdluu.flexinsight.R
+import com.jdluu.flexinsight.domain.calc.ReadinessBand
+import com.jdluu.flexinsight.domain.calc.RecoveryScoreCalculator
+import com.jdluu.flexinsight.domain.calc.VolumeCalculator
+import com.jdluu.flexinsight.domain.model.MuscleGroup
 import com.jdluu.flexinsight.domain.model.MuscleGroupProgress
 import com.jdluu.flexinsight.domain.model.VolumeBalance
 import com.jdluu.flexinsight.ui.components.PlateCard
@@ -28,6 +32,7 @@ import com.jdluu.flexinsight.ui.theme.MonoMetricSmall
 fun AIInsightsSection(
     volumeBalance: VolumeBalance? = null,
     muscleGroupProgress: List<MuscleGroupProgress> = emptyList(),
+    muscleRecovery: Map<MuscleGroup, Float> = emptyMap(),
     isAiAvailable: Boolean = false,
     onGeneratePlan: () -> Unit = {}
 ) {
@@ -43,6 +48,7 @@ fun AIInsightsSection(
 
         RecommendedWorkoutCard(
             muscleGroupProgress = muscleGroupProgress,
+            muscleRecovery = muscleRecovery,
             isAiAvailable = isAiAvailable,
             onGeneratePlan = onGeneratePlan
         )
@@ -56,28 +62,46 @@ fun AIInsightsSection(
 @Composable
 fun RecommendedWorkoutCard(
     muscleGroupProgress: List<MuscleGroupProgress> = emptyList(),
+    muscleRecovery: Map<MuscleGroup, Float> = emptyMap(),
     isAiAvailable: Boolean = false,
     onGeneratePlan: () -> Unit = {}
 ) {
+    val isOverallFatigued = muscleRecovery.isNotEmpty() &&
+        RecoveryScoreCalculator.overallReadinessBand(muscleRecovery) == ReadinessBand.FATIGUED
+
+    val nonCardioProgress = muscleGroupProgress.filterNot {
+        MuscleGroup.fromString(it.muscleGroup) == MuscleGroup.CARDIO
+    }
+    val restedTarget = nonCardioProgress
+        .filter { progress ->
+            val group = MuscleGroup.fromString(progress.muscleGroup)
+            group == null ||
+                RecoveryScoreCalculator.readinessBand(muscleRecovery[group] ?: 1.0f) == ReadinessBand.READY
+        }
+        .minByOrNull { it.sets }
+        ?: nonCardioProgress.minByOrNull { it.sets }
+
     val recommendation = when {
         muscleGroupProgress.isEmpty() -> {
             stringResource(id = R.string.planner_insights_active_recovery_title) to
                 stringResource(id = R.string.planner_insights_active_recovery_desc)
         }
-        muscleGroupProgress.any { it.intensity == "HI" } -> {
+        isOverallFatigued -> {
             stringResource(id = R.string.planner_insights_recovery_yoga_title) to
                 stringResource(id = R.string.planner_insights_recovery_yoga_desc)
         }
+        restedTarget != null -> {
+            val focusArea = restedTarget.muscleGroup
+            stringResource(id = R.string.planner_insights_focus_area_title, focusArea) to
+                stringResource(
+                    id = R.string.planner_insights_focus_area_desc,
+                    restedTarget.sets,
+                    VolumeCalculator.weeklySetsPerWeekLabel(restedTarget.sets)
+                )
+        }
         else -> {
-            val lowest = muscleGroupProgress.minByOrNull { it.volume }
-            if (lowest != null) {
-                val focusArea = lowest.muscleGroup
-                stringResource(id = R.string.planner_insights_focus_area_title, focusArea) to
-                    stringResource(id = R.string.planner_insights_focus_area_desc, focusArea)
-            } else {
-                stringResource(id = R.string.planner_insights_balanced_title) to
-                    stringResource(id = R.string.planner_insights_balanced_desc)
-            }
+            stringResource(id = R.string.planner_insights_balanced_title) to
+                stringResource(id = R.string.planner_insights_balanced_desc)
         }
     }
 

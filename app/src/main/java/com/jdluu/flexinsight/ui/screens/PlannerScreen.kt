@@ -251,6 +251,7 @@ fun PlannerScreen(
                     AIInsightsSection(
                         volumeBalance = uiState.volumeBalance,
                         muscleGroupProgress = uiState.muscleGroupProgress,
+                        muscleRecovery = uiState.muscleRecovery,
                         isAiAvailable = uiState.isAiAvailable,
                         onGeneratePlan = {
                             viewModel.generateAIWorkout()

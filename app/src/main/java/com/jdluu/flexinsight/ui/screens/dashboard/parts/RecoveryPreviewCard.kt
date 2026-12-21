@@ -33,8 +33,9 @@ fun RecoveryPreviewCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Untrained muscle groups count as recovered, which is true after a rest week but not
-    // before any workout has synced: then there is no readiness to report.
+    val strengthEntries = RecoveryScoreCalculator.strengthEntries(muscleRecovery)
+    val totalStrengthGroups = strengthEntries.size.coerceAtLeast(1)
+    val restedGroups = RecoveryScoreCalculator.restedGroupCount(muscleRecovery)
     val score = RecoveryScoreCalculator.overallRecoveryScore(muscleRecovery)
     val fraction = score / 100f
     val statusColor = recoveryColorFor(fraction)
@@ -48,44 +49,16 @@ fun RecoveryPreviewCard(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = stringResource(id = R.string.recovery_composite_readiness),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (hasTrainingHistory) {
-                        Text(
-                            text = "$score%",
-                            style = PlateNumeralLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        PlateStatusPill(
-                            label = statusLabel,
-                            containerColor = pillBg,
-                            contentColor = pillFg
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(id = R.string.recovery_no_history_value),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
+            Text(
+                text = stringResource(id = R.string.recovery_composite_readiness),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -100,6 +73,39 @@ fun RecoveryPreviewCard(
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (hasTrainingHistory && strengthEntries.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.recovery_rested_count, restedGroups, totalStrengthGroups),
+                    style = PlateNumeralLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.recovery_rested_label),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                PlateStatusPill(
+                    label = statusLabel,
+                    containerColor = pillBg,
+                    contentColor = pillFg
+                )
+            } else {
+                Text(
+                    text = stringResource(id = R.string.recovery_no_history_value),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

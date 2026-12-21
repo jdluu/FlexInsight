@@ -185,10 +185,10 @@ class StatsCalculatorTest {
 
         val balance = StatsCalculator.calculateVolumeBalance(progress)
 
-        assertEquals(400.0f / 1150.0f, balance.push, 0.0001f)
-        assertEquals(300.0f / 1150.0f, balance.pull, 0.0001f)
-        assertEquals(400.0f / 1150.0f, balance.legs, 0.0001f)
-        assertEquals(50.0f / 1150.0f, balance.cardio, 0.0001f)
+        assertEquals(15f / 40f, balance.push, 0.0001f)
+        assertEquals(12f / 40f, balance.pull, 0.0001f)
+        assertEquals(12f / 40f, balance.legs, 0.0001f)
+        assertEquals(1f / 40f, balance.cardio, 0.0001f)
     }
 
     @Test
@@ -200,8 +200,8 @@ class StatsCalculatorTest {
 
         val balance = StatsCalculator.calculateVolumeBalance(progress)
 
-        assertEquals(0.75f, balance.push, 0.0001f)
-        assertEquals(0.25f, balance.legs, 0.0001f)
+        assertEquals(0.5f, balance.push, 0.0001f)
+        assertEquals(0.5f, balance.legs, 0.0001f)
     }
 
     @Test

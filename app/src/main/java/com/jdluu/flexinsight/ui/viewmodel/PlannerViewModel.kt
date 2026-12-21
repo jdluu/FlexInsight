@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jdluu.flexinsight.R
 import com.jdluu.flexinsight.domain.model.DayInfo
+import com.jdluu.flexinsight.domain.model.MuscleGroup
 import com.jdluu.flexinsight.domain.model.MuscleGroupProgress
 import com.jdluu.flexinsight.domain.model.PlannedWorkout
 import com.jdluu.flexinsight.domain.model.Routine
@@ -66,6 +67,7 @@ data class PlannerUiState(
     val routineFolders: List<RoutineFolder> = emptyList(),
     val volumeBalance: VolumeBalance? = null,
     val muscleGroupProgress: List<MuscleGroupProgress> = emptyList(),
+    val muscleRecovery: Map<MuscleGroup, Float> = emptyMap(),
     val aiPlan: AiWorkoutPlan? = null,
     /** Why no plan was produced; shown once, never as plan text that could be saved to Hevy. */
     val aiPlanError: UiText? = null,
@@ -134,6 +136,8 @@ class PlannerViewModel @Inject constructor(
                 .getOrNull()
             val muscleGroupProgress = runCatching { statsQueryRepository.getMuscleGroupProgress(weeks = 4) }
                 .getOrDefault(emptyList())
+            val muscleRecovery = runCatching { statsQueryRepository.getMuscleRecoveryStatus() }
+                .getOrDefault(emptyMap())
 
             var selectedDayWorkouts = emptyList<PlannedWorkout>()
             var selectedDayIndex = _uiState.value.selectedDayIndex
@@ -166,6 +170,7 @@ class PlannerViewModel @Inject constructor(
                     routineFolders = routineFolders,
                     volumeBalance = volumeBalance,
                     muscleGroupProgress = muscleGroupProgress,
+                    muscleRecovery = muscleRecovery,
                     error = null
                 )
             }

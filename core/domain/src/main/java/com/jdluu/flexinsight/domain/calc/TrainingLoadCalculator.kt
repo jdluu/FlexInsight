@@ -69,7 +69,7 @@ object TrainingLoadCalculator {
         stepsToday: Long?,
         cardioSessionsThisWeek: Int
     ): String = buildString {
-        append("Hevy volume $volumeScore/100")
+        append("Goal pace $volumeScore%")
         if (hasHealthData) {
             sleepHoursLastNight?.let { append(", sleep ${"%.1f".format(it)}h") }
             stepsToday?.let { append(", steps $it") }
