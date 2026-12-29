@@ -75,7 +75,7 @@ class HevySyncPipelineTest {
         val result = source.syncAll()
 
         assertTrue(result is Result.Error)
-        val message = (result as Result.Error).error.message!!
+        val message = (result as Result.Error).error.message
         assertTrue(message.startsWith("Sync failed:"))
         assertTrue(message.contains("Unable to connect to server"))
         assertTrue(message.contains("Internal server error"))

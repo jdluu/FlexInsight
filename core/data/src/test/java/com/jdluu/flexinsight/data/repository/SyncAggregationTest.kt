@@ -34,7 +34,7 @@ class SyncAggregationTest {
         )
 
         assertTrue(result is Result.Error)
-        val message = (result as Result.Error).error.message!!
+        val message = (result as Result.Error).error.message
         assertTrue(message.contains("Sync failed:"))
         assertTrue(message.contains("Unknown network error"))
         assertTrue(message.contains("Internal server error"))
