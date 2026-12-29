@@ -28,7 +28,7 @@ class AiRoutineParserTest {
         assertEquals(listOf("Bench Press", "Squat"), result.matchedExercises)
         assertTrue(result.unmatchedExercises.isEmpty())
         assertEquals(2, result.draft!!.exercises.size)
-        assertEquals("bench-id", result.draft!!.exercises[0].exerciseTemplateId)
+        assertEquals("bench-id", result.draft.exercises[0].exerciseTemplateId)
     }
 
     @Test

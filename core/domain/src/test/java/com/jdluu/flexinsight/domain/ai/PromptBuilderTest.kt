@@ -18,7 +18,7 @@ class PromptBuilderTest {
 
     private lateinit var builder: PromptBuilder
     private var originalTimeZone: TimeZone? = null
-    private var originalLocale: Locale? = null
+    private lateinit var originalLocale: Locale
 
     @Before
     fun setUp() {

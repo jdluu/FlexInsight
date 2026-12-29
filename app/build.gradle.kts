@@ -121,6 +121,8 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.hilt.work)
     ksp(libs.hilt.compiler)
+    // Hilt reads Kotlin metadata, so its reader has to be at least as new as the compiler.
+    ksp(libs.kotlin.metadata.jvm)
     ksp(libs.androidx.hilt.compiler)
 
     testImplementation(testFixtures(project(":core:common")))
