@@ -15,8 +15,6 @@ instructions, not prose.
 `main` is protected: `Lint`, `Unit tests` and `Build APK` are required, force-push and deletion
 are refused. Those job names live in `.github/workflows/ci.yml`; renaming one means updating
 branch protection in the same change.
-`dependency-submission.yml` reports the release runtime classpath on each push to `main`;
-Dependabot alerts cover Gradle libraries only through it.
 
 ## Commands
 
